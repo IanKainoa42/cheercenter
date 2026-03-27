@@ -118,31 +118,23 @@ struct TeamAthletesTab: View {
     // MARK: - Subviews
 
     private var mainContent: some View {
-        Group {
-            if filteredAthletes.isEmpty {
-                TeamAthletesEmptyStateView(
-                    searchText: searchText,
-                    teamSize: teamSize,
-                    rosteredAthleteCount: athletes.count,
-                    onAddAthlete: startAddAthleteFlow,
-                    onCreatePlaceholders: createPlaceholderAthletes
-                )
-            } else {
-                AthleteListView(
-                    // Pass the pre-calculated data to the list view.
-                    athletesData: athleteRowData,
-                    teamSize: teamSize,
-                    isMultiSelectMode: isMultiSelectMode,
-                    selectedAthletes: $selectedAthletes,
-                    athleteViewModel: athleteViewModel,
-                    onEdit: handleEdit,
-                    onDelete: confirmDeleteAthlete
-                ) { _ in
-                    // Selection is handled via toolbar actions, not auto-trigger
-                }
-                .searchable(text: $searchText, prompt: "Search athletes...")
-            }
+        AthleteListView(
+            // Pass the pre-calculated data to the list view.
+            athletesData: athleteRowData,
+            teamSize: teamSize,
+            isMultiSelectMode: isMultiSelectMode,
+            selectedAthletes: $selectedAthletes,
+            athleteViewModel: athleteViewModel,
+            searchText: searchText,
+            totalAthleteCount: athletes.count,
+            onAddAthlete: startAddAthleteFlow,
+            onCreatePlaceholders: createPlaceholderAthletes,
+            onEdit: handleEdit,
+            onDelete: confirmDeleteAthlete
+        ) { _ in
+            // Selection is handled via toolbar actions, not auto-trigger
         }
+        .searchable(text: $searchText, prompt: "Search athletes...")
     }
 
     // MARK: - Private Methods
@@ -203,6 +195,10 @@ private struct AthleteListView: View {
     let isMultiSelectMode: Bool
     @Binding var selectedAthletes: Set<UUID>
     @ObservedObject var athleteViewModel: AthleteViewModel
+    let searchText: String
+    let totalAthleteCount: Int
+    let onAddAthlete: () -> Void
+    let onCreatePlaceholders: () -> Void
     let onEdit: (Athlete) -> Void
     let onDelete: (IndexSet) -> Void
     let onSelectionChanged: (Set<UUID>) -> Void
@@ -210,41 +206,51 @@ private struct AthleteListView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
-                // Summary Header
-                AthleteSummaryView(
-                    rosteredAthleteCount: athletesData.count,
-                    teamSize: teamSize
-                )
-                    .padding(.horizontal)
-                    .padding(.top)
+                if athletesData.isEmpty {
+                    TeamAthletesEmptyStateView(
+                        searchText: searchText,
+                        teamSize: teamSize,
+                        rosteredAthleteCount: totalAthleteCount,
+                        onAddAthlete: onAddAthlete,
+                        onCreatePlaceholders: onCreatePlaceholders
+                    )
+                } else {
+                    // Summary Header
+                    AthleteSummaryView(
+                        rosteredAthleteCount: athletesData.count,
+                        teamSize: teamSize
+                    )
+                        .padding(.horizontal)
+                        .padding(.top)
 
-                LazyVStack(spacing: 8) {
-                    ForEach(Array(athletesData.enumerated()), id: \.element.athlete.id) {
-                        index, data in
+                    LazyVStack(spacing: 8) {
+                        ForEach(Array(athletesData.enumerated()), id: \.element.athlete.id) {
+                            index, data in
                         let isSelected = selectedAthletes.contains(data.athlete.id ?? UUID())
 
-                        EnhancedAthleteRowView(
-                            index: index + 1,
-                            athlete: data.athlete,
-                            skillStats: data.skillStats,
-                            groupedSkills: data.groupedSkills,
-                            onEdit: { selectedAthlete in
-                                onEdit(selectedAthlete)
-                            },
-                            isMultiSelectMode: isMultiSelectMode,
-                            isSelected: isSelected
-                        ) {
-                            if selectedAthletes.contains(data.athlete.id ?? UUID()) {
-                                selectedAthletes.remove(data.athlete.id ?? UUID())
-                            } else {
-                                selectedAthletes.insert(data.athlete.id ?? UUID())
+                            EnhancedAthleteRowView(
+                                index: index + 1,
+                                athlete: data.athlete,
+                                skillStats: data.skillStats,
+                                groupedSkills: data.groupedSkills,
+                                onEdit: { selectedAthlete in
+                                    onEdit(selectedAthlete)
+                                },
+                                isMultiSelectMode: isMultiSelectMode,
+                                isSelected: isSelected
+                            ) {
+                                if selectedAthletes.contains(data.athlete.id ?? UUID()) {
+                                    selectedAthletes.remove(data.athlete.id ?? UUID())
+                                } else {
+                                    selectedAthletes.insert(data.athlete.id ?? UUID())
+                                }
+                                onSelectionChanged(selectedAthletes)
                             }
-                            onSelectionChanged(selectedAthletes)
+                            .padding(.horizontal)
+                            .environmentObject(athleteViewModel)
                         }
-                        .padding(.horizontal)
-                        .environmentObject(athleteViewModel)
+                        .onDelete(perform: onDelete)
                     }
-                    .onDelete(perform: onDelete)
                 }
             }
             .padding(.bottom)
