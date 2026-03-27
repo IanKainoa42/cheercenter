@@ -1,57 +1,51 @@
---- CheerCenter/Features/StuntGroupManagement/Views/StuntPositionPickersView.swift
-+++ CheerCenter/Features/StuntGroupManagement/Views/StuntPositionPickersView.swift
-@@ -42,7 +42,7 @@
+--- CheerCenter/Shared/Components/SkillSelection/SkillSectionSelector.swift
++++ CheerCenter/Shared/Components/SkillSelection/SkillSectionSelector.swift
+@@ -34,19 +34,26 @@
+     let onToggleSkill: (Skill) -> Void
+     let onToggleExpanded: () -> Void
 
-             SwiftUI.Section(
-                 header: Text("Required Positions (\(requiredFilled)/3)"),
--                footer: sectionFooter(isRequired: true, filledCount: requiredFilled)
-+                footer: sectionFooter(isRequired: true, filledCount: requiredFilled, showReassignmentHint: false)
-             ) {
-                 positionPicker(
-                     role: .flyer,
-@@ -62,7 +62,7 @@
-
-             SwiftUI.Section(
-                 header: Text("Optional Positions (\(optionalFilled)/2)"),
--                footer: sectionFooter(isRequired: false, filledCount: optionalFilled)
-+                footer: sectionFooter(isRequired: false, filledCount: optionalFilled, showReassignmentHint: !assignments.isEmpty)
-             ) {
-                 positionPicker(
-                     role: .sideBase,
-@@ -75,25 +75,22 @@
-                     assignments: assignments
-                 )
-             }
+-    private var selectedCount: Int {
+-        skills.lazy.filter { selectedSkills.contains($0) && !excludedSkills.contains($0) }.count
+-    }
 -
--            if !assignments.isEmpty {
--                SwiftUI.Section {
--                    // Empty section body
--                } footer: {
--                    Text("Assigning an athlete from another position will automatically reassign them here.")
--                        .font(.caption)
--                        .foregroundColor(.secondary)
--                }
--            }
-         }
+     private var totalCount: Int {
+         skills.count
      }
 
-     @ViewBuilder
--    private func sectionFooter(isRequired: Bool, filledCount: Int) -> some View {
--        if isRequired && filledCount < 3 {
--            Text("A Flyer, Spotter, and Main Base are required to save this group.")
--                .font(.caption)
--                .foregroundColor(.secondary)
-+    private func sectionFooter(isRequired: Bool, filledCount: Int, showReassignmentHint: Bool) -> some View {
-+        VStack(alignment: .leading, spacing: 4) {
-+            if isRequired && filledCount < 3 {
-+                Text("A Flyer, Spotter, and Main Base are required to save this group.")
-+                    .font(.caption)
-+                    .foregroundColor(.secondary)
+-    private var excludedCount: Int {
+-        skills.lazy.filter { excludedSkills.contains($0) }.count
+-    }
+-
+-    private var allSelected: Bool {
+-        skills.allSatisfy { selectedSkills.contains($0) }
++    private var selectionStats: (selectedCount: Int, excludedCount: Int, allSelected: Bool) {
++        var selected = 0
++        var excluded = 0
++        var all = true
++
++        for skill in skills {
++            let isSelected = selectedSkills.contains(skill)
++            let isExcluded = excludedSkills.contains(skill)
++
++            if isSelected && !isExcluded {
++                selected += 1
 +            }
-+            if showReassignmentHint {
-+                Text("Assigning an athlete from another position will automatically reassign them here.")
-+                    .font(.caption)
-+                    .foregroundColor(.secondary)
++            if isExcluded {
++                excluded += 1
 +            }
-         }
++            if !isSelected {
++                all = false
++            }
++        }
++
++        return (selected, excluded, all)
      }
+
+     var body: some View {
++        let stats = selectionStats
++        let selectedCount = stats.selectedCount
++        let excludedCount = stats.excludedCount
++        let allSelected = stats.allSelected
++
+-        VStack(spacing: 0) {
++        return VStack(spacing: 0) {
