@@ -49,7 +49,7 @@ struct UnifiedStuntPositionView: View {
                     }
                 }
         }
-        .navigationTitle(isUpdating ? "Modify Positions" : "Assign Positions")
+        .navigationTitle("Assign Athletes")
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -59,7 +59,7 @@ struct UnifiedStuntPositionView: View {
                     Button("Cancel", action: onCancel)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(isUpdating ? "Update" : "Assign") {
+                    Button("Assign") {
                         assignPositions()
                     }
                     .disabled(!canAssign || isAssigning)
@@ -69,7 +69,7 @@ struct UnifiedStuntPositionView: View {
                     Button("Cancel", action: onCancel)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(isUpdating ? "Update" : "Assign") {
+                    Button("Assign") {
                         assignPositions()
                     }
                     .fontWeight(.bold)
