@@ -127,16 +127,16 @@ fileprivate struct StepperButton: View {
             Image(systemName: systemName)
                 .font(.body) // Slightly smaller than title3 for better fit in compact rows
                 .fontWeight(.bold)
-                .frame(width: 32, height: 32) // Compact touch target
+                .frame(width: 32, height: 32) // Compact visual size
                 .background(color.opacity(0.15))
                 .foregroundColor(color)
                 .clipShape(Circle())
+                // Ensure minimum touch target for accessibility even if visual is small
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(accessibilityLabel ?? systemName)
-        // Ensure minimum touch target for accessibility even if visual is small
-        .contentShape(Rectangle())
-        .frame(minWidth: 44, minHeight: 44)
     }
 }
 

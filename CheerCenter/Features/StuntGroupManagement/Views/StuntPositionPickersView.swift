@@ -40,7 +40,7 @@ struct StuntPositionPickersContent: View {
 
             SwiftUI.Section(
                 header: Text("Required Positions (\(requiredFilled)/3)"),
-                footer: sectionFooter(isRequired: true, filledCount: requiredFilled)
+                footer: sectionFooter(isRequired: true, filledCount: requiredFilled, showReassignmentHint: false)
             ) {
                 positionPicker(
                     role: .flyer,
@@ -61,7 +61,7 @@ struct StuntPositionPickersContent: View {
 
             SwiftUI.Section(
                 header: Text("Optional Positions (\(optionalFilled)/2)"),
-                footer: sectionFooter(isRequired: false, filledCount: optionalFilled)
+                footer: sectionFooter(isRequired: false, filledCount: optionalFilled, showReassignmentHint: !assignments.isEmpty)
             ) {
                 positionPicker(
                     role: .sideBase,
@@ -74,25 +74,22 @@ struct StuntPositionPickersContent: View {
                     assignments: assignments
                 )
             }
-
-            if !assignments.isEmpty {
-                SwiftUI.Section {
-                    // Empty section body
-                } footer: {
-                    Text("Assigning an athlete from another position will automatically reassign them here.")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                }
-            }
         }
     }
 
     @ViewBuilder
-    private func sectionFooter(isRequired: Bool, filledCount: Int) -> some View {
-        if isRequired && filledCount < 3 {
-            Text("A Flyer, Spotter, and Main Base are required to save this group.")
-                .font(.caption)
-                .foregroundColor(.secondary)
+    private func sectionFooter(isRequired: Bool, filledCount: Int, showReassignmentHint: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if isRequired && filledCount < 3 {
+                Text("A Flyer, Spotter, and Main Base are required to save this group.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+            if showReassignmentHint {
+                Text("Assigning an athlete from another position will automatically reassign them here.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
         }
     }
 

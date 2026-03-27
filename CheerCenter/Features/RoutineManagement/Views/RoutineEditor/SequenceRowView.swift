@@ -35,11 +35,11 @@ struct SequenceRowView: View {
                         Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                             .font(.title3)
                             .foregroundColor(isSelected ? .accentColor : .gray)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(isSelected ? "Deselect \(sequence.name ?? "Sequence")" : "Select \(sequence.name ?? "Sequence")")
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
                 }
                 
                 // Expand/collapse button
@@ -52,11 +52,11 @@ struct SequenceRowView: View {
                         .font(.caption)
                         .foregroundColor(.secondary)
                         .frame(width: 20)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(isExpanded ? "Collapse \(sequence.name ?? "sequence")" : "Expand \(sequence.name ?? "sequence")")
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
                 
                 // Sequence icon
                 Image(systemName: "square.stack.3d.up.fill")

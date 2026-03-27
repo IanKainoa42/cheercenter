@@ -480,11 +480,11 @@ struct TreeSkillRowView: View {
                         Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                             .font(.body)
                             .foregroundColor(isSelected ? .accentColor : .gray)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(isSelected ? "Deselect \(skill.name ?? "Skill")" : "Select \(skill.name ?? "Skill")")
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
                 }
 
                 // Sequence expand/collapse or skill icon
@@ -498,11 +498,11 @@ struct TreeSkillRowView: View {
                             .font(.caption2)
                             .foregroundColor(.secondary)
                             .frame(width: 16)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(isSequenceExpanded ? "Collapse \(skill.name ?? "sequence")" : "Expand \(skill.name ?? "sequence")")
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
 
                     Image(systemName: "square.stack.3d.up.fill")
                         .font(.caption)

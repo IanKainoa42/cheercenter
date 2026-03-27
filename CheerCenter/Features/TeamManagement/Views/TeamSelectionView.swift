@@ -61,10 +61,10 @@ struct TeamSelectionView: View {
                         Button {
                             activeSheet = .addTeam
                         } label: {
-                            Label("New Team", systemImage: "plus")
+                            Label("Create Team", systemImage: "plus")
                                 .labelStyle(.titleAndIcon)
                         }
-                        .accessibilityLabel("New Team")
+                        .accessibilityLabel("Create Team")
                         .accessibilityHint("Creates a new cheer team")
 
                     Button {
@@ -124,7 +124,7 @@ struct TeamSelectionView: View {
             HStack(spacing: AppConfiguration.UI.smallPadding) {
                 Image(systemName: "plus")
                     .font(.body.weight(.bold))
-                Text("New Team")
+                Text("Create Team")
                     .fontWeight(.semibold)
             }
             .padding(.vertical, AppConfiguration.UI.smallPadding * 1.5)
@@ -140,22 +140,22 @@ struct TeamSelectionView: View {
             )
         }
         .padding(AppConfiguration.UI.largePadding)
-        .accessibilityLabel("New Team")
+        .accessibilityLabel("Create Team")
         .accessibilityHint("Creates a new cheer team")
     }
 
     @ViewBuilder private var selectionContent: some View {
-        if teams.isEmpty {
-            EmptyStateView(
-                systemImage: "person.3.fill",
-                title: "No teams yet",
-                message: "Create your first cheer team to get started",
-                actionTitle: "Create First Team"
-            ) {
-                activeSheet = .addTeam
-            }
-        } else {
-            List {
+        List {
+            if teams.isEmpty {
+                ListEmptyStateView(
+                    systemImage: "person.3.fill",
+                    title: "No teams yet",
+                    message: "Create your first cheer team to get started",
+                    actionTitle: "Create First Team"
+                ) {
+                    activeSheet = .addTeam
+                }
+            } else {
                 ForEach(teams, id: \.id) { team in
                     TeamSelectionRowView(team: team) {
                         onTeamSelected(team)
@@ -199,8 +199,8 @@ struct TeamSelectionView: View {
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
             }
-            .listStyle(.insetGrouped)
         }
+        .listStyle(.insetGrouped)
     }
 }
 

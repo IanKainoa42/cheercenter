@@ -34,24 +34,40 @@ struct SkillSectionSelector: View {
     let onToggleSkill: (Skill) -> Void
     let onToggleExpanded: () -> Void
 
-    private var selectedCount: Int {
-        skills.lazy.filter { selectedSkills.contains($0) && !excludedSkills.contains($0) }.count
-    }
-
     private var totalCount: Int {
         skills.count
     }
 
-    private var excludedCount: Int {
-        skills.lazy.filter { excludedSkills.contains($0) }.count
-    }
+    private var selectionStats: (selectedCount: Int, excludedCount: Int, allSelected: Bool) {
+        var selected = 0
+        var excluded = 0
+        var all = true
 
-    private var allSelected: Bool {
-        skills.allSatisfy { selectedSkills.contains($0) }
+        for skill in skills {
+            let isSelected = selectedSkills.contains(skill)
+            let isExcluded = excludedSkills.contains(skill)
+
+            if isSelected && !isExcluded {
+                selected += 1
+            }
+            if isExcluded {
+                excluded += 1
+            }
+            if !isSelected {
+                all = false
+            }
+        }
+
+        return (selected, excluded, all)
     }
 
     var body: some View {
-        VStack(spacing: 0) {
+        let stats = selectionStats
+        let selectedCount = stats.selectedCount
+        let excludedCount = stats.excludedCount
+        let allSelected = stats.allSelected
+
+        return VStack(spacing: 0) {
             // Section Header
             HStack(spacing: 0) {
                 // Expansion Toggle

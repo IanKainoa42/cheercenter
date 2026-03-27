@@ -16,8 +16,6 @@ struct StuntGroupManagementView: View {
         VStack {
             if stuntGroupViewModel.viewState.isLoading {
                 loadingView
-            } else if stuntGroupViewModel.items.isEmpty {
-                emptyStateView
             } else {
                 stuntGroupListView
             }
@@ -62,24 +60,26 @@ struct StuntGroupManagementView: View {
         .padding(.vertical, 48)
     }
 
-    private var emptyStateView: some View {
-        EmptyStateView(
-            systemImage: "person.3.fill",
-            title: "No Stunt Groups",
-            message: "Create stunt groups to organize your athletes for stunting",
-            actionTitle: "Create Group"
-        ) {
-            showingAddStuntGroup = true
-        }
-    }
-
     private var stuntGroupListView: some View {
         VStack(spacing: AppConfiguration.UI.mediumPadding) {
-            StuntGroupSummaryView(team: team)
+            if !stuntGroupViewModel.items.isEmpty {
+                StuntGroupSummaryView(team: team)
+            }
 
             List {
-                ForEach(stuntGroupViewModel.items, id: \.objectID) { stuntGroup in
-                    stuntGroupRow(for: stuntGroup)
+                if stuntGroupViewModel.items.isEmpty {
+                    ListEmptyStateView(
+                        systemImage: "person.3.fill",
+                        title: "No Stunt Groups",
+                        message: "Create stunt groups to organize your athletes for stunting",
+                        actionTitle: "Create Group"
+                    ) {
+                        showingAddStuntGroup = true
+                    }
+                } else {
+                    ForEach(stuntGroupViewModel.items, id: \.objectID) { stuntGroup in
+                        stuntGroupRow(for: stuntGroup)
+                    }
                 }
             }
             .listStyle(.plain)

@@ -96,7 +96,6 @@ struct SeasonalInsightsView: View {
                     Text(best.name ?? "")
                         .font(.caption2)
                         .foregroundColor(.secondary)
-                        .lineLimit(1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -181,7 +180,6 @@ private struct TrendRow: View {
 
             Text(trend.category.rawValue)
                 .font(.caption)
-                .lineLimit(1)
 
             Spacer()
 

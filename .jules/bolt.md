@@ -28,3 +28,7 @@
 ## $(date +%Y-%m-%d) - CompetitiveCalculator grouping array optimization
 **Learning:** Found O(N^2) Dictionary grouping on a strictly sorted sequence, with multiple `.lazy.map` and `.max()` traversals calculating the `bestSessionHitRate` and `mostAttemptsInSession`.
 **Action:** Replaced Dictionary grouping and multiple downstream loops with a single O(N) continuous pass over the sorted array. By keeping track of the current session boundary and maintaining accumulators, calculating local minimums, maximums, and sums are easily accomplished natively inside the loop. This guarantees we don't duplicate sequence visits and discard existing sorted states.
+
+## $(date +%Y-%m-%d) - Consolidating O(N) traversals
+**Learning:** Consolidating independent O(N) calls into a single `for` loop improves performance but introduces risks if `if / else if` conditions are incorrectly applied to non-mutually exclusive states.
+**Action:** When consolidating `.filter.count` and `.reduce` operations into a single pass, ensure sequential `if` statements are used instead of `else if` to guarantee behavioral equivalence.
