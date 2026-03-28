@@ -70,19 +70,24 @@ struct SkillPerformanceEditor: View {
 
     // MARK: - Computed Statistics
 
-    private var totalDeductions: Double {
-        performances.reduce(0) { $0 + $1.deductionValue }
-    }
-
-    private var hitCount: Int {
-        performances.lazy.filter { $0.statusValue.isHit }.count
-    }
-
-    private var totalAttempts: Int {
-        performances.count
+    // ⚡ Bolt: Consolidate multiple O(N) traversals (.filter.count, .reduce) into a single pass
+    private var performanceStats: (hitCount: Int, totalDeductions: Double) {
+        var hits = 0
+        var deductions = 0.0
+        for perf in performances {
+            if perf.statusValue.isHit { hits += 1 }
+            deductions += perf.deductionValue
+        }
+        return (hits, deductions)
     }
 
     var body: some View {
+        // ⚡ Bolt: Extract tuple to local constants to avoid repeated O(N) evaluation during render
+        let stats = performanceStats
+        let hitCount = stats.hitCount
+        let totalDeductions = stats.totalDeductions
+        let totalAttempts = performances.count
+
         VStack(alignment: .leading, spacing: 12) {
             // Fixed header to prevent jumping
             HStack(alignment: .top) {

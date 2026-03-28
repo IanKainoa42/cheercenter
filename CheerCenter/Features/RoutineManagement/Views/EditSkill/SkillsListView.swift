@@ -10,8 +10,6 @@ struct SkillsListView: View {
         Group {
             if isLoadingSkills {
                 loadingView
-            } else if filteredSkills.isEmpty {
-                emptyStateView
             } else {
                 skillsList
             }
@@ -29,7 +27,7 @@ struct SkillsListView: View {
     }
 
     private var emptyStateView: some View {
-        EmptyStateView(
+        ListEmptyStateView(
             systemImage: "exclamationmark.triangle",
             title: NSLocalizedString(
                 "No Level \(currentTeamLevel) skills available",
@@ -39,29 +37,33 @@ struct SkillsListView: View {
                 "Try adjusting your search or category filter",
                 comment: "Suggestion for no skills found"
             )
-        ) {
-            EmptyView()
-        }
+        )
     }
 
     private var skillsList: some View {
-        List(filteredSkills) { officialSkill in
-            SkillRowView(
-                skill: officialSkill,
-                onTap: {
-                    selectedSkill = officialSkill
-                },
-                isSelected: selectedSkill?.name == officialSkill.name
-                    && selectedSkill?.difficulty == officialSkill.difficulty,
-                isInRoutine: false,
-                selectionMode: .none
-            )
-            .listRowBackground(
-                (selectedSkill?.name == officialSkill.name
-                    && selectedSkill?.difficulty == officialSkill.difficulty)
-                    ? AppConfiguration.Colors.primary.opacity(0.1)
-                    : Color.clear
-            )
+        List {
+            if filteredSkills.isEmpty {
+                emptyStateView
+            } else {
+                ForEach(filteredSkills) { officialSkill in
+                    SkillRowView(
+                        skill: officialSkill,
+                        onTap: {
+                            selectedSkill = officialSkill
+                        },
+                        isSelected: selectedSkill?.name == officialSkill.name
+                            && selectedSkill?.difficulty == officialSkill.difficulty,
+                        isInRoutine: false,
+                        selectionMode: .none
+                    )
+                    .listRowBackground(
+                        (selectedSkill?.name == officialSkill.name
+                            && selectedSkill?.difficulty == officialSkill.difficulty)
+                            ? AppConfiguration.Colors.primary.opacity(0.1)
+                            : Color.clear
+                    )
+                }
+            }
         }
         .listStyle(PlainListStyle())
     }

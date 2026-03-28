@@ -120,10 +120,10 @@ struct PerformanceRow: View {
                                 .padding(AppConfiguration.UI.smallPadding)
                                 .background(Color.secondary.opacity(0.1))
                                 .clipShape(Circle())
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
                         }
                         .accessibilityLabel("Reset deduction")
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
                         .buttonStyle(.plain)
                         .transition(.scale.combined(with: .opacity))
                     }
