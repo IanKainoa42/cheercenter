@@ -56,11 +56,11 @@ struct SkillSelectionView: View {
                     }) {
                         Image(systemName: "xmark.circle.fill")
                             .foregroundColor(.secondary)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(PlainButtonStyle())
                     .accessibilityLabel(NSLocalizedString("Clear search", comment: "Clear search field accessibility label"))
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
                 }
             }
             .padding()

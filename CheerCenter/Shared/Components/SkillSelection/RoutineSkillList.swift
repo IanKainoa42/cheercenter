@@ -102,9 +102,10 @@ struct RoutineSkillList: View {
                         }) {
                             Image(systemName: "xmark.circle.fill")
                                 .foregroundColor(AppConfiguration.Colors.secondaryText)
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
                         }
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
+                        .buttonStyle(.plain)
                         .accessibilityLabel("Clear search")
                     }
                 }
