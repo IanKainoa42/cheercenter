@@ -7,23 +7,25 @@ struct SummaryPerformanceRow: View {
     
     @State private var showingDetails = false
     
-    private var totalDeductions: Double {
-        allPerformances.reduce(0) { $0 + $1.deductionValue }
-    }
-    
-    private var hitCount: Int {
-        allPerformances.lazy.filter { $0.statusValue.isHit }.count
-    }
-    
-    private var hasMultipleAttempts: Bool {
-        allPerformances.count > 1
-    }
-    
-    private var hasDeductions: Bool {
-        totalDeductions > 0
+    // ⚡ Bolt: Consolidate multiple O(N) traversals (.filter.count, .reduce) into a single pass
+    private var performanceStats: (hitCount: Int, totalDeductions: Double) {
+        var hits = 0
+        var deductions = 0.0
+        for perf in allPerformances {
+            if perf.statusValue.isHit { hits += 1 }
+            deductions += perf.deductionValue
+        }
+        return (hits, deductions)
     }
     
     var body: some View {
+        // ⚡ Bolt: Extract tuple to local constants to avoid repeated O(N) evaluation during render
+        let stats = performanceStats
+        let hitCount = stats.hitCount
+        let totalDeductions = stats.totalDeductions
+        let hasDeductions = totalDeductions > 0
+        let hasMultipleAttempts = allPerformances.count > 1
+
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(representativePerformance.displayAthleteName)
@@ -84,11 +86,11 @@ struct SummaryPerformanceRow: View {
         .padding(AppConfiguration.UI.mediumPadding)
         .background(
             RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius, style: .continuous)
-                .fill(backgroundColorForSummary())
+                .fill(backgroundColorForSummary(hasDeductions: hasDeductions))
         )
     }
     
-    private func backgroundColorForSummary() -> Color {
+    private func backgroundColorForSummary(hasDeductions: Bool) -> Color {
         if hasDeductions {
             return Color.red.opacity(0.1)
         } else {
