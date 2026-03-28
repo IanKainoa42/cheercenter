@@ -32,3 +32,6 @@
 ## $(date +%Y-%m-%d) - Consolidating O(N) traversals
 **Learning:** Consolidating independent O(N) calls into a single `for` loop improves performance but introduces risks if `if / else if` conditions are incorrectly applied to non-mutually exclusive states.
 **Action:** When consolidating `.filter.count` and `.reduce` operations into a single pass, ensure sequential `if` statements are used instead of `else if` to guarantee behavioral equivalence.
+## 2025-03-03 - View Render Optimization: Local Constants for Computed Properties
+**Learning:** Found O(N) computed properties (`totalDeductions`, `hitCount`) in SwiftUI views (`SkillPerformanceEditor`, `SummaryPerformanceRow`) being accessed multiple times directly inside the `body`. SwiftUI evaluates the `body` property frequently during state changes, causing these O(N) collection traversals to be executed repeatedly per render cycle.
+**Action:** Consolidate multiple O(N) computed properties into a single tuple property (e.g., `performanceStats`) that computes all metrics in one pass. More importantly, extract the tuple values into local `let` constants at the top of the `body` property before the view hierarchy declaration. This ensures the O(N) traversal runs only once per render pass, and the computed values are reused throughout the view body.
