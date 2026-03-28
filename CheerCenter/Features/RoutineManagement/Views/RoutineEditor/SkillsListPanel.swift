@@ -170,24 +170,28 @@ struct SkillsListPanel: View {
         }
         .sheet(isPresented: $showingAddSkill) {
             if let section = selectedSection {
-                UnifiedSkillPickerView(
-                    routine: routine,
-                    sectionName: "Section \(section)",
-                    sectionNumber: section,
-                    selectionMode: .single
-                )
-                .environmentObject(skillViewModel)
+                NavigationStack {
+                    UnifiedSkillPickerView(
+                        routine: routine,
+                        sectionName: "Section \(section)",
+                        sectionNumber: section,
+                        selectionMode: .single
+                    )
+                    .environmentObject(skillViewModel)
+                }
             }
         }
         .sheet(isPresented: $showingBulkAdd) {
             if let section = selectedSection {
-                UnifiedSkillPickerView(
-                    routine: routine,
-                    sectionName: "Section \(section)",
-                    sectionNumber: section,
-                    selectionMode: .multi
-                )
-                .environmentObject(skillViewModel)
+                NavigationStack {
+                    UnifiedSkillPickerView(
+                        routine: routine,
+                        sectionName: "Section \(section)",
+                        sectionNumber: section,
+                        selectionMode: .multi
+                    )
+                    .environmentObject(skillViewModel)
+                }
             }
         }
         .sheet(isPresented: $showingEditSkill) {
