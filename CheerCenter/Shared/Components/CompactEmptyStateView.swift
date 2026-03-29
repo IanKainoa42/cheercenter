@@ -42,6 +42,7 @@ struct CompactEmptyStateView<Content: View>: View {
             .font(.subheadline)
             .multilineTextAlignment(.center)
             .accessibilityElement(children: .combine)
+            .accessibilityLabel(message)
 
             content
         }

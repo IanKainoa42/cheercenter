@@ -23,21 +23,25 @@ struct EmptyStateView<Content: View>: View {
 
     var body: some View {
         VStack(spacing: AppConfiguration.UI.largePadding) {
-            Image(systemName: systemImage)
-                .font(.system(size: 64))
-                .foregroundColor(iconColor ?? .secondary.opacity(0.7))
-                .accessibilityHidden(true)
+            VStack(spacing: AppConfiguration.UI.largePadding) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 64))
+                    .foregroundColor(iconColor ?? .secondary.opacity(0.7))
+                    .accessibilityHidden(true)
 
-            VStack(spacing: AppConfiguration.UI.smallPadding) {
-                Text(title)
-                    .font(.title2)
-                    .fontWeight(.semibold)
-                    .multilineTextAlignment(.center)
+                VStack(spacing: AppConfiguration.UI.smallPadding) {
+                    Text(title)
+                        .font(.title2)
+                        .fontWeight(.semibold)
+                        .multilineTextAlignment(.center)
 
-                SecondaryLabel(text: message, font: .body)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, AppConfiguration.UI.largePadding * 1.33)
+                    SecondaryLabel(text: message, font: .body)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, AppConfiguration.UI.largePadding * 1.33)
+                }
             }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("\(title), \(message)")
 
             content
         }
