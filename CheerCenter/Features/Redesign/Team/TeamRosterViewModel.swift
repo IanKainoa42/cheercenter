@@ -39,4 +39,31 @@ class TeamRosterViewModel: ObservableObject {
             AppLogger.error("Failed to delete athlete: \(error)", category: .business)
         }
     }
+
+    func createStuntGroup(
+        name: String,
+        flyer: Athlete?,
+        mainBase: Athlete?,
+        sideBase: Athlete?,
+        frontSpot: Athlete?,
+        spotter: Athlete?
+    ) async {
+        do {
+            let context = athleteService.context
+            let group = StuntGroup(context: context)
+            group.id = UUID()
+            group.name = name.isEmpty ? "Group \(stuntGroups.count + 1)" : name
+            group.createdDate = Date()
+            group.team = team
+            group.flyer = flyer
+            group.mainBase = mainBase
+            group.sideBase = sideBase
+            group.frontSpot = frontSpot
+            group.spotter = spotter
+            try context.save()
+            loadData()
+        } catch {
+            AppLogger.error("Failed to create stunt group: \(error)", category: .business)
+        }
+    }
 }
