@@ -602,6 +602,15 @@ These files have been modified 5-6 times in 14 days across multiple Jules "Daily
 
 **For agents:** If your task says "polish", "standardize", or "unify" for either of these files without a specific user-reported friction or observable regression, **stop**. Comment: "Task rejected: file is stable per Known Fragile Areas. Add a specific user-visible regression to unlock."
 
+## Commit Hygiene
+
+Before staging any commit, delete all intermediate patch artifacts:
+- `*.orig` files (e.g., `StuntPositionPickersView.swift.orig`)
+- `patch.diff` or any `*.diff` files
+- Temp Swift files not in the Xcode project
+
+These must not be committed. Jules merged a PR containing `.orig` and `patch.diff` files (PR #683) — they create noise in git history and can confuse builds.
+
 ## SwiftUI Accessibility: Slider Anti-Pattern
 
 **Do NOT add `.accessibilityValue` to standard SwiftUI `Slider` components.** Sliders have native VoiceOver support (adjustable trait, announces bounds/percentage). Custom `.accessibilityValue` overrides the `.adjustable` behavior and degrades the experience.

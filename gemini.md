@@ -64,6 +64,15 @@ These files have been modified 5-6 times in 14 days. Do not submit new tasks tar
 
 **For agents:** If your task says "polish", "standardize", or "unify" for these files without a specific observable regression, stop and comment: "Task rejected: file is stable per Known Fragile Areas."
 
+## Commit Hygiene
+
+Before staging any commit, delete all intermediate patch artifacts:
+- `*.orig` files (e.g., `StuntPositionPickersView.swift.orig`)
+- `patch.diff` or any `*.diff` files
+- Temp Swift files not in the Xcode project
+
+These must not be committed. Jules merged a PR containing `.orig` and `patch.diff` files (PR #683).
+
 ## SwiftUI Accessibility: Slider Anti-Pattern
 
 Do NOT add `.accessibilityValue` to standard SwiftUI `Slider` components. Sliders have native VoiceOver support (adjustable trait). Custom `.accessibilityValue` overrides native behavior and degrades the experience. `.accessibilityLabel` is fine.

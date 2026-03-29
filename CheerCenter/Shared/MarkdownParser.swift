@@ -1,5 +1,4 @@
 import Foundation
-import SwiftUI
 
 // MARK: - Markdown Parsing Helpers
 
@@ -44,6 +43,18 @@ struct MarkdownParser {
         case "LEVEL SKILLS": return SkillConstants.Difficulty.levelAppropriate
         case "ADVANCED SKILLS": return SkillConstants.Difficulty.advanced
         case "ELITE SKILLS": return SkillConstants.Difficulty.elite
+        default: return nil
+        }
+    }
+
+    static func mapScoringCategory(section: String?) -> RoutineDifficultyCategoryType? {
+        guard let section = section?.uppercased() else { return nil }
+        switch section {
+        case SkillSection.stunts.rawValue: return .stunts
+        case SkillSection.tosses.rawValue: return .tosses
+        case SkillSection.standingTumbling.rawValue: return .standingTumbling
+        case SkillSection.runningTumbling.rawValue: return .runningTumbling
+        case SkillSection.pyramid.rawValue: return .pyramid
         default: return nil
         }
     }
@@ -137,6 +148,8 @@ extension MarkdownParser {
                     level: level
                 )
 
+                let scoringCategory = mapScoringCategory(section: currentSection)
+
                 let skill = OfficialSkill(
                     name: skillName,
                     difficulty: difficulty,
@@ -144,7 +157,8 @@ extension MarkdownParser {
                     sequenceSkills: nil as String?,
                     category: category,
                     level: level,
-                    tags: tags  // Pass generated tags
+                    tags: tags,  // Pass generated tags
+                    scoringCategory: scoringCategory
                 )
 
                 // Only add if we haven't seen this ID before (deduplication)
