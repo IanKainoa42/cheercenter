@@ -5,9 +5,7 @@ struct RedesignedRootView: View {
 
     var body: some View {
         TabView {
-            Text("Home — Coming Soon")
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(RedesignColors.background)
+            homeTab
                 .tabItem { Label("Home", systemImage: "chart.bar.fill") }
 
             routineTab
@@ -23,6 +21,25 @@ struct RedesignedRootView: View {
         }
         .tint(RedesignColors.stunts)
         .preferredColorScheme(.dark)
+    }
+
+    @ViewBuilder
+    private var homeTab: some View {
+        if let team = teamManager.selectedTeam {
+            HomeDashboardView(
+                viewModel: HomeDashboardViewModel(
+                    team: team,
+                    runThruService: RunThruService(context: DependencyContainer.shared.coreDataService.context),
+                    scoringEngine: RoutineScoringEngine()
+                )
+            )
+        } else {
+            Text("Select a team to view the dashboard")
+                .font(.system(size: 15))
+                .foregroundColor(RedesignColors.textSecondary)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(RedesignColors.background)
+        }
     }
 
     @ViewBuilder
