@@ -375,12 +375,13 @@ public struct OfficialSkill: Identifiable, Sendable {
     public let sequenceSkills: String?
     public let category: String
     public let level: Int
+    public let scoringCategory: SkillCategory?
 
     public let tags: Set<SkillTag>
 
     public init(
         name: String, difficulty: String, isSequence: Bool, sequenceSkills: String? = nil,
-        category: String, level: Int, tags: Set<SkillTag> = []
+        category: String, level: Int, tags: Set<SkillTag> = [], scoringCategory: SkillCategory? = nil
     ) {
         // Create unique ID combining level, category, difficulty, and name
         // This ensures uniqueness even if the same skill name appears in multiple categories
@@ -398,6 +399,7 @@ public struct OfficialSkill: Identifiable, Sendable {
         self.sequenceSkills = sequenceSkills
         self.category = category
         self.level = level
+        self.scoringCategory = scoringCategory
 
         // Auto-generate tags if none are provided
         if tags.isEmpty {
