@@ -10,9 +10,7 @@ struct RedesignedRootView: View {
                 .background(RedesignColors.background)
                 .tabItem { Label("Home", systemImage: "chart.bar.fill") }
 
-            Text("Routine — Coming Soon")
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(RedesignColors.background)
+            routineTab
                 .tabItem { Label("Routine", systemImage: "list.clipboard.fill") }
 
             teamTab
@@ -25,6 +23,24 @@ struct RedesignedRootView: View {
         }
         .tint(RedesignColors.stunts)
         .preferredColorScheme(.dark)
+    }
+
+    @ViewBuilder
+    private var routineTab: some View {
+        if let team = teamManager.selectedTeam {
+            RoutineScorecardView(
+                viewModel: RoutineScorecardViewModel(
+                    team: team,
+                    scoringEngine: RoutineScoringEngine()
+                )
+            )
+        } else {
+            Text("Select a team to view the routine scorecard")
+                .font(.system(size: 15))
+                .foregroundColor(RedesignColors.textSecondary)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(RedesignColors.background)
+        }
     }
 
     @ViewBuilder
