@@ -3,6 +3,8 @@ import SwiftUI
 struct RoutineScorecardView: View {
     @StateObject var viewModel: RoutineScorecardViewModel
 
+    @State private var showingCatalog = false
+
     private let columns = [
         GridItem(.flexible(), spacing: 12),
         GridItem(.flexible(), spacing: 12),
@@ -13,10 +15,27 @@ struct RoutineScorecardView: View {
             VStack(alignment: .leading, spacing: 20) {
                 projectedScoreHeader
                 categoryGrid
+                addSkillButton
             }
             .padding(16)
         }
         .background(RedesignColors.background)
+        .sheet(isPresented: $showingCatalog) {
+            SkillCatalogPickerView(
+                skills: viewModel.catalogSkills,
+                isLoading: viewModel.isLoadingCatalog,
+                onSelect: { skill in
+                    viewModel.addSkillToRoutine(skill)
+                    showingCatalog = false
+                },
+                onDismiss: { showingCatalog = false }
+            )
+            .presentationDetents([.large])
+            .presentationBackground(RedesignColors.background)
+        }
+        .task {
+            await viewModel.loadCatalog()
+        }
     }
 
     // MARK: - Subviews
@@ -74,6 +93,20 @@ struct RoutineScorecardView: View {
                     score: pair.score
                 )
             }
+        }
+    }
+
+    private var addSkillButton: some View {
+        Button {
+            showingCatalog = true
+        } label: {
+            Label("Add Skill", systemImage: "plus.circle.fill")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundColor(.white)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 14)
+                .background(RedesignColors.stunts)
+                .cornerRadius(14)
         }
     }
 
