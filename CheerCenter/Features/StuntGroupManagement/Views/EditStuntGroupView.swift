@@ -27,9 +27,18 @@ struct EditStuntGroupView: View {
         FullStuntPositionPickersView(
             athletes: viewModel.availableAthletes,
             stuntGroupState: viewModel.stuntGroupState,
-            isEditing: true
+            isEditing: true,
+            onDelete: { showingDeleteConfirmation = true }
         ) {
-                showingDeleteConfirmation = true
+            SwiftUI.Section {
+                Text("Changes are not saved automatically. Make sure to tap 'Update Group' when you are finished.")
+                    .font(.footnote)
+                    .foregroundColor(.secondary)
+            }
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
+            .padding(.horizontal)
+            .padding(.top, 8)
         }
         .navigationTitle(
             viewModel.stuntGroupState.groupName.isEmpty
