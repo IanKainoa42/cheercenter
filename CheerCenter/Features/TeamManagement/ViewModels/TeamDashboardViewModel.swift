@@ -119,39 +119,53 @@ class TeamDashboardViewModel: ObservableObject {
         let now = Date()
         let sevenDaysAgo = Calendar.current.date(byAdding: .day, value: -7, to: now) ?? now
 
-        // 1. Calculate Run-Throughs in Last 7 Days
-        runThroughsLast7Days =
-            sortedSessions.filter { session in
-                guard let date = session.date else { return false }
-                return date >= sevenDaysAgo && date <= now
-            }.count
-
-        // 2. Calculate Hit Streak
-        // Definition of "Hit": Functionally, a session with 0 deductions or explicit "Hit" status.
-        // We'll look at the performances in the session.
-        // For 'Team' streak, we might define it as consecutive 'Zero Deduction' sessions given the context.
-        // Or if we track 'Hit' boolean on session.
-
-        // Let's assume a "Hit" session means ZERO total deductions for the team in that session.
-
+        // ⚡ Bolt: Consolidate multiple O(N) traversals (.filter.count, .reduce) into a single pass
+        var recentRunThroughs = 0
         var streak = 0
-        // Iterate backwards from most recent
-        for session in sortedSessions.reversed() {
-            let performances = session.performances as? Set<SkillPerformance> ?? []
-            let totalDeductions = performances.reduce(0.0) { $0 + ($1.deductionValue) }
+        var isStreakActive = true
+        var cumulativeDeductions = 0.0
+        var totalAttempts = 0
+        var totalHits = 0
 
-            // If we have performances and 0 deductions, it's a hit.
-            // If no performances, it doesn't count as a hit or miss? Or maybe exclude?
-            // Let's assume a valid session must have performances.
-            if !performances.isEmpty {
-                if totalDeductions == 0 {
-                    streak += 1
-                } else {
-                    break  // Streak broken
+        // Iterate backwards from most recent to calculate all session-based stats in one pass
+        for session in sortedSessions.reversed() {
+            // 1. Calculate Run-Throughs in Last 7 Days
+            if let date = session.date, date >= sevenDaysAgo && date <= now {
+                recentRunThroughs += 1
+            }
+
+            let performances = session.performances as? Set<SkillPerformance> ?? []
+            var sessionDeductions = 0.0
+
+            for performance in performances {
+                let deduction = performance.deductionValue
+                sessionDeductions += deduction
+                cumulativeDeductions += deduction
+                totalAttempts += 1
+                if deduction == 0 {
+                    totalHits += 1
+                }
+            }
+
+            // 2. Calculate Hit Streak
+            // Definition of "Hit": A session with at least one performance and 0 total deductions.
+            if isStreakActive {
+                if !performances.isEmpty {
+                    if sessionDeductions == 0 {
+                        streak += 1
+                    } else {
+                        isStreakActive = false // Streak broken
+                    }
                 }
             }
         }
+
+        runThroughsLast7Days = recentRunThroughs
         currentHitStreak = streak
+        totalDeductions = cumulativeDeductions
+        skillsThrown = totalAttempts
+        skillsHit = totalHits
+        hitPercentage = totalAttempts > 0 ? (Double(totalHits) / Double(totalAttempts)) : 0.0
 
         // 3. Calculate Team Hit Probability (Joint Probability)
         // P(Team Hit) = P(Skill 1 Hit) * P(Skill 2 Hit) * ... * P(Skill N Hit)
@@ -184,29 +198,6 @@ class TeamDashboardViewModel: ObservableObject {
 
         teamHitProbability = jointProbability
         skillsWithPerformanceData = trackedSkillCount
-
-        // 4. Calculate Enhanced Team Stats (Cumulative)
-        var cumulativeDeductions = 0.0
-        var totalAttempts = 0
-        var totalHits = 0
-
-        for session in sessions {
-            let performances = session.performances as? Set<SkillPerformance> ?? []
-            for performance in performances {
-                cumulativeDeductions += performance.deductionValue
-
-                // Assuming every performance entry counts as a "thrown" skill
-                totalAttempts += 1
-                if performance.deductionValue == 0 {
-                    totalHits += 1
-                }
-            }
-        }
-
-        totalDeductions = cumulativeDeductions
-        skillsThrown = totalAttempts
-        skillsHit = totalHits
-        hitPercentage = totalAttempts > 0 ? (Double(totalHits) / Double(totalAttempts)) : 0.0
     }
 
     private func calculateLeaderboards() {
