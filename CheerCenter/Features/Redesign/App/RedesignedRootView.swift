@@ -1,25 +1,32 @@
 import SwiftUI
+import CoreData
 
 struct RedesignedRootView: View {
     @Environment(\.teamContext) private var teamManager
 
     var body: some View {
-        TabView {
-            homeTab
-                .tabItem { Label("Home", systemImage: "chart.bar.fill") }
+        Group {
+            if teamManager.selectedTeam != nil {
+                TabView {
+                    homeTab
+                        .tabItem { Label("Home", systemImage: "chart.bar.fill") }
 
-            routineTab
-                .tabItem { Label("Routine", systemImage: "list.clipboard.fill") }
+                    routineTab
+                        .tabItem { Label("Routine", systemImage: "list.clipboard.fill") }
 
-            teamTab
-                .tabItem { Label("Team", systemImage: "person.3.fill") }
+                    teamTab
+                        .tabItem { Label("Team", systemImage: "person.3.fill") }
 
-            Text("Stats — Coming Soon")
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(RedesignColors.background)
-                .tabItem { Label("Stats", systemImage: "chart.line.uptrend.xyaxis") }
+                    Text("Stats — Coming Soon")
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(RedesignColors.background)
+                        .tabItem { Label("Stats", systemImage: "chart.line.uptrend.xyaxis") }
+                }
+                .tint(RedesignColors.stunts)
+            } else {
+                TeamPickerView()
+            }
         }
-        .tint(RedesignColors.stunts)
         .preferredColorScheme(.dark)
     }
 
@@ -33,12 +40,6 @@ struct RedesignedRootView: View {
                     scoringEngine: RoutineScoringEngine()
                 )
             )
-        } else {
-            Text("Select a team to view the dashboard")
-                .font(.system(size: 15))
-                .foregroundColor(RedesignColors.textSecondary)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(RedesignColors.background)
         }
     }
 
@@ -51,12 +52,6 @@ struct RedesignedRootView: View {
                     scoringEngine: RoutineScoringEngine()
                 )
             )
-        } else {
-            Text("Select a team to view the routine scorecard")
-                .font(.system(size: 15))
-                .foregroundColor(RedesignColors.textSecondary)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(RedesignColors.background)
         }
     }
 
@@ -69,12 +64,6 @@ struct RedesignedRootView: View {
                     athleteService: DependencyContainer.shared.athleteCRUDService
                 )
             )
-        } else {
-            Text("Select a team to view the roster")
-                .font(.system(size: 15))
-                .foregroundColor(RedesignColors.textSecondary)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(RedesignColors.background)
         }
     }
 }
