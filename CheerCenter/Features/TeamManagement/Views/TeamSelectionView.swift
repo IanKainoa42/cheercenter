@@ -244,6 +244,7 @@ private struct TeamSelectionRowView: View {
                 Image(systemName: "chevron.right")
                     .font(.caption)
                     .foregroundColor(.secondary)
+                    .accessibilityHidden(true)
             }
             .padding(AppConfiguration.UI.cardPadding)
             .background(
