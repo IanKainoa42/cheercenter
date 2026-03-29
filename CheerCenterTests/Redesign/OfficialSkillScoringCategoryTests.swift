@@ -1,5 +1,4 @@
 import XCTest
-import CheerRulesKit
 @testable import CheerCenter
 
 final class OfficialSkillScoringCategoryTests: XCTestCase {
