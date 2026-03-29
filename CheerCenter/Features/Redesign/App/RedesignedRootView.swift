@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct RedesignedRootView: View {
+    @Environment(\.teamContext) private var teamManager
+
     var body: some View {
         TabView {
             Text("Home — Coming Soon")
@@ -13,9 +15,7 @@ struct RedesignedRootView: View {
                 .background(RedesignColors.background)
                 .tabItem { Label("Routine", systemImage: "list.clipboard.fill") }
 
-            Text("Team — Coming Soon")
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(RedesignColors.background)
+            teamTab
                 .tabItem { Label("Team", systemImage: "person.3.fill") }
 
             Text("Stats — Coming Soon")
@@ -25,5 +25,23 @@ struct RedesignedRootView: View {
         }
         .tint(RedesignColors.stunts)
         .preferredColorScheme(.dark)
+    }
+
+    @ViewBuilder
+    private var teamTab: some View {
+        if let team = teamManager.selectedTeam {
+            TeamRosterView(
+                viewModel: TeamRosterViewModel(
+                    team: team,
+                    athleteService: DependencyContainer.shared.athleteCRUDService
+                )
+            )
+        } else {
+            Text("Select a team to view the roster")
+                .font(.system(size: 15))
+                .foregroundColor(RedesignColors.textSecondary)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(RedesignColors.background)
+        }
     }
 }
