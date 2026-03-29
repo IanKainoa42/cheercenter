@@ -6,59 +6,64 @@ struct ContentView: View {
     @AppStorage("OnboardingCompleted") private var onboardingCompleted = false
     @AppStorage("OnboardingResetPending") private var onboardingResetPending = false
     @AppStorage("OnboardingPresenting") private var onboardingPresenting = false
+    @AppStorage("useRedesignedUI") private var useRedesignedUI = false
     @State private var shouldShowOnboarding = false
 
     // Deferred ViewModel loading for faster app launch
     @State private var viewModelsLoaded = false
 
     var body: some View {
-        Group {
-            if let selectedTeam = appState.selectedTeam {
-                TeamWorkspaceView(team: selectedTeam)
-            } else {
-                TeamSelectionView { [weak appState] team in
-                    appState?.switchTeam(team)
+        if useRedesignedUI {
+            RedesignedRootView()
+        } else {
+            Group {
+                if let selectedTeam = appState.selectedTeam {
+                    TeamWorkspaceView(team: selectedTeam)
+                } else {
+                    TeamSelectionView { [weak appState] team in
+                        appState?.switchTeam(team)
+                    }
                 }
             }
-        }
-        .environmentObject(appState.globalUIState)
-        // Only inject ViewModels after initial render for faster launch
-        .modifier(DeferredViewModelInjection(isLoaded: viewModelsLoaded))
-        .fullScreenCover(isPresented: $shouldShowOnboarding) {
-            OnboardingView {
-                onboardingCompleted = true
-                onboardingResetPending = false
-                shouldShowOnboarding = false
+            .environmentObject(appState.globalUIState)
+            // Only inject ViewModels after initial render for faster launch
+            .modifier(DeferredViewModelInjection(isLoaded: viewModelsLoaded))
+            .fullScreenCover(isPresented: $shouldShowOnboarding) {
+                OnboardingView {
+                    onboardingCompleted = true
+                    onboardingResetPending = false
+                    shouldShowOnboarding = false
+                }
             }
-        }
-        .alert("Error", isPresented: $appState.globalUIState.showingError) {
-            Button("OK") { appState.globalUIState.dismissError() }
-        } message: {
-            Text(appState.globalUIState.error?.localizedDescription ?? "An unknown error occurred")
-        }
-        .onAppear {
-            updateOnboardingState()
-        }
-        .onChange(of: onboardingResetPending) { _, newValue in
-            if newValue {
-                onboardingResetPending = false
-                shouldShowOnboarding = true
-                return
+            .alert("Error", isPresented: $appState.globalUIState.showingError) {
+                Button("OK") { appState.globalUIState.dismissError() }
+            } message: {
+                Text(appState.globalUIState.error?.localizedDescription ?? "An unknown error occurred")
             }
-            updateOnboardingState()
-        }
-        .onChange(of: onboardingCompleted) { _, _ in
-            updateOnboardingState()
-        }
-        .onChange(of: shouldShowOnboarding) { _, newValue in
-            onboardingPresenting = newValue
-        }
-        .task {
-            // Defer ViewModel loading to after first frame renders
-            if !viewModelsLoaded {
-                // Small delay to let UI render first
-                try? await Task.sleep(nanoseconds: 50_000_000)  // 50ms
-                viewModelsLoaded = true
+            .onAppear {
+                updateOnboardingState()
+            }
+            .onChange(of: onboardingResetPending) { _, newValue in
+                if newValue {
+                    onboardingResetPending = false
+                    shouldShowOnboarding = true
+                    return
+                }
+                updateOnboardingState()
+            }
+            .onChange(of: onboardingCompleted) { _, _ in
+                updateOnboardingState()
+            }
+            .onChange(of: shouldShowOnboarding) { _, newValue in
+                onboardingPresenting = newValue
+            }
+            .task {
+                // Defer ViewModel loading to after first frame renders
+                if !viewModelsLoaded {
+                    // Small delay to let UI render first
+                    try? await Task.sleep(nanoseconds: 50_000_000)  // 50ms
+                    viewModelsLoaded = true
+                }
             }
         }
     }
