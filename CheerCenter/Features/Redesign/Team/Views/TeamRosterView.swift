@@ -4,6 +4,7 @@ struct TeamRosterView: View {
     @ObservedObject var viewModel: TeamRosterViewModel
     @State private var showingAddAthlete = false
     @State private var newAthleteName = ""
+    @State private var showingCreateGroup = false
 
     var body: some View {
         ScrollView {
@@ -72,19 +73,52 @@ struct TeamRosterView: View {
 
     private var stuntGroupsSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Stunt Groups (\(viewModel.stuntGroups.count))")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundColor(RedesignColors.textSecondary)
-                .textCase(.uppercase)
-                .kerning(0.5)
+            HStack {
+                Text("Stunt Groups (\(viewModel.stuntGroups.count))")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(RedesignColors.textSecondary)
+                    .textCase(.uppercase)
+                    .kerning(0.5)
+
+                Spacer()
+
+                Button {
+                    showingCreateGroup = true
+                } label: {
+                    Image(systemName: "plus.circle.fill")
+                        .foregroundColor(RedesignColors.stunts)
+                        .font(.system(size: 20))
+                }
+            }
 
             if viewModel.stuntGroups.isEmpty {
-                emptyState(message: "No stunt groups configured.")
+                emptyState(message: "No stunt groups configured. Tap + to create one.")
             } else {
                 ForEach(viewModel.stuntGroups) { group in
                     StuntGroupCardView(stuntGroup: group)
                 }
             }
+        }
+        .sheet(isPresented: $showingCreateGroup) {
+            CreateStuntGroupSheet(
+                athletes: viewModel.athletes,
+                onCreate: { name, flyer, mainBase, sideBase, frontSpot, spotter in
+                    Task {
+                        await viewModel.createStuntGroup(
+                            name: name,
+                            flyer: flyer,
+                            mainBase: mainBase,
+                            sideBase: sideBase,
+                            frontSpot: frontSpot,
+                            spotter: spotter
+                        )
+                    }
+                    showingCreateGroup = false
+                },
+                onCancel: { showingCreateGroup = false }
+            )
+            .presentationDetents([.medium])
+            .presentationBackground(RedesignColors.cardBackground)
         }
     }
 
