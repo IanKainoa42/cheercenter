@@ -66,6 +66,7 @@ struct AthleteAnalyticsRowView: View {
             }
         }
         .accessibilityHint(isMultiSelectMode ? "Double tap to toggle selection" : "Double tap to expand analytics details")
+        .accessibilityAddTraits(.isButton)
         .contextMenu {
             Button(action: {
                 if let onEdit { onEdit(athlete) }

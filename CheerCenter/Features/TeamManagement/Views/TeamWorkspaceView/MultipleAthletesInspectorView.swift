@@ -363,5 +363,6 @@ struct AggregatedSkillRowView: View {
             onToggle()
         }
         .accessibilityHint("Toggles skill selection")
+        .accessibilityAddTraits(.isButton)
     }
 }

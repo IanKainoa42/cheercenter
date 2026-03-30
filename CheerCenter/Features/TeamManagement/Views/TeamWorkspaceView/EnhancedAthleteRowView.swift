@@ -70,6 +70,7 @@ struct EnhancedAthleteRowView: View {
             }
         }
         .accessibilityHint(isMultiSelectMode ? "Toggles athlete selection" : (skillStats.hasSkills ? "Expands or collapses skill details" : ""))
+        .accessibilityAddTraits(.isButton)
         .contextMenu {
             Button(action: {
                 if let onEdit { onEdit(athlete) }
