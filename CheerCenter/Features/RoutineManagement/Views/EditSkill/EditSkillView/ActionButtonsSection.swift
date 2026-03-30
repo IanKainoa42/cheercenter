@@ -39,7 +39,7 @@ struct ActionButtonsSection: View {
                 )
 
                 // Assignment button
-                let isStunt = skillViewModel.isStuntSkill(skill.name ?? "") || skillViewModel.isTossSkill(skill.name ?? "")
+                let isStunt = skillViewModel.isStuntOrTossSkill(skill)
                 ActionButtonView(
                     title: isStunt
                         ? "Assign Groups"
