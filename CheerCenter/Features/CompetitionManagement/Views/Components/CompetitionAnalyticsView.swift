@@ -6,56 +6,45 @@ import SwiftUI
 struct CompetitionAnalyticsView: View {
     let competition: Competition
 
-    private var analyticsData: [ScoreAnalyticsItem] {
-        CompetitionAnalytics.analyzeScores(competition.scoreSheetsArray)
-    }
-
-    private var groupedProficiency: [GroupProficiency] {
-        CompetitionAnalytics.calculateGroupProficiency(analyticsData)
-    }
-
-    private var priorityTargets: [ScoreAnalyticsItem] {
-        CompetitionAnalytics.priorityTargets(analyticsData)
-    }
-
-    private var totalPossible: Double {
-        competition.scoreSheetsArray.reduce(0) { $0 + $1.maxScore }
-    }
-
-    private var totalEarned: Double {
-        competition.scoreSheetsArray.reduce(0) { $0 + $1.finalScore }
-    }
-
-    private var totalDeductions: Double {
-        competition.deductionsArray.reduce(0) { $0 + $1.amount }
-    }
-
-    private var efficiency: Double {
-        guard totalPossible > 0 else { return 0 }
-        return ((totalEarned - totalDeductions) / totalPossible) * 100
-    }
-
     var body: some View {
+        // ⚡ Bolt: Cache array sorts and O(N) traversals in local constants per render pass
+        let scoreSheets = competition.scoreSheetsArray
+        let deductions = competition.deductionsArray
+
+        let analyticsData = CompetitionAnalytics.analyzeScores(scoreSheets)
+        let groupedProficiency = CompetitionAnalytics.calculateGroupProficiency(analyticsData)
+        let priorityTargets = CompetitionAnalytics.priorityTargets(analyticsData)
+
+        // ⚡ Bolt: Consolidate multiple O(N) reductions into a single pass
+        let (totalPossible, totalEarned) = scoreSheets.reduce(into: (0.0, 0.0)) { totals, sheet in
+            totals.0 += sheet.maxScore
+            totals.1 += sheet.finalScore
+        }
+
+        let totalDeductions = deductions.reduce(0) { $0 + $1.amount }
+
+        let efficiency = totalPossible > 0 ? ((totalEarned - totalDeductions) / totalPossible) * 100 : 0
+
         ScrollView {
             VStack(spacing: 20) {
                 // Header with competition info and totals
                 headerSection
 
                 // Summary cards
-                summaryCards
+                summaryCards(totalPossible: totalPossible, totalEarned: totalEarned, totalDeductions: totalDeductions, efficiency: efficiency)
 
                 // Gap Analysis
-                gapAnalysisSection
+                gapAnalysisSection(analyticsData: analyticsData)
 
                 // Two-column layout for proficiency and priority
                 HStack(alignment: .top, spacing: 16) {
-                    proficiencySection
-                    priorityTargetsSection
+                    proficiencySection(groupedProficiency: groupedProficiency)
+                    priorityTargetsSection(priorityTargets: priorityTargets)
                 }
 
                 // Deductions summary
-                if !competition.deductionsArray.isEmpty {
-                    deductionsSummary
+                if !deductions.isEmpty {
+                    deductionsSummary(totalDeductions: totalDeductions, deductions: deductions)
                 }
             }
             .padding()
@@ -90,7 +79,7 @@ struct CompetitionAnalyticsView: View {
 
     // MARK: - Summary Cards
 
-    private var summaryCards: some View {
+    private func summaryCards(totalPossible: Double, totalEarned: Double, totalDeductions: Double, efficiency: Double) -> some View {
         HStack(spacing: 12) {
             // Grand Total
             VStack(alignment: .leading, spacing: 4) {
@@ -132,7 +121,7 @@ struct CompetitionAnalyticsView: View {
 
     // MARK: - Gap Analysis Section
 
-    private var gapAnalysisSection: some View {
+    private func gapAnalysisSection(analyticsData: [ScoreAnalyticsItem]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Label("Gap Analysis", systemImage: "chart.bar.fill")
@@ -176,7 +165,7 @@ struct CompetitionAnalyticsView: View {
 
     // MARK: - Proficiency Section
 
-    private var proficiencySection: some View {
+    private func proficiencySection(groupedProficiency: [GroupProficiency]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Label("Proficiency Map", systemImage: "target")
                 .font(.headline)
@@ -200,7 +189,7 @@ struct CompetitionAnalyticsView: View {
 
     // MARK: - Priority Targets Section
 
-    private var priorityTargetsSection: some View {
+    private func priorityTargetsSection(priorityTargets: [ScoreAnalyticsItem]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Label("Priority Targets", systemImage: "arrow.down.circle")
                 .font(.headline)
@@ -227,7 +216,7 @@ struct CompetitionAnalyticsView: View {
 
     // MARK: - Deductions Summary
 
-    private var deductionsSummary: some View {
+    private func deductionsSummary(totalDeductions: Double, deductions: [CompetitionDeduction]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Label("Deductions", systemImage: "minus.circle.fill")
@@ -242,7 +231,7 @@ struct CompetitionAnalyticsView: View {
             }
 
             VStack(spacing: 8) {
-                ForEach(competition.deductionsArray, id: \.self) { deduction in
+                ForEach(deductions, id: \.self) { deduction in
                     HStack {
                         Text(deduction.performanceStatus.rawValue)
                             .font(.subheadline)
