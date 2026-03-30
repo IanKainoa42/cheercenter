@@ -37,8 +37,6 @@ struct StuntMatrixSkillRow: View {
             Text(skill.name ?? "Unknown Skill")
                 .font(.subheadline)
                 .frame(width: 160, alignment: .leading)
-                .lineLimit(1)
-                .truncationMode(.tail)
 
             ForEach(groups, id: \.objectID) { group in
                 StuntMatrixAssignmentToggle(
