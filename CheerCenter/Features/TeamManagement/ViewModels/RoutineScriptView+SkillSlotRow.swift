@@ -30,7 +30,7 @@ struct DifficultySkillSlotRow: View {
         // Map category
         switch categoryType {
         case .stunts: options.category = .stunt
-        case .pyramid: options.category = .pyramid
+        case .pyramid: options.category = .stunt
         case .tosses: options.category = .toss
         case .standingTumbling: options.category = .standingTumbling
         case .runningTumbling: options.category = .runningTumbling

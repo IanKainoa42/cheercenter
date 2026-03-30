@@ -178,6 +178,7 @@ struct SkillsListPanel: View {
                         selectionMode: .single
                     )
                     .environmentObject(skillViewModel)
+                    .environmentObject(stuntGroupViewModel)
                 }
             }
         }
@@ -191,6 +192,7 @@ struct SkillsListPanel: View {
                         selectionMode: .multi
                     )
                     .environmentObject(skillViewModel)
+                    .environmentObject(stuntGroupViewModel)
                 }
             }
         }

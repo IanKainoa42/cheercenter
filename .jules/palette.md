@@ -1,15 +1,7 @@
-## 2025-02-09 - Missing Accessibility Labels on SwiftUI Custom Chevron Toggles
-**Learning:** Icon-only buttons using system images (like `chevron.down` or `chevron.right`) for expand/collapse states in custom SwiftUI tree views are often missed for accessibility and hit-target sizing, causing VoiceOver to read unhelpful names like "chevron down" and making them hard to tap.
-**Action:** Always verify custom tree/collapsible toggles have dynamic `.accessibilityLabel(isExpanded ? "Collapse [Item]" : "Expand [Item]")` and ensure the tap target meets the 44x44pt standard using `.frame(minWidth: 44, minHeight: 44)` and `.contentShape(Rectangle())`.
+## 2024-05-18 - VoiceOver Reading Redundant Information on Empty States
+**Learning:** `accessibilityElement(children: .combine)` on empty states (like `EmptyStateView` and `CompactEmptyStateView`) often reads the decorative `systemImage` name or fails to correctly merge text elements, resulting in disjointed or incorrect VoiceOver announcements.
+**Action:** Always provide an explicit `.accessibilityLabel` on containers using `.combine` to ensure screen readers announce a clean, unified message (e.g., `accessibilityLabel("\(title), \(message)")` or `accessibilityLabel(message)`).
 
-## 2025-03-18 - Missing Accessibility Labels and Small Tap Targets on Selection Toggle Buttons
-**Learning:** Similarly to chevron toggles, custom selection indicator buttons (using `circle` or `checkmark.circle` images) within rows often miss out on proper accessibility labels and tap targets. Even if the entire row has an accessibility label, interactive buttons inside the row need their own labels and sizing so users don't struggle to target them.
-**Action:** Always verify custom selection buttons have dynamic `.accessibilityLabel(isSelected ? "Deselect [Item]" : "Select [Item]")` and ensure the tap target meets the 44x44pt standard using `.frame(minWidth: 44, minHeight: 44)` and `.contentShape(Rectangle())`.
-
-## 2025-03-23 - Screen Reader Chaos on Complex List Headers
-**Learning:** When an entire container row (like a category header displaying text, badges, and an expand icon) is made tappable using `Button`, VoiceOver defaults to reading every text and image element inside sequentially, often creating a noisy and confusing experience. Adding `.accessibilityElement(children: .combine)` alone merges the text, but the decorative toggle image (e.g., `chevron.up`) is still read aloud unless specifically hidden with `.accessibilityHidden(true)`. Additionally, providing clear, structured state context via `.accessibilityValue(isExpanded ? "Expanded" : "Collapsed")` and an explicit `.accessibilityHint` dramatically improves mental mapping.
-**Action:** When a complex header view acts as a toggle button, always wrap its children with `.accessibilityElement(children: .combine)`, explicitly hide decorative elements like chevrons with `.accessibilityHidden(true)`, and provide precise `.accessibilityLabel`, `.accessibilityValue` (for state), and `.accessibilityHint` modifiers on the parent `Button`.
-
-## 2025-10-04 - Unresponsive Hit Targets on Plain Buttons
-**Learning:** In SwiftUI, when using a `Button` with the `.plain` or `.borderless` button style, applying `.frame(minWidth: 44, minHeight: 44)` and `.contentShape(Rectangle())` *outside* the `Button` modifier does not increase the tappable area. The system still bounds the hit target to the button's internal label footprint, causing users to easily miss small icons.
-**Action:** To correctly expand a button's tap target while preserving visual styling, `.frame` and `.contentShape` modifiers must be applied *inside* the `Button`'s label closure.
+## 2024-05-24 - Touch Targets with .plain Button Style
+**Learning:** In SwiftUI, when applying `.buttonStyle(.plain)` to a custom button, applying hit target modifiers like `.frame(minWidth: 44, minHeight: 44)` and `.contentShape(Rectangle())` to the Button view itself fails to expand the actual clickable area.
+**Action:** Always apply these modifiers *inside* the Button's label closure (e.g., directly on the `Image` or container view) to ensure VoiceOver and physical taps correctly register the expanded area.

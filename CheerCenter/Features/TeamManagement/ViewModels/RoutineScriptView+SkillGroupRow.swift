@@ -3,12 +3,16 @@ import SwiftUI
 /// Row for selecting a skill with group count
 /// Skills are selected from dropdown picker (no text input)
 /// Picker is filtered by team level and category type
+/// After selecting a skill, prompts for participant count so scoring works
+/// even without assigned athletes
 struct SkillGroupRow: View {
     @Binding var skillGroup: SkillGroupEntry
     let accentColor: Color
     let categoryType: RoutineDifficultyCategoryType
     let teamLevel: Int
     @State private var showingSkillPicker = false
+    @State private var showingCountPrompt = false
+    @State private var pendingCount: Int = 1
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -29,7 +33,7 @@ struct SkillGroupRow: View {
                 .padding(.leading, 4)
             }
         }
-        .sheet(isPresented: $showingSkillPicker) {
+        .sheet(isPresented: $showingSkillPicker, onDismiss: onSkillPickerDismiss) {
             UnifiedSkillPickerView(
                 mode: .selection($skillGroup.skillName),
                 teamLevel: teamLevel,
@@ -39,13 +43,31 @@ struct SkillGroupRow: View {
                 groupingStrategy: .tier
             )
         }
+        .sheet(isPresented: $showingCountPrompt) {
+            ParticipantCountPrompt(
+                skillName: skillGroup.skillName,
+                unitsLabel: categoryType.unitsLabel,
+                count: $pendingCount,
+                accentColor: accentColor
+            ) {
+                skillGroup.participantCount = pendingCount
+            }
+            .presentationDetents([.height(220)])
+        }
+    }
+
+    private func onSkillPickerDismiss() {
+        // If a skill was just selected and count is still 0, prompt for count
+        guard !skillGroup.skillName.isEmpty, skillGroup.participantCount == 0 else { return }
+        pendingCount = 1
+        showingCountPrompt = true
     }
 
     private var filterOptions: SkillFilterOptions {
         var options = SkillFilterOptions()
         switch categoryType {
         case .stunts: options.category = .stunt
-        case .pyramid: options.category = .pyramid
+        case .pyramid: options.category = .stunt
         case .tosses: options.category = .toss
         case .standingTumbling: options.category = .standingTumbling
         case .runningTumbling: options.category = .runningTumbling
@@ -94,5 +116,49 @@ struct SkillGroupRow: View {
                     .frame(minWidth: 30)
             }
         }
+    }
+}
+
+// MARK: - Participant Count Prompt
+
+/// Compact prompt shown after skill selection to set how many groups/athletes
+/// are throwing the skill. Allows building a routine without assigned athletes.
+private struct ParticipantCountPrompt: View {
+    let skillName: String
+    let unitsLabel: String
+    @Binding var count: Int
+    let accentColor: Color
+    let onConfirm: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Text("How many \(unitsLabel.lowercased())?")
+                .font(.headline)
+
+            Text(skillName)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+
+            Stepper(value: $count, in: 1...40) {
+                Text("\(count)")
+                    .font(.system(.title, design: .rounded, weight: .bold))
+                    .foregroundColor(accentColor)
+                    .frame(maxWidth: .infinity)
+            }
+            .padding(.horizontal)
+
+            Button {
+                onConfirm()
+                dismiss()
+            } label: {
+                Text("Done")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(accentColor)
+        }
+        .padding(24)
     }
 }

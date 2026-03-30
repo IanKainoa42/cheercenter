@@ -23,6 +23,7 @@ struct SheetModifiers: ViewModifier {
     let groupedSkills: [Int16: [Skill]]
     let routine: Routine
     let skillViewModel: SkillViewModel
+    let stuntGroupViewModel: StuntGroupViewModel
 
     func body(content: Content) -> some View {
         content
@@ -35,6 +36,7 @@ struct SheetModifiers: ViewModifier {
                         selectionMode: .single
                     )
                     .environmentObject(skillViewModel)
+                    .environmentObject(stuntGroupViewModel)
                 }
             }
             .sheet(isPresented: $showingBulkAdd) {
@@ -46,6 +48,7 @@ struct SheetModifiers: ViewModifier {
                         selectionMode: .multi
                     )
                     .environmentObject(skillViewModel)
+                    .environmentObject(stuntGroupViewModel)
                 }
             }
             .sheet(isPresented: $showingRoutineScoring) {

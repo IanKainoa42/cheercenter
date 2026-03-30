@@ -26,7 +26,6 @@ struct SkillFilterOptions {
     enum CategoryFilter: String, CaseIterable {
         case all = "All"
         case stunt = "Stunt"
-        case pyramid = "Pyramid"
         case toss = "Toss"
         case standingTumbling = "Standing Tumbling"
         case runningTumbling = "Running Tumbling"
@@ -75,6 +74,9 @@ final class OfficialSkillPickerViewModel: ObservableObject, BaseViewModel {
 
     // Selection State (for Unified Picker)
     @Published var selectedSkills: Set<String> = []
+
+    // Braced mode: when enabled, stunt skills are added as Pyramid category
+    @Published var isBracedMode = false
 
     // Configuration
     var isStuntOnlyMode = false
@@ -161,11 +163,6 @@ final class OfficialSkillPickerViewModel: ObservableObject, BaseViewModel {
             skills = skills.filter {
                 $0.tags.contains(SkillTag.toss)
                     || $0.category.localizedCaseInsensitiveContains("toss")
-            }
-        case .pyramid:
-            skills = skills.filter {
-                $0.tags.contains(SkillTag.pyramid)
-                    || $0.category.localizedCaseInsensitiveContains("pyramid")
             }
         case .standingTumbling:
             skills = skills.filter {

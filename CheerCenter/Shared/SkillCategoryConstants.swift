@@ -18,7 +18,6 @@ struct SkillCategoryConstants {
         "Standing Tumbling",
         "Running Tumbling",
         "Jumps",
-        "Pyramid",
     ]
 
     /// Stunt-specific category names used in Core Data filtering

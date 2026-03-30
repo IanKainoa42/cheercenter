@@ -80,7 +80,8 @@ struct UnifiedRoutineEditorView: View {
                     sectionOrder: sectionOrder,
                     groupedSkills: groupedSkills,
                     routine: routine,
-                    skillViewModel: skillViewModel
+                    skillViewModel: skillViewModel,
+                    stuntGroupViewModel: stuntGroupViewModel
                 )
             )
             .modifier(
