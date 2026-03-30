@@ -16,27 +16,16 @@ struct EnhancedSkillRowView: View {
     let onToggleSelection: () -> Void
     @EnvironmentObject var skillViewModel: SkillViewModel
 
+    private var rowViewModel: SkillRowViewModel {
+        SkillRowViewModel(skillViewModel: skillViewModel)
+    }
+
     private var isAssigned: Bool {
-        // Check if this is a stunt/toss skill (uses stunt group assignment)
-        if skillViewModel.isStuntSkill(skill.name ?? "")
-            || skillViewModel.isTossSkill(skill.name ?? "") {
-            return !(skill.stuntGroups?.allObjects.isEmpty ?? true)
-        } else {
-            // For individual skills (tumbling, jumps), check athlete assignments
-            return (skill.athletes?.count ?? 0) > 0
-        }
+        rowViewModel.isAssigned(skill)
     }
 
     private var skillInstanceCount: Int {
-        // Check if this is a stunt/toss skill (uses stunt group assignment)
-        if skillViewModel.isStuntSkill(skill.name ?? "")
-            || skillViewModel.isTossSkill(skill.name ?? "") {
-            // For stunt groups: 1 stunt group = 1 skill instance (regardless of group size)
-            return skill.stuntGroups?.count ?? 0
-        } else {
-            // For individual skills (tumbling, jumps): 1 athlete = 1 skill instance
-            return skill.athletes?.count ?? 0
-        }
+        rowViewModel.getSkillInstanceCount(skill)
     }
 
     var body: some View {
@@ -138,8 +127,7 @@ struct EnhancedSkillRowView: View {
 
     private var trailingActions: some View {
         HStack(spacing: 8) {
-            if skillViewModel.isStuntSkill(skill.name ?? "")
-                || skillViewModel.isTossSkill(skill.name ?? "") {
+            if skillViewModel.isStuntOrTossSkill(skill) {
                 Button(
                     action: onAssignAthletes
                 ) {
@@ -168,40 +156,6 @@ struct EnhancedSkillRowView: View {
     }
 
     private var assignmentText: String {
-        // Check if this is a stunt/toss skill (uses stunt group assignment)
-        if skillViewModel.isStuntSkill(skill.name ?? "")
-            || skillViewModel.isTossSkill(skill.name ?? "") {
-            // Single attempt stunt skill
-            if let stuntGroups = skill.stuntGroups as? Set<StuntGroup>, !stuntGroups.isEmpty {
-                let groupNames = stuntGroups.compactMap { $0.name }.joined(separator: ", ")
-                let totalMembers = stuntGroups.reduce(0) { total, group in
-                    var memberCount = 0
-                    if group.flyer != nil { memberCount += 1 }
-                    if group.spotter != nil { memberCount += 1 }
-                    if group.mainBase != nil { memberCount += 1 }
-                    if group.sideBase != nil { memberCount += 1 }
-                    if group.frontSpot != nil { memberCount += 1 }
-                    return total + memberCount
-                }
-                if totalMembers == 0 {
-                    return "\(groupNames) (no members)"
-                } else if totalMembers == 1 {
-                    return "\(groupNames) (1 member)"
-                } else {
-                    return "\(groupNames) (\(totalMembers) members)"
-                }
-            } else {
-                return "No stunt groups assigned"
-            }
-        } else {
-            // For individual skills (tumbling, jumps)
-            if skillInstanceCount == 0 {
-                return "Unassigned"
-            } else if skillInstanceCount == 1 {
-                return "1 athlete"
-            } else {
-                return "\(skillInstanceCount) athletes"
-            }
-        }
+        rowViewModel.getAssignmentText(skill)
     }
 }
