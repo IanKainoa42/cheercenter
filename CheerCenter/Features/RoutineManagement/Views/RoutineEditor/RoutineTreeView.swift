@@ -553,6 +553,7 @@ struct TreeSkillRowView: View {
             .onTapGesture {
                 onTap()
             }
+            .accessibilityAddTraits(.isButton)
             .contextMenu {
                 skillContextMenu
             }
