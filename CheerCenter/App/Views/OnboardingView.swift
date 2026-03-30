@@ -12,25 +12,52 @@ struct OnboardingView: View {
     let onComplete: () -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @State private var selectedStepIndex = 0
 
     private let steps: [OnboardingStep] = [
+        OnboardingStep(
+            id: "welcome",
+            icon: "sparkles",
+            title: "Welcome to CheerCenter",
+            subtitle: "Everything you need for team setup, skills, and routine tracking.",
+            accentColor: AppConfiguration.Colors.primary,
+            details: [
+                "Start fast with a clean setup flow.",
+                "Use one workspace for roster and routine progress.",
+            ]
+        ),
         OnboardingStep(
             id: "team",
             icon: "person.3.fill",
             title: "Add your team",
-            subtitle: "Set the roster and level."
+            subtitle: "Set your roster and level first so reports stay organized.",
+            accentColor: .blue,
+            details: [
+                "Create athletes in seconds.",
+                "Assign levels and keep roster data consistent.",
+            ]
         ),
         OnboardingStep(
             id: "skills",
             icon: "star.circle.fill",
             title: "Track skills",
-            subtitle: "Log progress as they learn."
+            subtitle: "Log attempts and progress while athletes are fresh from reps.",
+            accentColor: .orange,
+            details: [
+                "Capture clean reps and misses quickly.",
+                "Spot trends before comp day.",
+            ]
         ),
         OnboardingStep(
             id: "routines",
             icon: "list.bullet.rectangle",
             title: "Build routines",
-            subtitle: "Keep sections organized."
+            subtitle: "Organize sections, update counts, and keep everyone in sync.",
+            accentColor: .green,
+            details: [
+                "Review sections with clear structure.",
+                "See what changed at a glance.",
+            ]
         ),
     ]
 
@@ -39,46 +66,90 @@ struct OnboardingView: View {
             AppConfiguration.Colors.background
                 .ignoresSafeArea()
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: AppConfiguration.UI.largePadding) {
-                    headerSection
+            VStack(spacing: AppConfiguration.UI.largePadding) {
+                headerSection
 
-                    VStack(spacing: AppConfiguration.UI.mediumPadding) {
-                        ForEach(steps) { step in
-                            OnboardingStepRow(step: step)
-                        }
-                    }
+                tutorialPager
 
-                    Spacer(minLength: AppConfiguration.UI.largePadding)
+                pageIndicator
 
-                    VStack(spacing: AppConfiguration.UI.smallPadding) {
-                        Button("Get Started") {
-                            completeOnboarding()
-                        }
-                        .appPrimaryButtonStyle()
-
-                        Button("Skip for now") {
-                            completeOnboarding()
-                        }
-                        .appSecondaryButtonStyle()
-                    }
-                }
-                .padding(.horizontal, AppConfiguration.UI.largePadding)
-                .padding(.top, AppConfiguration.UI.largePadding)
-                .padding(.bottom, AppConfiguration.UI.largePadding * 2)
+                actionSection
             }
+            .padding(.horizontal, AppConfiguration.UI.largePadding)
+            .padding(.vertical, AppConfiguration.UI.largePadding)
         }
         .interactiveDismissDisabled()
     }
 
     private var headerSection: some View {
         VStack(alignment: .leading, spacing: AppConfiguration.UI.smallPadding) {
-            Text("Welcome to CheerCenter")
-                .font(.largeTitle.weight(.semibold))
+            Text("Get set up in under a minute")
+                .font(.title2.weight(.semibold))
+                .foregroundColor(AppConfiguration.Colors.text)
 
-            Text("Three quick things to get started.")
+            Text("Swipe through the quick tutorial, then start coaching.")
                 .font(.body)
-                .foregroundColor(.secondary)
+                .foregroundColor(AppConfiguration.Colors.secondaryText)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var tutorialPager: some View {
+        TabView(selection: $selectedStepIndex) {
+            ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
+                OnboardingStepCard(step: step)
+                    .tag(index)
+                    .padding(.bottom, AppConfiguration.UI.smallPadding)
+            }
+        }
+        .tabViewStyle(.page(indexDisplayMode: .never))
+        .frame(maxWidth: .infinity)
+        .frame(height: 330)
+    }
+
+    private var pageIndicator: some View {
+        HStack(spacing: AppConfiguration.UI.smallPadding) {
+            ForEach(steps.indices, id: \.self) { index in
+                Capsule()
+                    .fill(index == selectedStepIndex ? AppConfiguration.Colors.primary : AppConfiguration.Colors.border)
+                    .frame(width: index == selectedStepIndex ? 24 : 10, height: 10)
+                    .animation(.easeInOut(duration: 0.2), value: selectedStepIndex)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Tutorial progress")
+        .accessibilityValue("Step \(selectedStepIndex + 1) of \(steps.count)")
+    }
+
+    private var actionSection: some View {
+        VStack(spacing: AppConfiguration.UI.smallPadding) {
+            Button(selectedStepIndex == steps.count - 1 ? "Get Started" : "Next") {
+                handlePrimaryAction()
+            }
+            .font(.headline)
+            .frame(minHeight: 52)
+            .appPrimaryButtonStyle()
+            .accessibilityHint(selectedStepIndex == steps.count - 1 ? "Completes onboarding" : "Shows next tutorial step")
+
+            Button("Skip for now") {
+                completeOnboarding()
+            }
+            .font(.subheadline.weight(.medium))
+            .frame(minHeight: 48)
+            .appSecondaryButtonStyle()
+            .accessibilityHint("Skips onboarding and opens the app")
+        }
+    }
+
+    private func handlePrimaryAction() {
+        let nextIndex = selectedStepIndex + 1
+        guard nextIndex < steps.count else {
+            completeOnboarding()
+            return
+        }
+
+        withAnimation(.easeInOut(duration: 0.25)) {
+            selectedStepIndex = nextIndex
         }
     }
 
@@ -93,38 +164,58 @@ private struct OnboardingStep: Identifiable {
     let icon: String
     let title: String
     let subtitle: String
+    let accentColor: Color
+    let details: [String]
 }
 
-private struct OnboardingStepRow: View {
+private struct OnboardingStepCard: View {
     let step: OnboardingStep
 
     var body: some View {
-        HStack(alignment: .top, spacing: AppConfiguration.UI.mediumPadding) {
-            Image(systemName: step.icon)
-                .font(.title2)
-                .foregroundColor(AppConfiguration.Colors.primary)
-                .frame(width: 36, height: 36)
-                .background(AppConfiguration.Colors.secondaryBackground)
-                .clipShape(Circle())
+        VStack(alignment: .leading, spacing: AppConfiguration.UI.mediumPadding) {
+            HStack(spacing: AppConfiguration.UI.mediumPadding) {
+                Image(systemName: step.icon)
+                    .font(.title3.weight(.semibold))
+                    .foregroundColor(.white)
+                    .frame(width: 48, height: 48)
+                    .background(step.accentColor)
+                    .clipShape(Circle())
 
-            VStack(alignment: .leading, spacing: AppConfiguration.UI.smallPadding / 2) {
                 Text(step.title)
                     .font(.headline)
                     .foregroundColor(AppConfiguration.Colors.text)
-
-                Text(step.subtitle)
-                    .font(.subheadline)
-                    .foregroundColor(AppConfiguration.Colors.secondaryText)
+                    .multilineTextAlignment(.leading)
             }
+
+            Text(step.subtitle)
+                .font(.body)
+                .foregroundColor(AppConfiguration.Colors.secondaryText)
+
+            Divider()
+                .overlay(AppConfiguration.Colors.border)
+
+            VStack(alignment: .leading, spacing: AppConfiguration.UI.smallPadding) {
+                ForEach(step.details, id: \.self) { detail in
+                    Label(detail, systemImage: "checkmark.circle.fill")
+                        .foregroundColor(step.accentColor)
+                        .font(.subheadline.weight(.medium))
+                        .labelStyle(.titleAndIcon)
+                }
+            }
+
+            Spacer(minLength: 0)
         }
-        .padding(AppConfiguration.UI.mediumPadding)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(AppConfiguration.UI.largePadding)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(AppConfiguration.Colors.cardBackground)
-        .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
         .overlay(
-            RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
+            RoundedRectangle(cornerRadius: AppConfiguration.UI.largeCornerRadius)
                 .stroke(AppConfiguration.Colors.border, lineWidth: 1)
         )
+        .clipShape(RoundedRectangle(cornerRadius: AppConfiguration.UI.largeCornerRadius))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(step.title)
+        .accessibilityValue(step.subtitle)
     }
 }
 
