@@ -30,9 +30,18 @@ struct TrendsCalculator {
         }
         let groupedBySession = Dictionary(grouping: performances) { $0.session?.date ?? Date() }
         let performanceOverTime: [PerformanceDataPoint] = groupedBySession.compactMap { date, sessionPerformances in
-            let hits = sessionPerformances.lazy.filter { $0.statusValue.isHit }.count
+            // ⚡ Bolt: Consolidate multiple O(N) traversals (.filter.count, .reduce) into a single pass
+            var hits = 0
+            var deductions = 0.0
             let attempts = sessionPerformances.count
-            let deductions = sessionPerformances.reduce(0.0) { $0 + max($1.deductionValue, 0) }
+
+            for perf in sessionPerformances {
+                if perf.statusValue.isHit {
+                    hits += 1
+                }
+                deductions += max(perf.deductionValue, 0)
+            }
+
             let hitRate = attempts > 0 ? Double(hits) / Double(attempts) : 0
             return PerformanceDataPoint(date: date, hitRate: hitRate, deductions: deductions, attempts: attempts)
         }.sorted { $0.date < $1.date }
@@ -122,7 +131,8 @@ struct TrendsCalculator {
                 .compactMap { (index: Int) -> SkillProgressionPoint? in
                     guard index < sortedPerformances.count else { return nil }
                     let performance = sortedPerformances[index]
-                    let performancesToDate = Array(sortedPerformances[0...index])
+                    // ⚡ Bolt: Use prefix to avoid intermediate Array allocation
+                    let performancesToDate = sortedPerformances.prefix(index + 1)
                     let hits = performancesToDate.lazy.filter { $0.statusValue.isHit }.count
                     let hitRate = Double(hits) / Double(performancesToDate.count)
                     return SkillProgressionPoint(
