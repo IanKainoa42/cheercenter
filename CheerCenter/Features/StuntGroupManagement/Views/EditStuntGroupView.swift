@@ -31,7 +31,7 @@ struct EditStuntGroupView: View {
             onDelete: { showingDeleteConfirmation = true }
         ) {
             SwiftUI.Section {
-                Text("Changes are not saved automatically. Make sure to tap 'Update' when you are finished.")
+                Text("Changes are not saved automatically. Make sure to tap 'Save' when you are finished.")
                     .font(.footnote)
                     .foregroundColor(.secondary)
             }
@@ -85,7 +85,7 @@ struct EditStuntGroupView: View {
                     if viewModel.viewState.isLoading {
                         ProgressView().tint(AppConfiguration.Colors.background)
                     } else {
-                        Text("Update")
+                        Text("Save")
                             .bold()
                     }
                 }
