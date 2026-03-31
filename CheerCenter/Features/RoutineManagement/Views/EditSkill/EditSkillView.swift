@@ -147,6 +147,11 @@ struct EditSkillView: View {
 
         do {
             try viewContext.save()
+            if let onDismiss = onDismiss {
+                onDismiss()
+            } else {
+                environmentDismiss()
+            }
         } catch {
             AppLogger.error("Error moving skill: \(error.localizedDescription)", category: .ui)
         }
@@ -192,6 +197,11 @@ struct EditSkillView: View {
 
         do {
             try viewContext.save()
+            if let onDismiss = onDismiss {
+                onDismiss()
+            } else {
+                environmentDismiss()
+            }
         } catch {
             AppLogger.error("Error duplicating skill: \(error.localizedDescription)", category: .ui)
         }
