@@ -11,7 +11,7 @@ struct AddCompetitionView: View {
     var body: some View {
         ModalFormContainer(
             title: viewModel.selectedCompetition == nil ? "New Competition" : "Edit Competition",
-            primaryButtonTitle: viewModel.selectedCompetition == nil ? "Create Competition" : "Update Competition",
+            primaryButtonTitle: viewModel.selectedCompetition == nil ? "Create Competition" : "Save Competition",
             primaryButtonDisabled: !viewModel.isFormValid,
             leadingAction: {
                 viewModel.resetForm()
