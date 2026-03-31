@@ -134,8 +134,9 @@ struct PerformanceCalculator {
     static func calculateClutchFactor(from sortedPerformances: [SkillPerformance]) -> Double {
         guard sortedPerformances.count >= 4 else { return 0.5 }
         let splitPoint = max(1, sortedPerformances.count / 4)
-        let earlyPerformances = Array(sortedPerformances.prefix(splitPoint))
-        let latePerformances = Array(sortedPerformances.suffix(splitPoint))
+        // ⚡ Bolt: Use .prefix and .suffix to prevent intermediate Array allocation
+        let earlyPerformances = sortedPerformances.prefix(splitPoint)
+        let latePerformances = sortedPerformances.suffix(splitPoint)
         let earlyHitRate: Double = earlyPerformances.isEmpty ? 0.0 : Double(earlyPerformances.lazy.filter { $0.statusValue.isHit }.count) / Double(earlyPerformances.count)
         let lateHitRate: Double = latePerformances.isEmpty ? 0.0 : Double(latePerformances.lazy.filter { $0.statusValue.isHit }.count) / Double(latePerformances.count)
         let clutchDifference: Double = lateHitRate - earlyHitRate + 0.5
