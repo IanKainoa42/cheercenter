@@ -39,3 +39,7 @@
 ## $(date +%Y-%m-%d) - Array Allocation overhead when slicing Sequences
 **Learning:** Found sequence and collection manipulation patterns allocating intermediate Arrays for simple subsets (e.g. `Array(array[0...index])` or `Array(array.prefix(count))`). When inside a `.compactMap` or `.flatMap` operation, this compounds into O(N^2) memory allocations for short-lived arrays just to calculate subset counts or averages.
 **Action:** Replace `Array` wrappers around array slices with `.prefix()` and `.suffix()` methods directly when the resulting subsequence only needs to be enumerated or queried (e.g., `.count`, `.isEmpty`, `.lazy.filter`). `ArraySlice` shares the underlying storage and implements all necessary `Collection` protocols, eliminating the memory allocation overhead completely.
+
+## $(date +%Y-%m-%d) - Array Allocation overhead when evaluating sequence counts
+**Learning:** Found O(N) evaluations chaining `.lazy.filter { ... }.count` to calculate metrics over sequences. While `.lazy` correctly avoids intermediate array allocations that a normal `.filter` would create, calling `.count` on a `LazyFilterCollection` still requires abstraction overhead per element (creating the lazy collection struct, passing closures, etc.).
+**Action:** Replaced `.lazy.filter { ... }.count` with a native `for element in sequence where condition { count += 1 }` loop. This achieves the same logic with zero wrapper allocations and is heavily optimized by the Swift compiler.

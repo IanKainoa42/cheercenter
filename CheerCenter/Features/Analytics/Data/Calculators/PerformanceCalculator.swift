@@ -137,8 +137,14 @@ struct PerformanceCalculator {
         // ⚡ Bolt: Use .prefix and .suffix to prevent intermediate Array allocation
         let earlyPerformances = sortedPerformances.prefix(splitPoint)
         let latePerformances = sortedPerformances.suffix(splitPoint)
-        let earlyHitRate: Double = earlyPerformances.isEmpty ? 0.0 : Double(earlyPerformances.lazy.filter { $0.statusValue.isHit }.count) / Double(earlyPerformances.count)
-        let lateHitRate: Double = latePerformances.isEmpty ? 0.0 : Double(latePerformances.lazy.filter { $0.statusValue.isHit }.count) / Double(latePerformances.count)
+        // ⚡ Bolt: Replace lazy filter counts with single loops over ArraySlice avoiding multiple abstraction overhead
+        var earlyHits = 0
+        for perf in earlyPerformances where perf.statusValue.isHit { earlyHits += 1 }
+        let earlyHitRate: Double = earlyPerformances.isEmpty ? 0.0 : Double(earlyHits) / Double(earlyPerformances.count)
+
+        var lateHits = 0
+        for perf in latePerformances where perf.statusValue.isHit { lateHits += 1 }
+        let lateHitRate: Double = latePerformances.isEmpty ? 0.0 : Double(lateHits) / Double(latePerformances.count)
         let clutchDifference: Double = lateHitRate - earlyHitRate + 0.5
         return max(0, min(1, clutchDifference))
     }

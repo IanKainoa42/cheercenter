@@ -165,7 +165,9 @@ struct CompetitiveCalculator {
         switch metric {
         case .hitRate:
             guard let performances = athlete.performances as? Set<SkillPerformance>, !performances.isEmpty else { return 0 }
-            let hits = performances.lazy.filter { $0.statusValue.isHit }.count
+            // ⚡ Bolt: Replace lazy filter counts with single loops over Set avoiding abstraction overhead
+            var hits = 0
+            for perf in performances where perf.statusValue.isHit { hits += 1 }
             return Double(hits) / Double(performances.count)
         case .consistency:
             guard let performances = athlete.performances as? Set<SkillPerformance> else { return 0 }

@@ -133,7 +133,9 @@ struct TrendsCalculator {
                     let performance = sortedPerformances[index]
                     // ⚡ Bolt: Use prefix to avoid intermediate Array allocation
                     let performancesToDate = sortedPerformances.prefix(index + 1)
-                    let hits = performancesToDate.lazy.filter { $0.statusValue.isHit }.count
+                    // ⚡ Bolt: Replace lazy filter counts with single loops over Sequence avoiding abstraction overhead
+                    var hits = 0
+                    for perf in performancesToDate where perf.statusValue.isHit { hits += 1 }
                     let hitRate = Double(hits) / Double(performancesToDate.count)
                     return SkillProgressionPoint(
                         date: performance.session?.date ?? Date(),
