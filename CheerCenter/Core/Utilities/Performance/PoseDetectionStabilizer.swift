@@ -45,6 +45,8 @@ struct PoseDetectionStabilizer {
     var confidenceThreshold: CGFloat = 0.4
     var maxMissedFrames: Int = 5
     var minimumIoUForMatch: CGFloat = 0.05
+    var minKeypointMatchJoints: Int = 4
+    var maxKeypointDistance: CGFloat = 0.25
 
     var minCutoff: CGFloat = 1.0
     var beta: CGFloat = 0.4
@@ -61,7 +63,7 @@ struct PoseDetectionStabilizer {
     /// Updates active tracks with the latest frame observations.
     mutating func update(observations: [PoseObservation], timestamp: TimeInterval) -> [StablePose] {
         frameIndex += 1
-        let (matches, unmatchedTrackIndexes, unmatchedObservationIndexes) = greedyIoUMatch(observations: observations)
+        let (matches, unmatchedTrackIndexes, unmatchedObservationIndexes) = optimalKeypointMatch(observations: observations)
 
         for match in matches {
             updateTrack(
@@ -179,38 +181,137 @@ struct PoseDetectionStabilizer {
         tracks[index].lastJoints = newJoints
     }
 
-    private func greedyIoUMatch(observations: [PoseObservation]) -> (
+    private func optimalKeypointMatch(observations: [PoseObservation]) -> (
         matches: [(trackIndex: Int, observationIndex: Int)],
         unmatchedTrackIndexes: [Int],
         unmatchedObservationIndexes: [Int]
     ) {
-        var candidates: [(trackIndex: Int, observationIndex: Int, iou: CGFloat)] = []
-
-        for (trackIndex, track) in tracks.enumerated() {
-            for (observationIndex, observation) in observations.enumerated() {
-                let iou = track.boundingBox.intersectionOverUnion(with: observation.boundingBox)
-                guard iou >= minimumIoUForMatch else { continue }
-                candidates.append((trackIndex, observationIndex, iou))
-            }
+        guard !tracks.isEmpty, !observations.isEmpty else {
+            return ([], Array(tracks.indices), Array(observations.indices))
         }
 
-        candidates.sort { $0.iou > $1.iou }
+        let orderedTrackIndexes = tracks.indices.sorted { lhs, rhs in
+            tracks[lhs].missedFrameCount < tracks[rhs].missedFrameCount
+        }
+        let costMatrix = orderedTrackIndexes.map { trackIndex in
+            observations.indices.map { observationIndex in
+                matchingCost(track: tracks[trackIndex], observation: observations[observationIndex])
+            }
+        }
+        let assignments = minimumCostAssignments(costMatrix: costMatrix)
+            .map { assignment in
+                (
+                    cost: assignment.cost,
+                    trackIndex: orderedTrackIndexes[assignment.trackOffset],
+                    observationIndex: assignment.observationIndex
+                )
+            }
 
         var matchedTracks = Set<Int>()
         var matchedObservations = Set<Int>()
         var matches: [(trackIndex: Int, observationIndex: Int)] = []
 
-        for candidate in candidates where !matchedTracks.contains(candidate.trackIndex)
-            && !matchedObservations.contains(candidate.observationIndex) {
-            matchedTracks.insert(candidate.trackIndex)
-            matchedObservations.insert(candidate.observationIndex)
-            matches.append((candidate.trackIndex, candidate.observationIndex))
+        assignments.sort { $0.cost < $1.cost }
+        for assignment in assignments {
+            guard !matchedTracks.contains(assignment.trackIndex),
+                  !matchedObservations.contains(assignment.observationIndex) else { continue }
+            matchedTracks.insert(assignment.trackIndex)
+            matchedObservations.insert(assignment.observationIndex)
+            matches.append((assignment.trackIndex, assignment.observationIndex))
         }
 
         let unmatchedTracks = tracks.indices.filter { !matchedTracks.contains($0) }
         let unmatchedObservations = observations.indices.filter { !matchedObservations.contains($0) }
 
         return (matches, unmatchedTracks, unmatchedObservations)
+    }
+
+    private func minimumCostAssignments(costMatrix: [[CGFloat?]]) -> [(trackOffset: Int, observationIndex: Int, cost: CGFloat)] {
+        guard !costMatrix.isEmpty else { return [] }
+        let trackCount = costMatrix.count
+        let observationCount = costMatrix[0].count
+        guard observationCount > 0 else { return [] }
+
+        var bestCost = CGFloat.infinity
+        var bestAssignments: [(trackOffset: Int, observationIndex: Int, cost: CGFloat)] = []
+
+        func search(
+            trackOffset: Int,
+            usedObservations: Set<Int>,
+            currentCost: CGFloat,
+            currentAssignments: [(trackOffset: Int, observationIndex: Int, cost: CGFloat)]
+        ) {
+            if currentCost >= bestCost { return }
+            guard trackOffset < trackCount else {
+                bestCost = currentCost
+                bestAssignments = currentAssignments
+                return
+            }
+
+            search(
+                trackOffset: trackOffset + 1,
+                usedObservations: usedObservations,
+                currentCost: currentCost,
+                currentAssignments: currentAssignments
+            )
+
+            for observationIndex in 0..<observationCount where !usedObservations.contains(observationIndex) {
+                guard let cost = costMatrix[trackOffset][observationIndex] else { continue }
+                var nextUsed = usedObservations
+                nextUsed.insert(observationIndex)
+                var nextAssignments = currentAssignments
+                nextAssignments.append((trackOffset, observationIndex, cost))
+                search(
+                    trackOffset: trackOffset + 1,
+                    usedObservations: nextUsed,
+                    currentCost: currentCost + cost,
+                    currentAssignments: nextAssignments
+                )
+            }
+        }
+
+        search(trackOffset: 0, usedObservations: [], currentCost: 0, currentAssignments: [])
+        return bestAssignments
+    }
+
+    private func matchingCost(track: Track, observation: PoseObservation) -> CGFloat? {
+        let iou = track.boundingBox.intersectionOverUnion(with: observation.boundingBox)
+        let keypointDistance = averageJointDistance(track: track, observation: observation)
+        let hasEnoughJointData = sharedConfidentJointCount(track: track, observation: observation) >= minKeypointMatchJoints
+
+        if hasEnoughJointData, let keypointDistance {
+            guard keypointDistance <= maxKeypointDistance else { return nil }
+            let iouPenalty = max(0, minimumIoUForMatch - iou)
+            return keypointDistance + iouPenalty
+        }
+
+        guard iou >= minimumIoUForMatch else { return nil }
+        return 1 - iou
+    }
+
+    private func sharedConfidentJointCount(track: Track, observation: PoseObservation) -> Int {
+        track.lastJoints.reduce(into: 0) { count, pair in
+            guard let measurement = observation.joints[pair.key],
+                  pair.value.confidence >= confidenceThreshold,
+                  measurement.confidence >= confidenceThreshold else { return }
+            count += 1
+        }
+    }
+
+    private func averageJointDistance(track: Track, observation: PoseObservation) -> CGFloat? {
+        var sum: CGFloat = 0
+        var count: Int = 0
+
+        for (jointName, joint) in track.lastJoints {
+            guard let measurement = observation.joints[jointName],
+                  joint.confidence >= confidenceThreshold,
+                  measurement.confidence >= confidenceThreshold else { continue }
+            sum += joint.point.distance(to: measurement.point)
+            count += 1
+        }
+
+        guard count > 0 else { return nil }
+        return sum / CGFloat(count)
     }
 }
 
@@ -304,6 +405,14 @@ private extension CGRect {
         guard unionArea > 0 else { return 0 }
 
         return intersectionArea / unionArea
+    }
+}
+
+private extension CGPoint {
+    func distance(to other: CGPoint) -> CGFloat {
+        let deltaX = x - other.x
+        let deltaY = y - other.y
+        return sqrt(deltaX * deltaX + deltaY * deltaY)
     }
 }
 
