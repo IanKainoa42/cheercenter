@@ -85,6 +85,60 @@ final class PoseDetectionStabilizerTests: XCTestCase {
         XCTAssertFalse(joint.isHeldFromPreviousFrame)
     }
 
+    func test_GivenCrowdedScene_WhenIoUFallsBelowCrowdedThreshold_ThenTrackIsNotMatched() {
+        var sut = PoseDetectionStabilizer(
+            maxTracks: 6,
+            confidenceThreshold: 0.4,
+            maxMissedFrames: 5,
+            singlePersonMinimumIoUForMatch: 0.05,
+            crowdedSceneMinimumIoUForMatch: 0.3,
+            crowdedScenePersonCountThreshold: 3
+        )
+
+        let frame1: [PoseDetectionStabilizer.PoseObservation] = [
+            makeObservation(originX: 0.10, originY: 0.10, jointX: 0.20),
+            makeObservation(originX: 0.50, originY: 0.10, jointX: 0.60),
+            makeObservation(originX: 0.80, originY: 0.10, jointX: 0.90)
+        ]
+        let initialPoses = sut.update(observations: frame1, timestamp: 0.0)
+
+        let leftTrack = initialPoses.min { $0.boundingBox.minX < $1.boundingBox.minX }
+        XCTAssertNotNil(leftTrack)
+
+        let frame2: [PoseDetectionStabilizer.PoseObservation] = [
+            makeObservation(originX: 0.20, originY: 0.10, jointX: 0.30), // IoU ~= 0.11 with original left box
+            makeObservation(originX: 0.50, originY: 0.10, jointX: 0.60),
+            makeObservation(originX: 0.80, originY: 0.10, jointX: 0.90)
+        ]
+        let updatedPoses = sut.update(observations: frame2, timestamp: 1.0 / 60.0)
+        let movedLeftPose = updatedPoses.min { $0.boundingBox.minX < $1.boundingBox.minX }
+
+        XCTAssertNotEqual(movedLeftPose?.id, leftTrack?.id)
+    }
+
+    func test_GivenSparseScene_WhenIoUExceedsSinglePersonThreshold_ThenTrackRemainsMatched() {
+        var sut = PoseDetectionStabilizer(
+            maxTracks: 4,
+            confidenceThreshold: 0.4,
+            maxMissedFrames: 5,
+            singlePersonMinimumIoUForMatch: 0.05,
+            crowdedSceneMinimumIoUForMatch: 0.3,
+            crowdedScenePersonCountThreshold: 3
+        )
+
+        let initialPoses = sut.update(
+            observations: [makeObservation(originX: 0.10, originY: 0.10, jointX: 0.20)],
+            timestamp: 0.0
+        )
+
+        let nextPoses = sut.update(
+            observations: [makeObservation(originX: 0.20, originY: 0.10, jointX: 0.30)],
+            timestamp: 1.0 / 60.0
+        )
+
+        XCTAssertEqual(initialPoses.first?.id, nextPoses.first?.id)
+    }
+
     private func makeObservation(
         originX: CGFloat,
         originY: CGFloat,
