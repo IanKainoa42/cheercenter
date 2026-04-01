@@ -83,14 +83,44 @@ extension EmptyStateView where Content == AnyView {
 
 /// A wrapper for EmptyStateView that applies modifiers for use within a List.
 /// This ensures the empty state appears correctly without list separators or backgrounds.
-struct ListEmptyStateView: View {
+struct ListEmptyStateView<Content: View>: View {
     let systemImage: String
     let title: String
     let message: String
     let iconColor: Color?
-    let actionTitle: String?
-    let action: (() -> Void)?
+    let content: Content
 
+    init(
+        systemImage: String,
+        title: String,
+        message: String,
+        iconColor: Color? = nil,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.systemImage = systemImage
+        self.title = title
+        self.message = message
+        self.iconColor = iconColor
+        self.content = content()
+    }
+
+    var body: some View {
+        EmptyStateView(
+            systemImage: systemImage,
+            title: title,
+            message: message,
+            iconColor: iconColor
+        ) {
+            content
+        }
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+        // Add some top padding to push it down from the navigation bar/header
+        .padding(.top, AppConfiguration.UI.largePadding)
+    }
+}
+
+extension ListEmptyStateView where Content == AnyView {
     init(
         systemImage: String,
         title: String,
@@ -99,27 +129,26 @@ struct ListEmptyStateView: View {
         actionTitle: String? = nil,
         action: (() -> Void)? = nil
     ) {
-        self.systemImage = systemImage
-        self.title = title
-        self.message = message
-        self.iconColor = iconColor
-        self.actionTitle = actionTitle
-        self.action = action
-    }
-
-    var body: some View {
-        EmptyStateView(
-            systemImage: systemImage,
-            title: title,
-            message: message,
-            iconColor: iconColor,
-            actionTitle: actionTitle,
-            action: action
-        )
-        .listRowSeparator(.hidden)
-        .listRowBackground(Color.clear)
-        // Add some top padding to push it down from the navigation bar/header
-        .padding(.top, AppConfiguration.UI.largePadding)
+        self.init(
+            systemImage: systemImage, title: title, message: message, iconColor: iconColor
+        ) {
+            AnyView(
+                Group {
+                    if let actionTitle = actionTitle, let action = action {
+                        Button(action: action) {
+                            Label(actionTitle, systemImage: "plus")
+                                .font(.headline)
+                                .padding(.horizontal, AppConfiguration.UI.largePadding)
+                                .padding(.vertical, AppConfiguration.UI.mediumPadding)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.large)
+                    } else {
+                        EmptyView()
+                    }
+                }
+            )
+        }
     }
 }
 

@@ -91,11 +91,7 @@ struct SkillsListPanel: View {
             Divider()
 
             // Skills list
-            if skills.isEmpty {
-                emptyStateView
-            } else {
-                skillsListView
-            }
+            skillsListView
         }
         .navigationTitle(navigationTitleText)
         .navigationBarTitleDisplayMode(.inline)
@@ -320,7 +316,7 @@ struct SkillsListPanel: View {
     }
 
     private var emptyStateView: some View {
-        EmptyStateView(
+        ListEmptyStateView(
             systemImage: "star.circle",
             title: "No Skills Yet",
             message: "Add skills to build this section"
@@ -349,6 +345,9 @@ struct SkillsListPanel: View {
 
     private var skillsListView: some View {
         List {
+            if skills.isEmpty {
+                emptyStateView
+            } else {
             ForEach(skills, id: \Skill.objectID) { skill in
                 // Check if this is a sequence - if so, show it with nested children
                 if skill.isSequence {
@@ -401,6 +400,7 @@ struct SkillsListPanel: View {
                 }
             }
             .onMove(perform: moveSkills)
+            }
         }
         .listStyle(.insetGrouped)
     }
