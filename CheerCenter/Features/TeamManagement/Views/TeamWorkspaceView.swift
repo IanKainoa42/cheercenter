@@ -369,7 +369,7 @@ extension TeamWorkspaceView {
         } label: {
             Image(systemName: "plus")
         }
-        .accessibilityLabel("Add Stunt Group")
+        .accessibilityLabel("Create Group")
     }
 }
 

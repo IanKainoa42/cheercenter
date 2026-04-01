@@ -42,7 +42,7 @@ struct StuntGroupsListView: View {
                     systemImage: "person.3.fill",
                     title: "No Stunt Groups",
                     message: "Create stunt groups to assign to your stunt and toss skills",
-                    actionTitle: "Add Stunt Group",
+                    actionTitle: "Create Group",
                     action: onAddGroup
                 )
             } else {
