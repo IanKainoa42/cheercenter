@@ -44,7 +44,9 @@ struct PoseDetectionStabilizer {
     var maxTracks: Int = 6
     var confidenceThreshold: CGFloat = 0.4
     var maxMissedFrames: Int = 5
-    var minimumIoUForMatch: CGFloat = 0.05
+    var singlePersonMinimumIoUForMatch: CGFloat = 0.05
+    var crowdedSceneMinimumIoUForMatch: CGFloat = 0.3
+    var crowdedScenePersonCountThreshold: Int = 3
 
     var minCutoff: CGFloat = 1.0
     var beta: CGFloat = 0.4
@@ -61,7 +63,11 @@ struct PoseDetectionStabilizer {
     /// Updates active tracks with the latest frame observations.
     mutating func update(observations: [PoseObservation], timestamp: TimeInterval) -> [StablePose] {
         frameIndex += 1
-        let (matches, unmatchedTrackIndexes, unmatchedObservationIndexes) = greedyIoUMatch(observations: observations)
+        let minimumIoU = minimumIoUThreshold(observationCount: observations.count)
+        let (matches, unmatchedTrackIndexes, unmatchedObservationIndexes) = greedyIoUMatch(
+            observations: observations,
+            minimumIoUForMatch: minimumIoU
+        )
 
         for match in matches {
             updateTrack(
@@ -179,7 +185,14 @@ struct PoseDetectionStabilizer {
         tracks[index].lastJoints = newJoints
     }
 
-    private func greedyIoUMatch(observations: [PoseObservation]) -> (
+    private func minimumIoUThreshold(observationCount: Int) -> CGFloat {
+        guard observationCount >= crowdedScenePersonCountThreshold else {
+            return singlePersonMinimumIoUForMatch
+        }
+        return crowdedSceneMinimumIoUForMatch
+    }
+
+    private func greedyIoUMatch(observations: [PoseObservation], minimumIoUForMatch: CGFloat) -> (
         matches: [(trackIndex: Int, observationIndex: Int)],
         unmatchedTrackIndexes: [Int],
         unmatchedObservationIndexes: [Int]
