@@ -15,6 +15,8 @@ struct TeamRosterView: View {
             .padding(16)
         }
         .background(RedesignColors.background)
+        .navigationTitle("Team Roster")
+        .navigationBarTitleDisplayMode(.inline)
         .alert("Add Athlete", isPresented: $showingAddAthlete) {
             TextField("Name", text: $newAthleteName)
                 .autocorrectionDisabled()
