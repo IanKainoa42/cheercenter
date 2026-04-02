@@ -46,5 +46,11 @@ trace_*.trace/
 
 # Claude Code
 **/.claude/settings.local.json
-.Jules/bolt.md
-.Jules/bolt.md
+
+# Agent artifact cleanup — mechanical enforcement (Jules committed .orig/patch.diff in PRs #683, #698, #706, #718)
+*.orig
+patch*.diff
+*.diff
+test_build.sh
+build_test.sh
+update_script.sh

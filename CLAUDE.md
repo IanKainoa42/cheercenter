@@ -599,6 +599,7 @@ These files have been modified 5-6 times in 14 days across multiple Jules "Daily
 
 - **`CheerCenter/Features/StuntGroupManagement/Views/StuntGroupManagementView.swift`** — 6 PRs in 14 days (selection polish, completion badges, chevron cleanup, VoiceOver, toolbar placements). Consider stable for polish. Do not add new "standardize" or "unify" tasks unless a user has reported a specific friction.
 - **`CheerCenter/Features/StuntGroupManagement/Views/Components/StuntGroupCard.swift`** — 5 PRs in 14 days (completion badge, status pills, selection standardization, chevron). Consider stable for polish tasks.
+- **`CheerCenter/Features/StuntGroupManagement/Views/EditStuntGroupView.swift`** — 3 PRs in 14 days (PRs #706, #711, #716) all for save button / action label standardization. The save button is standardized. Do not submit further "standardize save button" or "add micro-feedback" tasks for this file without a specific user-reported regression.
 
 **For agents:** If your task says "polish", "standardize", or "unify" for either of these files without a specific user-reported friction or observable regression, **stop**. Comment: "Task rejected: file is stable per Known Fragile Areas. Add a specific user-visible regression to unlock."
 
