@@ -179,7 +179,8 @@ class TeamDashboardViewModel: ObservableObject {
                 let attempts = performances.count
                 if attempts > 0 {
                     // Logic: A hit is 0 deduction.
-                    let hits = performances.lazy.filter { $0.deductionValue == 0 }.count
+                    var hits = 0
+                    for performance in performances where performance.deductionValue == 0 { hits += 1 }
                     let skillProbability = Double(hits) / Double(attempts)
                     jointProbability *= skillProbability
                     trackedSkillCount += 1
@@ -295,7 +296,8 @@ class TeamDashboardViewModel: ObservableObject {
             let attempts = performances.count
 
             if attempts > 0 {
-                let hits = performances.lazy.filter { $0.deductionValue == 0 }.count
+                var hits = 0
+                for performance in performances where performance.deductionValue == 0 { hits += 1 }
                 let misses = attempts - hits
                 let rate = Double(hits) / Double(attempts)
 
