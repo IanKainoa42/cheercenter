@@ -8,19 +8,29 @@ struct RedesignedRootView: View {
         Group {
             if teamManager.selectedTeam != nil {
                 TabView {
-                    homeTab
-                        .tabItem { Label("Home", systemImage: "chart.bar.fill") }
+                    NavigationStack {
+                        homeTab
+                    }
+                    .tabItem { Label("Home", systemImage: "chart.bar.fill") }
 
-                    routineTab
-                        .tabItem { Label("Routine", systemImage: "list.clipboard.fill") }
+                    NavigationStack {
+                        routineTab
+                    }
+                    .tabItem { Label("Routine", systemImage: "list.clipboard.fill") }
 
-                    teamTab
-                        .tabItem { Label("Team", systemImage: "person.3.fill") }
+                    NavigationStack {
+                        teamTab
+                    }
+                    .tabItem { Label("Team", systemImage: "person.3.fill") }
 
-                    Text("Stats — Coming Soon")
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(RedesignColors.background)
-                        .tabItem { Label("Stats", systemImage: "chart.line.uptrend.xyaxis") }
+                    NavigationStack {
+                        Text("Stats — Coming Soon")
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .background(RedesignColors.background)
+                            .navigationTitle("Stats")
+                            .navigationBarTitleDisplayMode(.inline)
+                    }
+                    .tabItem { Label("Stats", systemImage: "chart.line.uptrend.xyaxis") }
                 }
                 .tint(RedesignColors.stunts)
             } else {

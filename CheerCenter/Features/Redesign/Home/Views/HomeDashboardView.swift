@@ -20,6 +20,8 @@ struct HomeDashboardView: View {
             .padding(16)
         }
         .background(RedesignColors.background)
+        .navigationTitle("Dashboard")
+        .toolbar(.hidden, for: .navigationBar)
         .task {
             await viewModel.loadData()
         }
