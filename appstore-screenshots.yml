@@ -1,0 +1,68 @@
+# CheerCenter screenshot config
+# This app is universal (iPhone + iPad), but the App Store listing can still be driven
+# from the same reusable template used by other apps.
+
+project_root: /Users/ianrichardson/Projects/CheerCenter
+app_name: CheerCenter
+scheme: CheerCenter
+bundle_id: com.IanRichardson.CheerCenter
+output_root: /Users/ianrichardson/Projects/CheerCenter/AppStoreScreenshots
+orientation: portrait
+mode: simctl-manual
+
+launch_args:
+  - -ui-testing
+  - -reset-state
+launch_env:
+  APPSTORE_SCREENSHOT_MODE: "1"
+  UI_TESTING: "1"
+  CHEERCENTER_DEBUG_MENU: "1"
+
+device_sets:
+  - name: iphone_6_9
+    simulator: iPhone 16 Pro Max
+    required_pixels: [1320, 2868]
+    app_store_slot: 6.9-inch iPhone
+  - name: ipad_13
+    simulator: iPad Pro (13-inch) (M4)
+    required_pixels: [2752, 2064]
+    app_store_slot: 13-inch iPad
+  - name: ipad_12_9
+    simulator: iPad Pro (12.9-inch) (6th generation)
+    required_pixels: [2732, 2048]
+    app_store_slot: 12.9-inch iPad
+
+scenes:
+  - name: team-selection
+    title: Your Teams
+    wait_seconds: 4
+    capture_filename: 01-your-teams.png
+  - name: team-dashboard
+    title: Team Dashboard
+    wait_seconds: 3
+    capture_filename: 02-team-dashboard.png
+  - name: athletes
+    title: Athletes Tab
+    wait_seconds: 3
+    capture_filename: 03-athletes.png
+  - name: routine-editor
+    title: Routine Editor
+    wait_seconds: 3
+    capture_filename: 04-routine-editor.png
+  - name: scoresheet
+    title: Difficulty Scoresheet
+    wait_seconds: 3
+    capture_filename: 05-scoresheet.png
+  - name: practice
+    title: Practice Tracker
+    wait_seconds: 3
+    capture_filename: 06-practice.png
+  - name: competition
+    title: Competition Results
+    wait_seconds: 3
+    capture_filename: 07-competition.png
+
+notes:
+  - CHEERCENTER_DEBUG_MENU=1 enables the debug menu and seed-data path.
+  - The app is universal, so capture both iPhone and iPad sets when prepping the store listing.
+  - This config is reusable for future apps with different scenes and seeds.

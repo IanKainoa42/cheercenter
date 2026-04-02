@@ -24,6 +24,7 @@ struct PracticeTrackerSessionsSection: View {
             PracticeSessionRow(session: session)
         }
         .accessibilityLabel("Practice session, \(session.date.map { PracticeTrackerSessionsSection.rowDateFormatter.string(from: $0) } ?? "unknown date")")
+        .accessibilityHint("Views practice session details")
         .listRowSeparator(.visible)
         .swipeActions(edge: .trailing) {
             deleteButton(for: session)
