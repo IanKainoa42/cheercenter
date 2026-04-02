@@ -60,59 +60,56 @@ struct CompetitionTab: View {
     }
 
     var body: some View {
-        ZStack {
-            if groupedCompetitions.isEmpty {
-                EmptyStateView(
-                    systemImage: "trophy",
-                    title: "No Competitions Yet",
-                    message:
-                        "Add your first competition to start tracking your team's performance.",
-                    actionTitle: "Create Competition"
-                ) { competitionViewModel.prepareForNewCompetition() }
-            } else {
-                competitionList
-                    .listStyle(.insetGrouped)
+        competitionList
+            .listStyle(.insetGrouped)
+            .toolbar {
+                competitionToolbar
             }
-        }
-                .toolbar {
-            competitionToolbar
-        }
-        .sheet(isPresented: $competitionViewModel.showingAddCompetition) {
-            AddCompetitionView()
-                .environmentObject(competitionViewModel)
-        }
-        .modifier(CompetitionAlerts())
+            .sheet(isPresented: $competitionViewModel.showingAddCompetition) {
+                AddCompetitionView()
+                    .environmentObject(competitionViewModel)
+            }
+            .modifier(CompetitionAlerts())
     }
 
     // MARK: - List Content
 
     private var competitionList: some View {
         List {
-            overviewSection
+            if groupedCompetitions.isEmpty {
+                ListEmptyStateView(
+                    systemImage: "trophy",
+                    title: "No Competitions Yet",
+                    message: "Add your first competition to start tracking your team's performance.",
+                    actionTitle: "Create Competition"
+                ) { competitionViewModel.prepareForNewCompetition() }
+            } else {
+                overviewSection
 
-            ForEach(groupedCompetitions) { group in
-                SwiftUI.Section(header: Text(String(group.year))) {
-                    ForEach(group.competitions) { competition in
-                        NavigationLink(value: competition) {
-                            CompetitionRowView(competition: competition)
-                        }
-                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            Button(role: .destructive) {
-                                competitionViewModel.competitionPendingDeletion =
-                                    competition
-                                competitionViewModel.showingDeleteAlert = true
-                            } label: {
-                                Label("Delete", systemImage: "trash")
+                ForEach(groupedCompetitions) { group in
+                    SwiftUI.Section(header: Text(String(group.year))) {
+                        ForEach(group.competitions) { competition in
+                            NavigationLink(value: competition) {
+                                CompetitionRowView(competition: competition)
                             }
-                            .accessibilityHint("Swipe to delete this competition")
+                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                Button(role: .destructive) {
+                                    competitionViewModel.competitionPendingDeletion =
+                                        competition
+                                    competitionViewModel.showingDeleteAlert = true
+                                } label: {
+                                    Label("Delete", systemImage: "trash")
+                                }
+                                .accessibilityHint("Swipe to delete this competition")
 
-                            Button {
-                                competitionViewModel.prepareForEdit(competition)
-                            } label: {
-                                Label("Edit", systemImage: "pencil")
+                                Button {
+                                    competitionViewModel.prepareForEdit(competition)
+                                } label: {
+                                    Label("Edit", systemImage: "pencil")
+                                }
+                                .tint(AppConfiguration.Colors.primary)
+                                .accessibilityHint("Swipe to edit this competition")
                             }
-                            .tint(AppConfiguration.Colors.primary)
-                            .accessibilityHint("Swipe to edit this competition")
                         }
                     }
                 }

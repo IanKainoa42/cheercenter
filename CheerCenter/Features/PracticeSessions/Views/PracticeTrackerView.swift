@@ -105,15 +105,13 @@ struct PracticeTrackerView: View {
             }
 
             if sessions.isEmpty {
-                SwiftUI.Section {
-                    ListEmptyStateView(
-                        systemImage: "chart.bar.doc.horizontal",
-                        title: "No Sessions Yet",
-                        message: "Tap the + button to log your first session",
-                        actionTitle: "Add Session"
-                    ) {
-                        practiceTrackerViewModel.prepareForNewSession()
-                    }
+                ListEmptyStateView(
+                    systemImage: "chart.bar.doc.horizontal",
+                    title: "No Sessions Yet",
+                    message: "Tap the + button to log your first session",
+                    actionTitle: "Add Session"
+                ) {
+                    practiceTrackerViewModel.prepareForNewSession()
                 }
             } else {
                 ForEach(sessions) { section in
