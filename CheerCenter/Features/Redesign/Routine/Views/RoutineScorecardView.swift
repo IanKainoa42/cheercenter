@@ -20,6 +20,8 @@ struct RoutineScorecardView: View {
             .padding(16)
         }
         .background(RedesignColors.background)
+        .navigationTitle("Routine")
+        .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showingCatalog) {
             SkillCatalogPickerView(
                 skills: viewModel.catalogSkills,
