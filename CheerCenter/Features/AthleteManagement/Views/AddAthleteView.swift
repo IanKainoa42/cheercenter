@@ -896,7 +896,7 @@ private struct RoleChip: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text(verbatim: accessibilityLabelString))
         .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : [.isButton])
-        .accessibilityHint("Double tap to assign this role.")
+        .accessibilityHint("Assigns this role")
     }
 }
 

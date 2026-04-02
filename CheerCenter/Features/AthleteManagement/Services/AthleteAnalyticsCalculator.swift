@@ -31,8 +31,9 @@ struct AthleteAnalyticsCalculator {
             ($0.session?.date ?? Date()) > ($1.session?.date ?? Date())
         }.prefix(min(10, performances.count))
 
-        // ⚡ Bolt: Use .lazy.filter on array prefix to prevent intermediate Array allocation
-        let recentHits = recentPerformances.lazy.filter { $0.statusValue.isHit }.count
+        // ⚡ Bolt: Use native for loop on array prefix to prevent intermediate Array allocation and abstraction overhead
+        var recentHits = 0
+        for performance in recentPerformances where performance.statusValue.isHit { recentHits += 1 }
         let recentHitRate = !recentPerformances.isEmpty ? Double(recentHits) / Double(recentPerformances.count) : 0
 
         let recentForm: String
@@ -99,7 +100,8 @@ struct AthleteAnalyticsCalculator {
         for (skillName, skillPerformances) in groupedPerformances {
             let attempts = skillPerformances.count
             if attempts >= 2 {
-                let hits = skillPerformances.lazy.filter { $0.statusValue.isHit }.count
+                var hits = 0
+                for performance in skillPerformances where performance.statusValue.isHit { hits += 1 }
                 let hitRate = Double(hits) / Double(attempts)
                 topSkills.append(TopSkillPerformance(
                     skillName: skillName,
@@ -124,7 +126,8 @@ struct AthleteAnalyticsCalculator {
         for (skillName, skillPerformances) in groupedPerformances {
             let attempts = skillPerformances.count
             if attempts >= 3 {
-                let hits = skillPerformances.lazy.filter { $0.statusValue.isHit }.count
+                var hits = 0
+                for performance in skillPerformances where performance.statusValue.isHit { hits += 1 }
                 let hitRate = Double(hits) / Double(attempts)
                 
                 if hitRate < 0.7 {
@@ -152,8 +155,9 @@ struct AthleteAnalyticsCalculator {
     static func getSkillAssignmentStats(assignments: [SkillAssignment]) -> AthleteSkillStats {
         let sections = Set(assignments.lazy.map { $0.sectionName }).sorted()
         let totalSkills = assignments.count
-        // ⚡ Bolt: Use .lazy.filter for memory-efficient iteration over assignments
-        let sequenceSkills = assignments.lazy.filter { $0.isSequence }.count
+        // ⚡ Bolt: Use native loop for memory-efficient iteration over assignments
+        var sequenceSkills = 0
+        for assignment in assignments where assignment.isSequence { sequenceSkills += 1 }
 
         return AthleteSkillStats(
             totalSkills: totalSkills,

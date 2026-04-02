@@ -35,7 +35,7 @@ struct StuntGroupCard: View {
             )
         }
         .accessibilityLabel("\(stuntGroup.name ?? "Unnamed Group") stunt group")
-        .accessibilityHint("Double tap to edit this stunt group")
+        .accessibilityHint("Edits this stunt group")
         .contextMenu {
             Button(role: .destructive, action: onDelete) {
                 Label("Delete", systemImage: "trash")
