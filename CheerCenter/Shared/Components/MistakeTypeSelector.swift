@@ -146,6 +146,6 @@ struct MistakeTypeSelector: View {
         if style == .card {
             return "Adds this mistake to the session"
         }
-        return "Double tap to select \(type.rawValue)"
+        return "Selects \(type.rawValue)"
     }
 }

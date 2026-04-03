@@ -235,7 +235,7 @@ struct CompetitionRowView: View {
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityLabelText)
-        .accessibilityHint("Double tap to view competition details")
+        .accessibilityHint("Views competition details")
     }
 
     private var accessibilityLabelText: String {

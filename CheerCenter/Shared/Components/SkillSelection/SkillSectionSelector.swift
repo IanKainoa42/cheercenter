@@ -91,7 +91,7 @@ struct SkillSectionSelector: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("\(section), \(isExpanded ? "expanded" : "collapsed")")
-                .accessibilityHint("Double tap to toggle section visibility")
+                .accessibilityHint("Toggles section visibility")
 
                 // Selection Toggle
                 if showBulkSelection {

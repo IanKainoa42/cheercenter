@@ -96,7 +96,7 @@ struct SequenceRowView: View {
             .onTapGesture {
                 onTap()
             }
-            .accessibilityHint(isMultiSelectMode ? "Double tap to toggle selection" : "Double tap to view sequence details")
+            .accessibilityHint(isMultiSelectMode ? "Toggles selection" : "Views sequence details")
             .accessibilityAddTraits(.isButton)
 
             // Child skills (nested)
