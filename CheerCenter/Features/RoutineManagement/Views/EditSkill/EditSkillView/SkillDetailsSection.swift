@@ -90,7 +90,7 @@ struct EditSkillDetailsSection: View {
                         .foregroundColor(.accentColor)
                     }
                     .accessibilityLabel("Category: \(skill.category?.name ?? "Uncategorized")")
-                    .accessibilityHint("Double tap to change skill category")
+                    .accessibilityHint("Changes skill category")
                 }
             }
         }

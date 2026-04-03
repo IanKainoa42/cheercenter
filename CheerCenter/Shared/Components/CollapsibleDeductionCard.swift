@@ -189,7 +189,7 @@ struct CollapsibleDeductionCard: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("\(title), \(isExpanded ? "expanded" : "collapsed")")
-            .accessibilityHint("Double tap to toggle deduction details")
+            .accessibilityHint("Toggles deduction details")
 
             Spacer()
 

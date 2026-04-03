@@ -258,7 +258,7 @@ private struct TeamSelectionRowView: View {
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Team: \(team.name ?? "Unnamed Team"), Level \(team.level)\(team.division.map { ", \($0)" } ?? "")")
-        .accessibilityHint("Double tap to select this team for focused analysis")
+        .accessibilityHint("Selects this team for focused analysis")
     }
 }
 

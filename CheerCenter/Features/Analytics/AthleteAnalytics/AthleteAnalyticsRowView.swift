@@ -65,7 +65,7 @@ struct AthleteAnalyticsRowView: View {
                 }
             }
         }
-        .accessibilityHint(isMultiSelectMode ? "Double tap to toggle selection" : "Double tap to expand analytics details")
+        .accessibilityHint(isMultiSelectMode ? "Toggles selection" : "Expands analytics details")
         .accessibilityAddTraits(.isButton)
         .contextMenu {
             Button(action: {
