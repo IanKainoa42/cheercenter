@@ -234,7 +234,7 @@ struct SkillButtonRow: View {
             )
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(accessibilityLabelString)
-            .accessibilityHint("Double tap to record mistake")
+            .accessibilityHint("Records mistake")
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isExpanded ? .isSelected : [])

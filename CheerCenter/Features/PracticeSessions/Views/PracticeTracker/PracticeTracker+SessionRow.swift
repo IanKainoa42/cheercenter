@@ -66,7 +66,7 @@ struct PracticeSessionRow: View {
         .padding(.vertical, AppConfiguration.UI.smallPadding)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabelString)
-        .accessibilityHint("Double tap to view details")
+        .accessibilityHint("Views details")
         .onAppear {
             viewModel.loadAnalytics(for: session)
         }

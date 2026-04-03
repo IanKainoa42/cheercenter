@@ -300,7 +300,7 @@ private struct SkillFlagButton: View, Equatable {
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityLabelString)
         .accessibilityValue(isFlagged ? "\(flagCount) issues" : "Clean")
-        .accessibilityHint("Double tap to flag issue")
+        .accessibilityHint("Flags issue")
         .accessibilityAction(named: "Remove Flag") {
             if isFlagged {
                 onLongPress()
