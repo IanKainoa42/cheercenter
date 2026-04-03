@@ -430,7 +430,7 @@ struct AddAthleteView: View {
         if let skills = athlete.skills?.allObjects as? [Skill] {
             for skill in skills {
                 guard let skillId = skill.id else { continue }
-                if isStuntSkill(skill) {
+                if skill.isStuntOrToss {
                     // Determine which role the athlete has in this skill's stunt group
                     if let role = getRoleInStuntGroup(for: athlete, skill: skill) {
                         selectedSkillAssignments[skillId] = role
@@ -464,7 +464,7 @@ struct AddAthleteView: View {
             selectedSkillAssignments.removeValue(forKey: skillId)
         } else {
             // Default to nil role for individual skills, or .flyer for stunt skills
-            if isStuntSkill(skill) {
+            if skill.isStuntOrToss {
                 selectedSkillAssignments[skillId] = .flyer
             } else {
                 selectedSkillAssignments[skillId] = nil
@@ -475,13 +475,6 @@ struct AddAthleteView: View {
     private func setRole(_ role: StuntRole?, for skill: Skill) {
         guard let skillId = skill.id else { return }
         selectedSkillAssignments[skillId] = role
-    }
-
-    private func isStuntSkill(_ skill: Skill) -> Bool {
-        guard let categoryName = skill.category?.value(forKey: "name") as? String else {
-            return false
-        }
-        return categoryName.contains("Stunt") || categoryName.contains("Toss")
     }
 
     private func saveAthlete() async {
@@ -645,7 +638,7 @@ struct AddAthleteView: View {
         for (skillId, role) in selectedSkillAssignments {
             guard let skill = routineSkills.first(where: { $0.id == skillId }) else { continue }
 
-            if isStuntSkill(skill), let role = role {
+            if skill.isStuntOrToss, let role = role {
                 await assignToStuntPosition(athlete: athlete, skill: skill, role: role)
             } else {
                 // Assign directly to skill if not already assigned
@@ -722,10 +715,7 @@ private struct AthleteSkillAssignmentRow: View {
     let onRoleChange: (StuntRole?) -> Void
 
     private var isStuntSkill: Bool {
-        guard let categoryName = skill.category?.value(forKey: "name") as? String else {
-            return false
-        }
-        return categoryName.contains("Stunt") || categoryName.contains("Toss")
+        skill.isStuntOrToss
     }
 
     private var currentAssignees: String {
