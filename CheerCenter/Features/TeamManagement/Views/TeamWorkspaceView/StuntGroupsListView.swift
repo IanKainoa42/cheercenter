@@ -57,6 +57,18 @@ struct StuntGroupsListView: View {
                             stuntGroupToDelete = group
                             showingDeleteConfirmation = true
                     }
+                    .buttonStyle(.plain)
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        Button(role: .destructive) {
+                            stuntGroupToDelete = group
+                            showingDeleteConfirmation = true
+                        } label: {
+                            Label("Delete", systemImage: "trash")
+                        }
+                        .accessibilityHint("Swipe to delete this stunt group")
+                    }
                 }
             }
         }
