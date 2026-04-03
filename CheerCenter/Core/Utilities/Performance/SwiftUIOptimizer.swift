@@ -100,7 +100,11 @@ class SwiftUIOptimizer: ObservableObject {
     /// Get cache statistics for monitoring
     func getCacheStats() -> ViewCacheStats {
         let now = Date()
-        let expiredCount = cache.values.lazy.filter { $0.expiration <= now }.count
+        // ⚡ Bolt: Replace lazy filter count with native loop to avoid abstraction overhead
+        var expiredCount = 0
+        for entry in cache.values where entry.expiration <= now {
+            expiredCount += 1
+        }
         let activeCount = cache.count - expiredCount
         
         return ViewCacheStats(
