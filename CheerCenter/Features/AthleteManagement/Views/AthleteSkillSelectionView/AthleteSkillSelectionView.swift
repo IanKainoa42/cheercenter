@@ -113,9 +113,10 @@ struct AthleteSkillSelectionView: View {
     }
 
     private var isStuntOrTossSkill: Bool {
-        guard let skill = viewModel.assignmentState.selectedSkill else { return false }
-        return OfficialSkillsData.shared.isStuntSkillName(skill.name)
-            || OfficialSkillsData.shared.isTossSkillName(skill.name)
+        guard let skillName = viewModel.assignmentState.selectedSkill?.name else { return false }
+        // Using OfficialSkillsData heuristics for OfficialSkill since derivedCategoryType logic uses Skill.
+        return OfficialSkillsData.shared.isStuntSkillName(skillName)
+            || OfficialSkillsData.shared.isTossSkillName(skillName)
     }
 
     private func assignSkillToAthlete() {

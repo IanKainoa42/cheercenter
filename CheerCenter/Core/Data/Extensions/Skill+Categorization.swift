@@ -62,4 +62,17 @@ extension Skill {
             return self.athletes?.count ?? 0
         }
     }
+
+    /// Check if a skill is a stunt/toss skill using derived category and heuristics
+    var isStuntOrToss: Bool {
+        if let name = self.name, OfficialSkillsData.shared.isJumpSkillName(name) {
+            let lowerName = name.lowercased()
+            if !lowerName.contains("toss") && !lowerName.contains("stunt") && !lowerName.contains("throw") {
+                return false
+            }
+        }
+
+        let category = self.derivedCategoryType
+        return category == .stunts || category == .tosses || category == .pyramid || OfficialSkillsData.shared.isStuntSkillName(self.name ?? "") || OfficialSkillsData.shared.isTossSkillName(self.name ?? "")
+    }
 }
