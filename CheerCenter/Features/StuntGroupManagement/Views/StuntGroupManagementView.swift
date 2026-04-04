@@ -32,8 +32,10 @@ struct StuntGroupManagementView: View {
             }
 
             ToolbarItem(placement: .primaryAction) {
-                Button("Create Group") {
+                Button {
                     showingAddStuntGroup = true
+                } label: {
+                    Label("Create Group", systemImage: "plus")
                 }
             }
         }
