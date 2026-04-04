@@ -106,23 +106,7 @@ struct EnhancedSkillRowView: View {
     }
 
     private var skillType: String? {
-        if let categoryName = skill.category?.name {
-            return categoryName
-        }
-
-        // Fallback to section name if recognizable
-        if let sectionName = skill.sectionName {
-            let lowerSection = sectionName.lowercased()
-            if lowerSection.contains("stunt") { return "Stunts" }
-            if lowerSection.contains("pyramid") { return "Pyramid" }
-            if lowerSection.contains("toss") { return "Tosses" }
-            if lowerSection.contains("jump") { return "Jumps" }
-            if lowerSection.contains("standing") { return "Standing Tumbling" }
-            if lowerSection.contains("running") { return "Running Tumbling" }
-            if lowerSection.contains("tumbling") { return "Tumbling" }
-        }
-
-        return nil
+        return skill.derivedCategoryType?.displayName ?? skill.category?.name
     }
 
     private var trailingActions: some View {

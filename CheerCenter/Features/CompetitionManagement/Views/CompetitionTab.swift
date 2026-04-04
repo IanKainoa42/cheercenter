@@ -92,7 +92,7 @@ struct CompetitionTab: View {
                             NavigationLink(value: competition) {
                                 CompetitionRowView(competition: competition)
                             }
-                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                                 Button(role: .destructive) {
                                     competitionViewModel.competitionPendingDeletion =
                                         competition

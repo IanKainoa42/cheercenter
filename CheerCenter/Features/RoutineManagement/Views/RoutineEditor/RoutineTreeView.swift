@@ -598,20 +598,7 @@ struct TreeSkillRowView: View {
     }
 
     private var skillType: String? {
-        if let categoryName = skill.category?.name {
-            return categoryName.replacingOccurrences(of: "/", with: " & ")
-        }
-        if let sectionName = skill.sectionName {
-            let lower = sectionName.lowercased()
-            if lower.contains("stunt") { return "Stunts" }
-            if lower.contains("pyramid") { return "Pyramid" }
-            if lower.contains("toss") { return "Tosses" }
-            if lower.contains("jump") { return "Jumps" }
-            if lower.contains("standing") { return "Standing" }
-            if lower.contains("running") { return "Running" }
-            if lower.contains("tumbling") { return "Tumbling" }
-        }
-        return nil
+        return skill.derivedCategoryType?.displayName ?? skill.category?.name?.replacingOccurrences(of: "/", with: " & ")
     }
 
     private var assignmentText: String {

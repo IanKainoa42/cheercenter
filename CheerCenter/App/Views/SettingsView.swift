@@ -89,6 +89,7 @@ struct SettingsView: View {
                 Button("Done") {
                     dismiss()
                 }
+                .fontWeight(.bold)
             }
         }
         .sheet(isPresented: $showGlossary) {

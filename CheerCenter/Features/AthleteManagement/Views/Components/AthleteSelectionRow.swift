@@ -31,6 +31,7 @@ struct AthleteSelectionRow: View {
                         .foregroundColor(isSelected ? selectionColor : .gray)
                         .font(.title2)
                         .accessibilityHidden(true)
+                        .frame(minWidth: 44, minHeight: 44)
                     
                     VStack(alignment: .leading, spacing: 4) {
                         Text(athleteName)
@@ -41,6 +42,7 @@ struct AthleteSelectionRow: View {
                     
                     Spacer()
                 }
+                .contentShape(Rectangle())
             }
             .buttonStyle(PlainButtonStyle())
             .accessibilityElement(children: .combine)
