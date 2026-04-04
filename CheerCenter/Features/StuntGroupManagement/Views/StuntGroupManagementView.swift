@@ -116,7 +116,7 @@ struct StuntGroupManagementView: View {
         .buttonStyle(.plain)
         .listRowSeparator(.hidden)
         .listRowBackground(Color.clear)
-        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
             Button(role: .destructive) {
                 stuntGroupToDelete = stuntGroup
                 showingDeleteConfirmation = true
