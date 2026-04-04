@@ -150,10 +150,21 @@ struct CompetitiveCalculator {
     /// - Returns: Team ranking (1 = best)
     private static func calculateTeamRanking(for athlete: Athlete, team: Team, metric: RankingMetric) -> Int {
         guard let allAthletes = team.athletes as? Set<Athlete>, allAthletes.count > 1 else { return 1 }
-        let sortedAthletes = allAthletes.sorted { lhs, rhs in
-            getMetricValue(for: lhs, metric: metric) > getMetricValue(for: rhs, metric: metric)
+
+        // ⚡ Bolt: Replace O(N log N) sorting evaluation with a single O(N) pass to find rank.
+        let targetValue = getMetricValue(for: athlete, metric: metric)
+        var rank = 1
+
+        for otherAthlete in allAthletes {
+            if otherAthlete.objectID != athlete.objectID {
+                let otherValue = getMetricValue(for: otherAthlete, metric: metric)
+                if otherValue > targetValue {
+                    rank += 1
+                }
+            }
         }
-        return (sortedAthletes.firstIndex { $0.objectID == athlete.objectID } ?? 0) + 1
+
+        return rank
     }
 
     /// Get the metric value for ranking purposes
