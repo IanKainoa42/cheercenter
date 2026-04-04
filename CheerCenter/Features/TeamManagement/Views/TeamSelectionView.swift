@@ -161,7 +161,7 @@ struct TeamSelectionView: View {
                         onTeamSelected(team)
                     }
                     .listRowSeparator(.hidden)
-                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                         Button(role: .destructive) {
                             teamToDelete = team
                             showingDeleteConfirmation = true
