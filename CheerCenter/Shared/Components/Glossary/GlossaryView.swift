@@ -39,6 +39,7 @@ struct GlossaryView: View {
                     Button("Done") {
                         dismiss()
                     }
+                    .fontWeight(.bold)
                 }
             }
         }

@@ -38,6 +38,7 @@ struct AthleteAnalyticsView: View {
                 Button("Done") {
                     dismiss()
                 }
+                .fontWeight(.bold)
             }
         }
         .task {
