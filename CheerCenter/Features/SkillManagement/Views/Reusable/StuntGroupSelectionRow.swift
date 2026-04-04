@@ -50,6 +50,7 @@ struct StuntGroupSelectionRow: View {
 
                     Spacer()
                 }
+                .contentShape(Rectangle())
             }
             .buttonStyle(PlainButtonStyle())
             .accessibilityElement(children: .combine)
