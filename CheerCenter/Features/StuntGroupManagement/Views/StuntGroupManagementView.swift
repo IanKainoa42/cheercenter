@@ -28,6 +28,7 @@ struct StuntGroupManagementView: View {
                     Button("Done") {
                         dismiss()
                     }
+                    .fontWeight(.bold)
                 }
             }
 
