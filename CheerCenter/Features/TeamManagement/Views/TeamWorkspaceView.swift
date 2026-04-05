@@ -345,7 +345,7 @@ extension TeamWorkspaceView {
             Button {
                 viewModel.competitionViewModel.prepareForNewCompetition()
             } label: {
-                Label("Add Competition", systemImage: "plus")
+                Label("Create Competition", systemImage: "plus")
             }
         }
     }
@@ -367,9 +367,8 @@ extension TeamWorkspaceView {
         Button {
             viewModel.activeSheet = ActiveSheet.addStuntGroup
         } label: {
-            Image(systemName: "plus")
+            Label("Create Group", systemImage: "plus")
         }
-        .accessibilityLabel("Create Group")
     }
 }
 
