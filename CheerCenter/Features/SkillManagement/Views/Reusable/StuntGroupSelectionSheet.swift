@@ -97,11 +97,12 @@ struct StuntGroupSelectionSheet: View {
                 }
 
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(selectedGroups.isEmpty ? "Clear Assignments" : "Assign (\(selectedGroups.count))") {
+                    let actionWord = isUpdating ? "Update" : "Assign"
+                    Button(selectedGroups.isEmpty ? "Clear Assignments" : "\(actionWord) (\(selectedGroups.count))") {
                         onSelect(Array(selectedGroups))
                     }
                     .fontWeight(.bold)
-                    .accessibilityLabel(selectedGroups.isEmpty ? "Clear all assignments" : "Assign \(selectedGroups.count) stunt group\(selectedGroups.count == 1 ? "" : "s")")
+                    .accessibilityLabel(selectedGroups.isEmpty ? "Clear all assignments" : "\(actionWord) \(selectedGroups.count) stunt group\(selectedGroups.count == 1 ? "" : "s")")
                 }
             }
         }
