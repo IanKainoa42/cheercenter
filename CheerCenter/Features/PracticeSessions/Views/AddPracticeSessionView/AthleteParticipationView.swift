@@ -38,6 +38,7 @@ struct AthleteParticipationView: View {
                     Button("Done") {
                         dismiss()
                     }
+                    .fontWeight(.bold)
                 }
             }
         }
