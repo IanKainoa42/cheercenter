@@ -44,6 +44,7 @@ struct TickerHelpView: View {
                     Button("Done") {
                         dismiss()
                     }
+                    .fontWeight(.bold)
                 }
             }
         }
