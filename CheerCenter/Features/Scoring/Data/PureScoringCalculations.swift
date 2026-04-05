@@ -304,7 +304,8 @@ public func assessScoringReadiness(teamSnapshot: TeamSnapshot, classifier: Skill
     // Running Tumbling
     // 1. Cumulative: Total passes meeting level requirements
     let allRunningSkills = teamSnapshot.skills.filter { classifier.isRunningTumblingSkill($0.tags) }
-    let totalLevelPasses = allRunningSkills.lazy.filter { $0.difficulty != nil }.count
+    var totalLevelPasses = 0
+    for skill in allRunningSkills where skill.difficulty != nil { totalLevelPasses += 1 }
 
     // 2. Sync: Most performing same skill in same section
     let maxRunningSync = calculateMaxSync(

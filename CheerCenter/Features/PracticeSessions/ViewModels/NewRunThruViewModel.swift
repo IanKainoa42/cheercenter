@@ -58,7 +58,9 @@ struct SkillIssueDetail: Identifiable {
 
     /// Number of deductions that have been filled out
     var completedCount: Int {
-        deductions.lazy.filter { $0.isComplete }.count
+        var count = 0
+        for deduction in deductions where deduction.isComplete { count += 1 }
+        return count
     }
 
     /// All deductions are complete
