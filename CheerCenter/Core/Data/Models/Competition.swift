@@ -18,6 +18,11 @@ public class Competition: NSManagedObject {
     @NSManaged public var scoreSheets: NSSet?
     @NSManaged public var deductions: NSSet?
     @NSManaged public var team: Team?
+
+    @objc public var sectionIdentifier: String {
+        guard let date = date else { return "Unknown" }
+        return String(Calendar.current.component(.year, from: date))
+    }
 }
 
 // MARK: Generated accessors for scoreSheets

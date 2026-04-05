@@ -23,40 +23,30 @@ struct CompetitionTab: View {
     let team: Team
     @EnvironmentObject private var competitionViewModel: CompetitionViewModel
 
-    // FetchRequest for competitions
-    @FetchRequest
-    private var competitions: FetchedResults<Competition>
+    // SectionedFetchRequest for competitions (Optimization: Grouping in CoreData)
+    @SectionedFetchRequest(
+        sectionIdentifier: \Competition.sectionIdentifier,
+        sortDescriptors: [SortDescriptor(\Competition.date, order: .reverse)],
+        animation: .default
+    )
+    private var competitions
 
     init(team: Team) {
         self.team = team
         guard !TestConfig.isRunningTests else {
-            self._competitions = FetchRequest(
-                sortDescriptors: [],
+            self._competitions = SectionedFetchRequest(
+                sectionIdentifier: \Competition.sectionIdentifier,
+                sortDescriptors: [SortDescriptor(\Competition.date, order: .reverse)],
                 predicate: NSPredicate(value: false)
             )
             return
         }
-        self._competitions = FetchRequest(
-            sortDescriptors: [NSSortDescriptor(keyPath: \Competition.date, ascending: false)],
+        self._competitions = SectionedFetchRequest(
+            sectionIdentifier: \Competition.sectionIdentifier,
+            sortDescriptors: [SortDescriptor(\Competition.date, order: .reverse)],
             predicate: NSPredicate(format: "team == %@", team),
             animation: .default
         )
-    }
-
-    private struct CompetitionGroup: Identifiable {
-        let id = UUID()
-        let year: Int
-        let competitions: [Competition]
-    }
-
-    private var groupedCompetitions: [CompetitionGroup] {
-        // Optimized: Filtering is now done via FetchRequest predicate (DB level) instead of in-memory.
-        // Also avoids O(N) filtering on every view update.
-        let grouped = Dictionary(grouping: competitions) { competition in
-            Calendar.current.component(.year, from: competition.date ?? Date())
-        }
-        return grouped.map { CompetitionGroup(year: $0.key, competitions: $0.value) }
-            .sorted { $0.year > $1.year }
     }
 
     var body: some View {
@@ -76,7 +66,7 @@ struct CompetitionTab: View {
 
     private var competitionList: some View {
         List {
-            if groupedCompetitions.isEmpty {
+            if competitions.isEmpty {
                 ListEmptyStateView(
                     systemImage: "trophy",
                     title: "No Competitions Yet",
@@ -86,9 +76,9 @@ struct CompetitionTab: View {
             } else {
                 overviewSection
 
-                ForEach(groupedCompetitions) { group in
-                    SwiftUI.Section(header: Text(String(group.year))) {
-                        ForEach(group.competitions) { competition in
+                ForEach(competitions) { section in
+                    SwiftUI.Section(header: Text(section.id)) {
+                        ForEach(section) { competition in
                             NavigationLink(value: competition) {
                                 CompetitionRowView(competition: competition)
                             }
@@ -159,12 +149,12 @@ struct CompetitionTab: View {
     }
 
     private var allCompetitions: [Competition] {
-        groupedCompetitions.flatMap { $0.competitions }
+        Array(competitions.flatMap { $0 })
     }
 
     private var bestPlacement: Int16? {
-        groupedCompetitions
-            .flatMap { $0.competitions }
+        competitions
+            .flatMap { $0 }
             .compactMap { $0.placement > 0 ? $0.placement : nil }
             .min()
     }
