@@ -74,7 +74,10 @@ struct SectionDifficultyCalculations {
         let score = PyramidCalculations.calculatePyramidScore(skills: pyramidSkills, teamSize: teamSize)
 
         // For pyramids: need 4 level-appropriate skills and 30 total skills for max
-        let levelAppropriateCount = pyramidSkills.lazy.filter { $0.isLevelAppropriate }.count
+        var levelAppropriateCount = 0
+        for skill in pyramidSkills where skill.isLevelAppropriate {
+            levelAppropriateCount += 1
+        }
         let skillsNeeded = max(0, 4 - levelAppropriateCount)
 
         // Determine the range based on level-appropriate skill count using PyramidDifficultyRange

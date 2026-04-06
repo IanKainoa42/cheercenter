@@ -8,7 +8,11 @@ struct EnhancedSectionHeaderView: View {
     let onAddSkill: () -> Void
 
     private var assignedSkillsCount: Int {
-        skills.lazy.filter { !($0.athletes?.allObjects.isEmpty ?? true) }.count
+        var count = 0
+        for skill in skills where !((skill.athletes?.allObjects.isEmpty) ?? true) {
+            count += 1
+        }
+        return count
     }
 
     private var skillInstancesCount: Int {

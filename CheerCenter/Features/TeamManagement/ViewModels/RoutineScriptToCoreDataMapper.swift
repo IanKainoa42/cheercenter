@@ -363,7 +363,10 @@ final class RoutineScriptToCoreDataMapper {
         // Count existing skills in Core Data sections
         for (name, sectionEntity) in sectionMap {
             guard let skills = sectionEntity.skills as? Set<Skill> else { continue }
-            let count = skills.lazy.filter { $0.category?.name == categoryName }.count
+            var count = 0
+            for skill in skills where skill.category?.name == categoryName {
+                count += 1
+            }
             utilization[name] = count
         }
 
