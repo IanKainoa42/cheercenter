@@ -103,9 +103,113 @@ struct CompetitiveCalculator {
         )
     }
 
+    /// Calculate metrics for a batch of athletes efficiently, avoiding O(N^2) ranking re-evaluations
+    /// - Parameters:
+    ///   - athletes: The collection of athletes to analyze
+    ///   - team: The team containing the athletes
+    /// - Returns: A dictionary mapping athlete object IDs to their metrics
+    static func calculateBatch<C: Collection>(for athletes: C, team: Team) -> [NSManagedObjectID: AthleteCompetitiveMetrics] where C.Element == Athlete {
+        var results: [NSManagedObjectID: AthleteCompetitiveMetrics] = [:]
+        guard let allTeamAthletes = team.athletes as? Set<Athlete>, allTeamAthletes.count > 1 else {
+            for athlete in athletes { results[athlete.objectID] = calculate(for: athlete, team: team) }
+            return results
+        }
+
+        // 1. Pre-calculate base metrics for all team athletes to avoid O(N^2) evaluation
+        var baseMetrics: [NSManagedObjectID: (hitRate: Double, consistency: Double, workload: Double)] = [:]
+        for athlete in allTeamAthletes {
+            let hitRate = getMetricValue(for: athlete, metric: .hitRate)
+            let consistency = getMetricValue(for: athlete, metric: .consistency)
+            let workload = getMetricValue(for: athlete, metric: .workload)
+            baseMetrics[athlete.objectID] = (hitRate, consistency, workload)
+        }
+
+        // 2. Process the requested athletes using the pre-calculated metrics for rankings
+        for athlete in athletes {
+            guard let performances = athlete.performances as? Set<SkillPerformance> else {
+                results[athlete.objectID] = createEmptyCompetitiveMetrics()
+                continue
+            }
+
+            let seasonAttempts = performances.count
+            var seasonHits = 0
+            var seasonDeductions = 0.0
+
+            for performance in performances {
+                if performance.statusValue.isHit { seasonHits += 1 }
+                let deduction = performance.deductionValue
+                if deduction > 0 { seasonDeductions += deduction }
+            }
+
+            let sortedPerformances = Array(performances).sorted { ($0.session?.date ?? Date.distantPast) < ($1.session?.date ?? Date.distantPast) }
+
+            var bestSessionHitRate = 0.0
+            var mostAttemptsInSession = 0
+            var currentSessionDate: Date? = nil
+            var sessionAttempts = 0
+            var sessionHits = 0
+            var lastDate: Date? = nil
+
+            for performance in sortedPerformances {
+                let date = performance.session?.date ?? Date()
+                if currentSessionDate != date {
+                    if sessionAttempts > 0 {
+                        let hitRate = Double(sessionHits) / Double(sessionAttempts)
+                        if hitRate > bestSessionHitRate { bestSessionHitRate = hitRate }
+                        if sessionAttempts > mostAttemptsInSession { mostAttemptsInSession = sessionAttempts }
+                    }
+                    currentSessionDate = date
+                    sessionAttempts = 0
+                    sessionHits = 0
+                }
+                sessionAttempts += 1
+                if performance.statusValue.isHit { sessionHits += 1 }
+                lastDate = date
+            }
+
+            if sessionAttempts > 0 {
+                let hitRate = Double(sessionHits) / Double(sessionAttempts)
+                if hitRate > bestSessionHitRate { bestSessionHitRate = hitRate }
+                if sessionAttempts > mostAttemptsInSession { mostAttemptsInSession = sessionAttempts }
+            }
+
+            let targetBase = baseMetrics[athlete.objectID] ?? (0.0, 0.0, 0.0)
+            var rankHitRate = 1
+            var rankConsistency = 1
+            var rankWorkload = 1
+
+            for (otherId, otherMetrics) in baseMetrics {
+                if otherId != athlete.objectID {
+                    if otherMetrics.hitRate > targetBase.hitRate { rankHitRate += 1 }
+                    if otherMetrics.consistency > targetBase.consistency { rankConsistency += 1 }
+                    if otherMetrics.workload > targetBase.workload { rankWorkload += 1 }
+                }
+            }
+
+            results[athlete.objectID] = AthleteCompetitiveMetrics(
+                seasonAttempts: seasonAttempts,
+                seasonHits: seasonHits,
+                seasonDeductions: seasonDeductions,
+                seasonsPlayed: calculateSeasonsPlayed(for: athlete),
+                bestHitRateInSession: bestSessionHitRate,
+                mostAttemptsInSession: mostAttemptsInSession,
+                longestHitStreak: calculateLongestHitStreak(from: sortedPerformances),
+                bestPerformanceDate: lastDate,
+                teamRankHitRate: rankHitRate,
+                teamRankConsistency: rankConsistency,
+                teamRankWorkload: rankWorkload,
+                valorRating: calculateValorRating(performances: performances, attempts: seasonAttempts, hits: seasonHits),
+                clutchRating: PerformanceCalculator.calculateClutchFactor(from: sortedPerformances) * 100,
+                versatilityScore: calculateVersatilityScore(for: athlete),
+                leadershipScore: calculateLeadershipScore(for: athlete, team: team)
+            )
+        }
+        return results
+    }
+
     /// Create empty competitive metrics for athletes with no performance data
     /// - Returns: Empty competitive metrics with default values
-    private static func createEmptyCompetitiveMetrics() -> AthleteCompetitiveMetrics {
+    static func createEmptyCompetitiveMetrics() -> AthleteCompetitiveMetrics {
         AthleteCompetitiveMetrics(
             seasonAttempts: 0,
             seasonHits: 0,
