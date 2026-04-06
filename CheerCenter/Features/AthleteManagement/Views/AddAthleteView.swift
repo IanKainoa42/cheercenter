@@ -209,10 +209,7 @@ struct AddAthleteView: View {
             VStack(spacing: 16) {
                 // First Name
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("First Name *")
-                        .font(.caption)
-                        .fontWeight(.medium)
-                        .foregroundColor(.secondary)
+                    FormFieldLabel("First Name", isRequired: true)
 
                     HStack {
                         TextField("Enter first name", text: $firstName)
@@ -245,10 +242,7 @@ struct AddAthleteView: View {
 
                 // Last Name
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Last Name *")
-                        .font(.caption)
-                        .fontWeight(.medium)
-                        .foregroundColor(.secondary)
+                    FormFieldLabel("Last Name", isRequired: true)
 
                     HStack {
                         TextField("Enter last name", text: $lastName)
@@ -301,10 +295,7 @@ struct AddAthleteView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Number of Athletes")
-                        .font(.caption)
-                        .fontWeight(.medium)
-                        .foregroundColor(.secondary)
+                    FormFieldLabel("Number of Athletes")
 
                     Stepper(value: $bulkCount, in: 1...50) {
                         Text("\(bulkCount)")
@@ -316,10 +307,7 @@ struct AddAthleteView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Name Prefix")
-                        .font(.caption)
-                        .fontWeight(.medium)
-                        .foregroundColor(.secondary)
+                    FormFieldLabel("Name Prefix")
 
                     HStack {
                         TextField("Prefix", text: $bulkPrefix)
@@ -338,10 +326,7 @@ struct AddAthleteView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Start Numbering At")
-                        .font(.caption)
-                        .fontWeight(.medium)
-                        .foregroundColor(.secondary)
+                    FormFieldLabel("Start Numbering At")
 
                     TextField("Start Number", value: $bulkStartNumber, format: .number)
                         .keyboardType(.numberPad)

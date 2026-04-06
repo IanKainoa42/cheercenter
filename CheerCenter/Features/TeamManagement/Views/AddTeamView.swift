@@ -50,10 +50,7 @@ struct AddTeamView: View {
         ) {
             SwiftUI.Section(footer: Text("Official team name as registered for competitions")) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Team Name *")
-                        .font(.caption)
-                        .fontWeight(.medium)
-                        .foregroundColor(.secondary)
+                    FormFieldLabel("Team Name", isRequired: true)
 
                     HStack {
                         TextField("Team Name", text: $teamName)
