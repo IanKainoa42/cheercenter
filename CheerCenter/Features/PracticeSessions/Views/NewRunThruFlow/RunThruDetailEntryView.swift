@@ -46,9 +46,11 @@ struct RunThruDetailEntryView: View {
                 }) {
                     HStack(spacing: 4) {
                         Image(systemName: "chevron.left")
+                            .accessibilityHidden(true)
                         Text(viewModel.currentSkillIndex > 0 ? "Previous" : "Recording")
                     }
                 }
+                .accessibilityLabel(viewModel.currentSkillIndex > 0 ? "Previous Skill" : "Back to Recording")
             }
             ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel") {
@@ -273,11 +275,13 @@ struct RunThruDetailEntryView: View {
             }) {
                 HStack {
                     Image(systemName: "chevron.left")
+                        .accessibilityHidden(true)
                     Text("Previous")
                 }
                 .font(.subheadline)
                 .foregroundColor(AppConfiguration.Colors.primary)
             }
+            .accessibilityLabel("Previous Skill")
             .disabled(viewModel.currentSkillIndex == 0)
             .opacity(viewModel.currentSkillIndex == 0 ? 0.5 : 1)
 
@@ -302,6 +306,7 @@ struct RunThruDetailEntryView: View {
                     HStack {
                         Text("Next Skill")
                         Image(systemName: "chevron.right")
+                            .accessibilityHidden(true)
                     }
                     .font(.subheadline)
                     .fontWeight(.medium)
@@ -318,6 +323,7 @@ struct RunThruDetailEntryView: View {
                     HStack {
                         Text("Review")
                         Image(systemName: "checkmark")
+                            .accessibilityHidden(true)
                     }
                     .font(.subheadline)
                     .fontWeight(.medium)
