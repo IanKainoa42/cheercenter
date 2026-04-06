@@ -98,6 +98,9 @@ struct TeamRosterView: View {
             } else {
                 ForEach(viewModel.stuntGroups) { group in
                     StuntGroupCardView(stuntGroup: group)
+                        .buttonStyle(.plain)
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
                 }
             }
         }
