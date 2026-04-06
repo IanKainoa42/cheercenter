@@ -61,7 +61,7 @@ struct TeamRosterView: View {
             } else {
                 ForEach(viewModel.athletes) { athlete in
                     AthleteRowView(athlete: athlete)
-                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                             Button(role: .destructive) {
                                 Task { await viewModel.deleteAthlete(athlete) }
                             } label: {
