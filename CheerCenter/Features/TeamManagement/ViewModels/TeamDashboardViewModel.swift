@@ -207,8 +207,10 @@ class TeamDashboardViewModel: ObservableObject {
         var hitRates: [(Athlete, Double, Int)] = []  // Athlete, Rate, Attempts
         var workloads: [(Athlete, Int, Double)] = []  // Athlete, Skill Count, Deductions
 
+        let batchMetrics = CompetitiveCalculator.calculateBatch(for: athletes, team: team)
+
         for athlete in athletes {
-            let metrics = CompetitiveCalculator.calculate(for: athlete, team: team)
+            let metrics = batchMetrics[athlete.objectID] ?? CompetitiveCalculator.createEmptyCompetitiveMetrics()
 
             // Hit Rate Logic
             let rate =
