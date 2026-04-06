@@ -8,7 +8,6 @@ struct SkillReplacementView: View {
     @State private var selectedSkill: OfficialSkill?
 
     @State private var skillLoadingError: String?
-    @State private var showingDeleteConfirmation = false
 
     // MARK: - Computed Properties
 
@@ -46,12 +45,6 @@ struct SkillReplacementView: View {
         guard !pickerViewModel.isLoading else { return }
         skillLoadingError = nil
         await pickerViewModel.loadSkills()
-    }
-
-    private func deleteSkill() {
-        skillViewModel.deleteSkill(
-            skill, context: PersistenceController.shared.container.viewContext)
-        dismiss()
     }
 
     var body: some View {
@@ -116,13 +109,6 @@ struct SkillReplacementView: View {
                         dismiss()
                     }
                 }
-
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(NSLocalizedString("Delete", comment: "Delete skill button")) {
-                        showingDeleteConfirmation = true
-                    }
-                    .foregroundColor(.red)
-                }
             }
         }
         .sheet(item: $selectedSkill) { officialSkill in
@@ -132,14 +118,6 @@ struct SkillReplacementView: View {
                 }
                 .environmentObject(skillViewModel)
             }
-        }
-        .alert("Delete Skill", isPresented: $showingDeleteConfirmation) {
-            Button("Cancel", role: .cancel) {}
-            Button("Delete", role: .destructive) {
-                deleteSkill()
-            }
-        } message: {
-            Text("Are you sure you want to delete this skill? This action cannot be undone.")
         }
         .task {
             await loadSkills()
