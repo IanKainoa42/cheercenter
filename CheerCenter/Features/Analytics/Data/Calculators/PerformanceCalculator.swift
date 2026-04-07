@@ -100,30 +100,75 @@ struct PerformanceCalculator {
         )
     }
     
+    // MARK: - Shared Mathematical Utilities
+
+    /// Calculates a linear regression slope from an array of y-values
+    static func calculateLinearRegressionSlope(yValues: [Double]) -> Double {
+        guard yValues.count >= 2 else { return 0.0 }
+        let sampleCount = Double(yValues.count)
+        var sumX = 0.0
+        var sumY = 0.0
+        var sumXY = 0.0
+        var sumX2 = 0.0
+
+        for (index, y) in yValues.enumerated() {
+            let x = Double(index)
+            sumX += x
+            sumY += y
+            sumXY += x * y
+            sumX2 += x * x
+        }
+
+        return (sampleCount * sumXY - sumX * sumY) / (sampleCount * sumX2 - sumX * sumX)
+    }
+
+    /// Calculates consistency based on variance from mean
+    static func calculateConsistencyScore(yValues: [Double]) -> Double {
+        guard yValues.count > 1 else { return 1.0 }
+        let mean = yValues.reduce(0, +) / Double(yValues.count)
+        let variance = yValues.reduce(0) { sum, rate in
+            let diff = rate - mean
+            return sum + (diff * diff)
+        } / Double(yValues.count)
+        return max(0, 1.0 - sqrt(variance))
+    }
+
     // MARK: - Consistency Analysis
     
     /// Calculate performance consistency across sessions
     /// - Parameter performances: Set of all performances to analyze
     /// - Returns: Consistency score between 0 and 1, where 1 is perfectly consistent
     static func calculateConsistency(from performances: Set<SkillPerformance>) -> Double {
-        let sessionGroups = Dictionary(grouping: performances) { $0.session?.date ?? Date() }
-        guard sessionGroups.count > 1 else { return 1.0 }
+        let sortedPerformances = Array(performances).sorted { ($0.session?.date ?? Date.distantPast) < ($1.session?.date ?? Date.distantPast) }
 
-        let sessionHitRates = sessionGroups.values.compactMap { sessionPerfs -> Double? in
-            guard !sessionPerfs.isEmpty else { return nil }
-            let hits = sessionPerfs.reduce(0) { count, perf in count + (perf.statusValue.isHit ? 1 : 0) }
-            return Double(hits) / Double(sessionPerfs.count)
+        var hitRates: [Double] = []
+        var currentSessionDate: Date? = nil
+        var sessionAttempts = 0
+        var sessionHits = 0
+
+        for performance in sortedPerformances {
+            let date = performance.session?.date ?? Date()
+
+            if currentSessionDate != date {
+                if sessionAttempts > 0 {
+                    hitRates.append(Double(sessionHits) / Double(sessionAttempts))
+                }
+                currentSessionDate = date
+                sessionAttempts = 0
+                sessionHits = 0
+            }
+
+            sessionAttempts += 1
+            if performance.statusValue.isHit {
+                sessionHits += 1
+            }
         }
-        guard sessionHitRates.count > 1 else { return 1.0 }
 
-        let mean = sessionHitRates.reduce(0, +) / Double(sessionHitRates.count)
-        // ⚡ Bolt: Replace pow(x, 2) with explicit (diff * diff) for substantial performance gain
-        let variance = sessionHitRates.reduce(0) { sum, rate in
-            let diff = rate - mean
-            return sum + (diff * diff)
-        } / Double(sessionHitRates.count)
-        let standardDeviation = sqrt(variance)
-        return max(0, 1.0 - standardDeviation)
+        if sessionAttempts > 0 {
+            hitRates.append(Double(sessionHits) / Double(sessionAttempts))
+        }
+
+        return calculateConsistencyScore(yValues: hitRates)
     }
     
     // MARK: - Clutch Performance Analysis
@@ -223,23 +268,19 @@ struct PerformanceCalculator {
         guard sortedPerformances.count >= 3 else { return 0.0 }
 
         // ⚡ Bolt: Replace O(N^2) Dictionary grouping and firstIndex with O(N) contiguous pass
-        var sessionData: [(x: Double, y: Double)] = []
+        var hitRates: [Double] = []
         var currentSessionDate: Date? = nil
-        var currentSessionIndex = 0
         var sessionAttempts = 0
         var sessionHits = 0
 
-        for (index, performance) in sortedPerformances.enumerated() {
+        for performance in sortedPerformances {
             let date = performance.session?.date ?? Date()
 
             if currentSessionDate != date {
-                // Save previous session if it exists
                 if sessionAttempts > 0 {
-                    let hitRate = Double(sessionHits) / Double(sessionAttempts)
-                    sessionData.append((x: Double(currentSessionIndex), y: hitRate))
+                    hitRates.append(Double(sessionHits) / Double(sessionAttempts))
                 }
                 currentSessionDate = date
-                currentSessionIndex = index
                 sessionAttempts = 0
                 sessionHits = 0
             }
@@ -250,30 +291,13 @@ struct PerformanceCalculator {
             }
         }
 
-        // Append the last session
         if sessionAttempts > 0 {
-            let hitRate = Double(sessionHits) / Double(sessionAttempts)
-            sessionData.append((x: Double(currentSessionIndex), y: hitRate))
+            hitRates.append(Double(sessionHits) / Double(sessionAttempts))
         }
 
-        guard sessionData.count >= 2 else { return 0.0 }
+        guard hitRates.count >= 2 else { return 0.0 }
         
-        // Linear regression calculation
-        let sampleCount = Double(sessionData.count)
-        // ⚡ Bolt: Consolidate 4 independent O(N) enumerations/reductions into a single O(N) pass
-        var sumX = 0.0
-        var sumY = 0.0
-        var sumXY = 0.0
-        var sumX2 = 0.0
-
-        for data in sessionData {
-            sumX += data.x
-            sumY += data.y
-            sumXY += data.x * data.y
-            sumX2 += data.x * data.x
-        }
-
-        let slope = (sampleCount * sumXY - sumX * sumY) / (sampleCount * sumX2 - sumX * sumX)
+        let slope = calculateLinearRegressionSlope(yValues: hitRates)
         return max(0, min(1, slope + 0.5))
     }
 

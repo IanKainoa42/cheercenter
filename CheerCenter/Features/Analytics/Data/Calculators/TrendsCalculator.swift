@@ -64,23 +64,8 @@ struct TrendsCalculator {
     /// - Returns: Improvement trend value between -1 and 1
     private static func calculateImprovementTrend(from dataPoints: [PerformanceDataPoint]) -> Double {
         guard dataPoints.count >= 2 else { return 0 }
-        let sampleCount = Double(dataPoints.count)
-        // ⚡ Bolt: Consolidate 4 independent O(N) enumerations/reductions into a single O(N) pass
-        var sumX = 0.0
-        var sumY = 0.0
-        var sumXY = 0.0
-        var sumX2 = 0.0
-
-        for (index, point) in dataPoints.enumerated() {
-            let x = Double(index)
-            let y = point.hitRate
-            sumX += x
-            sumY += y
-            sumXY += x * y
-            sumX2 += x * x
-        }
-
-        let slope = (sampleCount * sumXY - sumX * sumY) / (sampleCount * sumX2 - sumX * sumX)
+        let hitRates = dataPoints.map { $0.hitRate }
+        let slope = PerformanceCalculator.calculateLinearRegressionSlope(yValues: hitRates)
         return min(max(slope, -1.0), 1.0)
     }
 
@@ -89,15 +74,8 @@ struct TrendsCalculator {
     /// - Returns: Consistency trend value between 0 and 1
     private static func calculateConsistencyTrend(from dataPoints: [PerformanceDataPoint]) -> Double {
         guard dataPoints.count >= 3 else { return 0.5 }
-        // ⚡ Bolt: Use .lazy.map to avoid intermediate array allocation
-        let hitRates = dataPoints.lazy.map { $0.hitRate }
-        let mean = hitRates.reduce(0, +) / Double(dataPoints.count)
-        // ⚡ Bolt: Replace pow(x, 2) with explicit (diff * diff) for substantial performance gain
-        let variance = hitRates.reduce(0) { sum, rate in
-            let diff = rate - mean
-            return sum + (diff * diff)
-        } / Double(dataPoints.count)
-        return max(0, 1.0 - sqrt(variance))
+        let hitRates = dataPoints.map { $0.hitRate }
+        return PerformanceCalculator.calculateConsistencyScore(yValues: hitRates)
     }
 
     /// Determine recent form status based on latest performance
