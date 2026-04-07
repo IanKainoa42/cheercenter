@@ -56,7 +56,7 @@ struct StuntGroupSelectionRow: View {
             .accessibilityElement(children: .combine)
             .accessibilityLabel("\(group.name ?? "Unnamed Group"), \(group.filledPositionsCount == StuntPosition.all.count ? "Complete" : "In Progress") (\(group.filledPositionsCount) of \(StuntPosition.all.count))")
             .accessibilityHint(isSelected ? "Deselects stunt group" : "Selects stunt group")
-            .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+            .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : [.isButton])
         }
         .padding(.vertical, 4)
     }
