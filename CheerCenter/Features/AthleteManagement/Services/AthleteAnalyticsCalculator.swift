@@ -93,20 +93,24 @@ struct AthleteAnalyticsCalculator {
     static func getTopPerformingSkills(for athlete: Athlete, limit: Int = 3) -> [TopSkillPerformance] {
         guard let performances = athlete.performances as? Set<SkillPerformance> else { return [] }
 
-        // Group by skill name
-        let groupedPerformances = Dictionary(grouping: performances) { $0.displaySkillName }
+        // ⚡ Bolt: Single pass aggregation instead of Dictionary(grouping:)
+        var stats: [String: (attempts: Int, hits: Int)] = [:]
+        for performance in performances {
+            let name = performance.displaySkillName
+            var current = stats[name] ?? (attempts: 0, hits: 0)
+            current.attempts += 1
+            if performance.statusValue.isHit { current.hits += 1 }
+            stats[name] = current
+        }
 
         var topSkills: [TopSkillPerformance] = []
-        for (skillName, skillPerformances) in groupedPerformances {
-            let attempts = skillPerformances.count
-            if attempts >= 2 {
-                var hits = 0
-                for performance in skillPerformances where performance.statusValue.isHit { hits += 1 }
-                let hitRate = Double(hits) / Double(attempts)
+        for (skillName, stat) in stats {
+            if stat.attempts >= 2 {
+                let hitRate = Double(stat.hits) / Double(stat.attempts)
                 topSkills.append(TopSkillPerformance(
                     skillName: skillName,
-                    attempts: attempts,
-                    hits: hits,
+                    attempts: stat.attempts,
+                    hits: stat.hits,
                     hitRate: hitRate
                 ))
             }
@@ -120,21 +124,26 @@ struct AthleteAnalyticsCalculator {
     static func getSkillsNeedingImprovement(for athlete: Athlete, limit: Int = 3) -> [TopSkillPerformance] {
         guard let performances = athlete.performances as? Set<SkillPerformance> else { return [] }
 
-        let groupedPerformances = Dictionary(grouping: performances) { $0.displaySkillName }
+        // ⚡ Bolt: Single pass aggregation instead of Dictionary(grouping:)
+        var stats: [String: (attempts: Int, hits: Int)] = [:]
+        for performance in performances {
+            let name = performance.displaySkillName
+            var current = stats[name] ?? (attempts: 0, hits: 0)
+            current.attempts += 1
+            if performance.statusValue.isHit { current.hits += 1 }
+            stats[name] = current
+        }
 
         var worstSkills: [TopSkillPerformance] = []
-        for (skillName, skillPerformances) in groupedPerformances {
-            let attempts = skillPerformances.count
-            if attempts >= 3 {
-                var hits = 0
-                for performance in skillPerformances where performance.statusValue.isHit { hits += 1 }
-                let hitRate = Double(hits) / Double(attempts)
+        for (skillName, stat) in stats {
+            if stat.attempts >= 3 {
+                let hitRate = Double(stat.hits) / Double(stat.attempts)
                 
                 if hitRate < 0.7 {
                     worstSkills.append(TopSkillPerformance(
                         skillName: skillName,
-                        attempts: attempts,
-                        hits: hits,
+                        attempts: stat.attempts,
+                        hits: stat.hits,
                         hitRate: hitRate
                     ))
                 }
