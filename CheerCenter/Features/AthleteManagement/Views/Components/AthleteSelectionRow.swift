@@ -48,7 +48,7 @@ struct AthleteSelectionRow: View {
             .accessibilityElement(children: .combine)
             .accessibilityLabel(athleteName)
             .accessibilityHint(isSelected ? "Deselects athlete" : "Selects athlete")
-            .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+            .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : [.isButton])
         }
         .padding(.vertical, 4)
     }

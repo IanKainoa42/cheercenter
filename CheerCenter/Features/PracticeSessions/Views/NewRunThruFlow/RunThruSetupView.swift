@@ -260,7 +260,7 @@ private struct PresetButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(preset.rawValue)
-        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : [.isButton])
     }
 }
 
@@ -312,7 +312,7 @@ private struct AthleteAvailabilityRow: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("\(availabilityStatus.rawValue) for \(athlete.name ?? "Unknown Athlete")")
-                    .accessibilityAddTraits(status == availabilityStatus ? [.isSelected] : [])
+                    .accessibilityAddTraits(status == availabilityStatus ? [.isButton, .isSelected] : [.isButton])
                 }
             }
         }
