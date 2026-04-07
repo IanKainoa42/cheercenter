@@ -89,6 +89,7 @@ struct RoutineScoringView: View {
                         Button("Done") {
                             dismiss()
                         }
+                        .fontWeight(.bold)
                     }
                 }
             }
