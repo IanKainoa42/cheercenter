@@ -79,7 +79,7 @@ struct MistakeTypeSelector: View {
                 content(for: type)
             }
             .buttonStyle(.plain)
-            .accessibilityAddTraits(selection == type ? .isSelected : [])
+            .accessibilityAddTraits(selection == type ? [.isButton, .isSelected] : [.isButton])
             .accessibilityLabel(accessibilityLabel(for: type))
             .accessibilityHint(accessibilityHint(for: type))
         }

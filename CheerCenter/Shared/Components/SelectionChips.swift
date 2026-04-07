@@ -19,7 +19,7 @@ struct SelectionChip: View {
                 .cornerRadius(AppConfiguration.UI.largeCornerRadius)
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : [.isButton])
         .accessibilityLabel(title)
     }
 }
