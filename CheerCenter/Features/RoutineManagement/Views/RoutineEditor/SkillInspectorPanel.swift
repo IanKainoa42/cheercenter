@@ -44,6 +44,7 @@ struct SkillInspectorPanel: View {
                     Button("Done") {
                         onDismiss()
                     }
+                    .fontWeight(.bold)
                 }
             }
         }

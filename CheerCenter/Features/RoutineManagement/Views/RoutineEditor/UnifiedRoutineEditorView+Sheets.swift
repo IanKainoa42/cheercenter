@@ -73,6 +73,7 @@ struct SheetModifiers: ViewModifier {
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {
                             Button("Done") { showingSectionManagement = false }
+                                .fontWeight(.bold)
                         }
                     }
                 }

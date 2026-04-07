@@ -115,6 +115,7 @@ struct RoutineTreeView: View {
                                 skillToEdit = nil
                                 showingEditSkill = false
                             }
+                            .fontWeight(.bold)
                         }
                     }
                 }

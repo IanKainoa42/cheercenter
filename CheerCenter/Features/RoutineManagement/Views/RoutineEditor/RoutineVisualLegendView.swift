@@ -122,6 +122,7 @@ struct RoutineVisualLegendView: View {
                     Button("Done") {
                         dismiss()
                     }
+                    .fontWeight(.bold)
                 }
             }
         }

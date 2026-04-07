@@ -208,6 +208,7 @@ struct SkillsListPanel: View {
                                 skillToEdit = nil
                                 showingEditSkill = false
                             }
+                            .fontWeight(.bold)
                         }
                     }
                 }
