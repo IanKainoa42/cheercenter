@@ -69,39 +69,39 @@ struct StuntGroupManagementView: View {
                 StuntGroupSummaryView(team: team)
             }
 
-            List {
-                if stuntGroupViewModel.items.isEmpty {
-                    ListEmptyStateView(
-                        systemImage: "person.3.fill",
-                        title: "No Stunt Groups",
-                        message: "Create stunt groups to organize your athletes for stunting",
-                        actionTitle: "Create Group"
-                    ) {
-                        showingAddStuntGroup = true
-                    }
-                } else {
+            if stuntGroupViewModel.items.isEmpty {
+                ListEmptyStateView(
+                    systemImage: "person.3.fill",
+                    title: "No Stunt Groups",
+                    message: "Create stunt groups to organize your athletes for stunting",
+                    actionTitle: "Create Group"
+                ) {
+                    showingAddStuntGroup = true
+                }
+            } else {
+                List {
                     ForEach(stuntGroupViewModel.items, id: \.objectID) { stuntGroup in
                         stuntGroupRow(for: stuntGroup)
                     }
                 }
-            }
-            .listStyle(.plain)
-            .confirmationDialog(
-                "Delete Stunt Group",
-                isPresented: $showingDeleteConfirmation,
-                titleVisibility: .visible,
-                presenting: stuntGroupToDelete
-            ) { group in
-                Button("Delete", role: .destructive) {
-                    Task {
-                        await deleteStuntGroup(group)
+                .listStyle(.plain)
+                .confirmationDialog(
+                    "Delete Stunt Group",
+                    isPresented: $showingDeleteConfirmation,
+                    titleVisibility: .visible,
+                    presenting: stuntGroupToDelete
+                ) { group in
+                    Button("Delete", role: .destructive) {
+                        Task {
+                            await deleteStuntGroup(group)
+                        }
                     }
+                    Button("Cancel", role: .cancel) {}
+                } message: { group in
+                    Text(
+                        "Are you sure you want to delete '\(group.name ?? "this group")'? This action cannot be undone."
+                    )
                 }
-                Button("Cancel", role: .cancel) {}
-            } message: { group in
-                Text(
-                    "Are you sure you want to delete '\(group.name ?? "this group")'? This action cannot be undone."
-                )
             }
         }
     }
