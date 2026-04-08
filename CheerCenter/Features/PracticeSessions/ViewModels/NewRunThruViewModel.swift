@@ -243,7 +243,7 @@ final class NewRunThruViewModel: ObservableObject {
         if let cached = _cachedAvailableSections { return cached }
         let names = allRoutineSkills.compactMap { $0.sectionName }
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-        let sections = Array(Set(names.filter { !$0.isEmpty })).sorted()
+        let sections = Set(names.filter { !$0.isEmpty }).sorted()
         _cachedAvailableSections = sections
         return sections
     }
