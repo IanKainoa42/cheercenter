@@ -86,7 +86,7 @@ final class SessionFormViewModel: ObservableObject {
             skill.sectionName
         }.map { $0.trimmingCharacters(in: CharacterSet.whitespacesAndNewlines) }
 
-        self.availableSections = Array(Set(names.filter { !$0.isEmpty })).sorted()
+        self.availableSections = Set(names.filter { !$0.isEmpty }).sorted()
     }
 
     func prepareForNewSession(defaultFocus: String? = nil) {

@@ -44,6 +44,6 @@
 **Learning:** Found O(N) evaluations chaining `.lazy.filter { ... }.count` to calculate metrics over sequences. While `.lazy` correctly avoids intermediate array allocations that a normal `.filter` would create, calling `.count` on a `LazyFilterCollection` still requires abstraction overhead per element (creating the lazy collection struct, passing closures, etc.).
 **Action:** Replaced `.lazy.filter { ... }.count` with a native `for element in sequence where condition { count += 1 }` loop. This achieves the same logic with zero wrapper allocations and is heavily optimized by the Swift compiler.
 
-## 2025-05-20 - O(N log N) Metric Re-evaluation in Collections
-**Learning:** When finding the "rank" of a specific entity in a collection based on a dynamically calculated metric, using Swift's `.sorted` closure evaluates the metric multiple times (O(N log N)) for the same entities during comparisons. If the metric itself is computationally heavy (like grouping Core Data records by Date dictionaries), this causes massive redundant work.
-**Action:** When searching for the rank or percentile of a specific entity within a collection, extract the target entity's metric calculation *once* before the loop, then do a single O(N) pass using a `for` loop to count how many other items have a greater/lesser score, bypassing sorting entirely.
+## 2025-05-20 - Redundant Array Allocation before Sequence Sorting
+**Learning:** Found O(N) memory allocations where intermediate `Array` instances were being created around `Set` just to call `.sorted()`. The `.sorted()` method on `Set` (and other Sequences) natively returns a new `Array`. Using `Array(Set(...)).sorted()` introduces an unnecessary memory allocation and copy.
+**Action:** Removed redundant `Array(...)` wrappers around `Set` initializers when immediately chaining `.sorted()`. Replaced patterns like `Array(Set(...)).sorted()` with `Set(...).sorted()`.
