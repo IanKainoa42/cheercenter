@@ -70,7 +70,6 @@ struct AthleteSkillSelectionView: View {
                 NavigationStack {
                     UnifiedStuntPositionView(
                         athletes: stuntGroupVM.athletes,
-                        isUpdating: true,
                         initialAssignment: assignment,
                         onSave: { newAssignment in
                             viewModel.assignmentState.initialStuntGroupAssignment = newAssignment

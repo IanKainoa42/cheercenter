@@ -51,7 +51,6 @@ struct CompetitionTab: View {
 
     var body: some View {
         competitionList
-            .listStyle(.insetGrouped)
             .toolbar {
                 competitionToolbar
             }
@@ -64,8 +63,9 @@ struct CompetitionTab: View {
 
     // MARK: - List Content
 
+    @ViewBuilder
     private var competitionList: some View {
-        List {
+        Group {
             if competitions.isEmpty {
                 ListEmptyStateView(
                     systemImage: "trophy",
@@ -74,35 +74,38 @@ struct CompetitionTab: View {
                     actionTitle: "Create Competition"
                 ) { competitionViewModel.prepareForNewCompetition() }
             } else {
-                overviewSection
+                List {
+                    overviewSection
 
-                ForEach(competitions) { section in
-                    SwiftUI.Section(header: Text(section.id)) {
-                        ForEach(section) { competition in
-                            NavigationLink(value: competition) {
-                                CompetitionRowView(competition: competition)
-                            }
-                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                Button(role: .destructive) {
-                                    competitionViewModel.competitionPendingDeletion =
-                                        competition
-                                    competitionViewModel.showingDeleteAlert = true
-                                } label: {
-                                    Label("Delete", systemImage: "trash")
+                    ForEach(competitions) { section in
+                        SwiftUI.Section(header: Text(section.id)) {
+                            ForEach(section) { competition in
+                                NavigationLink(value: competition) {
+                                    CompetitionRowView(competition: competition)
                                 }
-                                .accessibilityHint("Swipe to delete this competition")
+                                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                    Button(role: .destructive) {
+                                        competitionViewModel.competitionPendingDeletion =
+                                            competition
+                                        competitionViewModel.showingDeleteAlert = true
+                                    } label: {
+                                        Label("Delete", systemImage: "trash")
+                                    }
+                                    .accessibilityHint("Swipe to delete this competition")
 
-                                Button {
-                                    competitionViewModel.prepareForEdit(competition)
-                                } label: {
-                                    Label("Edit", systemImage: "pencil")
+                                    Button {
+                                        competitionViewModel.prepareForEdit(competition)
+                                    } label: {
+                                        Label("Edit", systemImage: "pencil")
+                                    }
+                                    .tint(AppConfiguration.Colors.primary)
+                                    .accessibilityHint("Swipe to edit this competition")
                                 }
-                                .tint(AppConfiguration.Colors.primary)
-                                .accessibilityHint("Swipe to edit this competition")
                             }
                         }
                     }
                 }
+                .listStyle(.insetGrouped)
             }
         }
     }

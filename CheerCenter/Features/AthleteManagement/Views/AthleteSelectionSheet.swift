@@ -4,7 +4,6 @@ import UIKit
 
 struct AthleteSelectionSheet: View {
     let title: String
-    let isUpdating: Bool
     let footerText: String?
     let onSelect: ([Athlete]) -> Void
     let onCancel: () -> Void
@@ -17,7 +16,6 @@ struct AthleteSelectionSheet: View {
 
     init(
         title: String = "Assign Athletes",
-        isUpdating: Bool = false,
         athletes: [Athlete],
         selectedAthletes: Set<Athlete> = [],
         footerText: String? = nil,
@@ -25,7 +23,6 @@ struct AthleteSelectionSheet: View {
         onCancel: @escaping () -> Void
     ) {
         self.title = title
-        self.isUpdating = isUpdating
         self.footerText = footerText
 
         // Combine provided athletes and initially selected ones to ensure all are visible
@@ -52,7 +49,7 @@ struct AthleteSelectionSheet: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            Group {
                 if displayAthletes.isEmpty {
                     ListEmptyStateView(
                         systemImage: "person.slash",
@@ -66,25 +63,27 @@ struct AthleteSelectionSheet: View {
                         message: "No athletes found for \"\(searchText)\""
                     )
                 } else {
-                    SwiftUI.Section(
-                        header: headerView,
-                        footer: footerText.map { Text($0) }
-                    ) {
-                        ForEach(filteredAthletes, id: \.objectID) { athlete in
-                            AthleteSelectionRow(
-                                athlete: athlete,
-                                isSelected: localSelectedAthletes.contains(athlete),
-                                onToggle: {
-                                    toggleAthleteSelection(athlete)
-                                },
-                                selectionColor: AppConfiguration.Colors.primary,
-                                showFullName: true
-                            )
+                    List {
+                        SwiftUI.Section(
+                            header: headerView,
+                            footer: footerText.map { Text($0) }
+                        ) {
+                            ForEach(filteredAthletes, id: \.objectID) { athlete in
+                                AthleteSelectionRow(
+                                    athlete: athlete,
+                                    isSelected: localSelectedAthletes.contains(athlete),
+                                    onToggle: {
+                                        toggleAthleteSelection(athlete)
+                                    },
+                                    selectionColor: AppConfiguration.Colors.primary,
+                                    showFullName: true
+                                )
+                            }
                         }
                     }
+                    .listStyle(.plain)
                 }
             }
-            .listStyle(.plain)
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
@@ -155,7 +154,6 @@ struct AthleteSelectionSheet: View {
 
         return AthleteSelectionSheet(
             title: "Assign Athletes",
-            isUpdating: false,
             athletes: [athlete1, athlete2],
             selectedAthletes: [],
             footerText: "Selected athletes will be assigned.",

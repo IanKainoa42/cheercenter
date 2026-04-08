@@ -199,11 +199,10 @@ struct UnifiedSkillPickerView: View {
     private var skillsList: some View {
         if pickerViewModel.isLoading {
             loadingView
+        } else if pickerViewModel.filteredSkills.isEmpty {
+            emptyStateView
         } else {
             List {
-                if pickerViewModel.filteredSkills.isEmpty {
-                    emptyStateView
-                } else {
                 // "Select All" Option for Multi mode
                 if selectionMode == .multi {
                     SwiftUI.Section {
@@ -255,7 +254,6 @@ struct UnifiedSkillPickerView: View {
                                 .foregroundColor(SkillCategoryConstants.color(for: group.category))
                         }
                     }
-                }
                 }
             }
             .listStyle(.insetGrouped)

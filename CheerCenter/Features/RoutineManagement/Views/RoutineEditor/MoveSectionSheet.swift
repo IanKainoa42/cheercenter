@@ -68,7 +68,7 @@ struct MoveSectionSheet: View {
                 } else {
                     // Fallback: derive from skills
                     let allSkills = routine.skills?.allObjects as? [Skill] ?? []
-                    sectionOrders = Array(Set(allSkills.lazy.map { $0.sectionOrder })).sorted()
+                    sectionOrders = Set(allSkills.lazy.map { $0.sectionOrder }).sorted()
                 }
                 
                 self.sections = sectionOrders.filter { !excludedSections.contains($0) }

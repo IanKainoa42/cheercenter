@@ -40,11 +40,12 @@ struct SkillsListView: View {
         )
     }
 
+    @ViewBuilder
     private var skillsList: some View {
-        List {
-            if filteredSkills.isEmpty {
-                emptyStateView
-            } else {
+        if filteredSkills.isEmpty {
+            emptyStateView
+        } else {
+            List {
                 ForEach(filteredSkills) { officialSkill in
                     SkillRowView(
                         skill: officialSkill,
@@ -64,8 +65,8 @@ struct SkillsListView: View {
                     )
                 }
             }
+            .listStyle(PlainListStyle())
         }
-        .listStyle(PlainListStyle())
     }
 }
 

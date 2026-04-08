@@ -344,66 +344,67 @@ struct SkillsListPanel: View {
         }
     }
 
+    @ViewBuilder
     private var skillsListView: some View {
-        List {
-            if skills.isEmpty {
-                emptyStateView
-            } else {
-            ForEach(skills, id: \Skill.objectID) { skill in
-                // Check if this is a sequence - if so, show it with nested children
-                if skill.isSequence {
-                    SequenceRowView(
-                        sequence: skill,
-                        isSelected: selectedSkills.contains(skill),
-                        isMultiSelectMode: isMultiSelectMode,
-                        onTap: {
-                            onSkillSelected(skill)
-                        },
-                        onToggleSelection: {
-                            toggleSkillSelection(skill)
-                        }
-                    )
-                    .environmentObject(skillViewModel)
-                    .draggable(skill.transferData)
-                } else {
-                    UnifiedSkillRowView(
-                        skill: skill,
-                        isSelected: selectedSkills.contains(skill),
-                        isMultiSelectMode: isMultiSelectMode,
-                        onTap: {
-                            onSkillSelected(skill)
-                        },
-                        onToggleSelection: {
-                            toggleSkillSelection(skill)
-                        },
-                        onEdit: { skill in
-                            skillToEdit = skill
-                            showingEditSkill = true
-                        },
-                        onDelete: { skill in
-                            skillToDelete = skill
-                            showingDeleteConfirmation = true
-                        },
-                        onReplace: { skill in
-                            skillToReplace = skill
-                            showingReplaceSkill = true
-                        },
-                        onAssign: { skill in
-                            skillToAssign = skill
-                            showingAssignSkill = true
-                        },
-                        onDuplicate: { skill in
-                            duplicateSkill(skill)
-                        }
-                    )
-                    .environmentObject(skillViewModel)
-                    .draggable(skill.transferData)
+        if skills.isEmpty {
+            emptyStateView
+        } else {
+            List {
+                ForEach(skills, id: \Skill.objectID) { skill in
+                    // Check if this is a sequence - if so, show it with nested children
+                    if skill.isSequence {
+                        SequenceRowView(
+                            sequence: skill,
+                            isSelected: selectedSkills.contains(skill),
+                            isMultiSelectMode: isMultiSelectMode,
+                            onTap: {
+                                onSkillSelected(skill)
+                            },
+                            onToggleSelection: {
+                                toggleSkillSelection(skill)
+                            }
+                        )
+                        .environmentObject(skillViewModel)
+                        .draggable(skill.transferData)
+                    } else {
+                        UnifiedSkillRowView(
+                            skill: skill,
+                            isSelected: selectedSkills.contains(skill),
+                            isMultiSelectMode: isMultiSelectMode,
+                            onTap: {
+                                onSkillSelected(skill)
+                            },
+                            onToggleSelection: {
+                                toggleSkillSelection(skill)
+                            },
+                            onEdit: { skill in
+                                skillToEdit = skill
+                                showingEditSkill = true
+                            },
+                            onDelete: { skill in
+                                skillToDelete = skill
+                                showingDeleteConfirmation = true
+                            },
+                            onReplace: { skill in
+                                skillToReplace = skill
+                                showingReplaceSkill = true
+                            },
+                            onAssign: { skill in
+                                skillToAssign = skill
+                                showingAssignSkill = true
+                            },
+                            onDuplicate: { skill in
+                                duplicateSkill(skill)
+                            }
+                        )
+                        .environmentObject(skillViewModel)
+                        .draggable(skill.transferData)
+                    }
                 }
+                .onMove(perform: moveSkills)
             }
-            .onMove(perform: moveSkills)
-            }
+            .listStyle(.insetGrouped)
         }
-        .listStyle(.insetGrouped)
     }
 
     // Helper to get child skills for a sequence
