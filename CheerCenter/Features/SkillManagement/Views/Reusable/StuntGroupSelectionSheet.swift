@@ -4,7 +4,6 @@ import UIKit
 
 struct StuntGroupSelectionSheet: View {
     let title: String
-    let isUpdating: Bool
     let stuntGroups: [StuntGroup]
     let currentlyAssignedGroups: Set<StuntGroup>
     let targetName: String?
@@ -19,7 +18,6 @@ struct StuntGroupSelectionSheet: View {
 
     init(
         title: String = "Assign Groups",
-        isUpdating: Bool = false,
         stuntGroups: [StuntGroup],
         currentlyAssignedGroups: Set<StuntGroup> = [],
         targetName: String? = nil,
@@ -27,7 +25,6 @@ struct StuntGroupSelectionSheet: View {
         onCancel: @escaping () -> Void
     ) {
         self.title = title
-        self.isUpdating = isUpdating
         self.stuntGroups = stuntGroups
         self.currentlyAssignedGroups = currentlyAssignedGroups
         self.targetName = targetName

@@ -160,7 +160,6 @@ struct SkillAssignmentView: View {
                     skill: skill,
                     attemptNumber: nil as Int?,
                     athletes: sortedAthletes,
-                    isUpdating: editingStuntGroup != nil,
                     initialAssignment: pendingStuntGroupAssignment ?? defaultStuntGroupAssignment(),
                     onSave: { assignment in
                         Task {
@@ -180,7 +179,6 @@ struct SkillAssignmentView: View {
         .sheet(isPresented: $showingAthleteSelection) {
             AthleteSelectionSheet(
                 title: "Assign Athletes",
-                isUpdating: hasAssignments,
                 athletes: Array(athletes),
                 selectedAthletes: selectedAthletes,
                 footerText: "Selected athletes will be assigned to \(skill.name ?? "this skill").",
@@ -204,7 +202,6 @@ struct SkillAssignmentView: View {
                 skill.stuntGroups, as: StuntGroup.self) {
                 StuntGroupSelectionSheet(
                     title: "Assign Groups",
-                    isUpdating: hasAssignments,
                     stuntGroups: stuntGroupViewModel.stuntGroups,
                     currentlyAssignedGroups: Set(stuntGroups),
                     targetName: skill.name ?? "this skill",
@@ -235,7 +232,6 @@ struct SkillAssignmentView: View {
             } else {
                 StuntGroupSelectionSheet(
                     title: "Assign Groups",
-                    isUpdating: hasAssignments,
                     stuntGroups: stuntGroupViewModel.stuntGroups,
                     currentlyAssignedGroups: [],
                     targetName: skill.name ?? "this skill",
