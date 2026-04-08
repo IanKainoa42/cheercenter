@@ -28,7 +28,7 @@ struct StuntGroupsListView: View {
     }
 
     var body: some View {
-        List {
+        Group {
             if filteredStuntGroups.isEmpty && !searchText.isEmpty {
                 // Search-specific empty state
                 ListEmptyStateView(
@@ -46,33 +46,35 @@ struct StuntGroupsListView: View {
                     action: onAddGroup
                 )
             } else {
-                // Display a card for each stunt group
-                ForEach(filteredStuntGroups, id: \.objectID) { group in
-                    StuntGroupCard(
-                        stuntGroup: group,
-                        routine: routine,
-                        stuntGroupViewModel: stuntGroupViewModel
-                    ) {
-                            // Wire up the delete action to the confirmation dialog
-                            stuntGroupToDelete = group
-                            showingDeleteConfirmation = true
-                    }
-                    .buttonStyle(.plain)
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
-                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                        Button(role: .destructive) {
-                            stuntGroupToDelete = group
-                            showingDeleteConfirmation = true
-                        } label: {
-                            Label("Delete", systemImage: "trash")
+                List {
+                    // Display a card for each stunt group
+                    ForEach(filteredStuntGroups, id: \.objectID) { group in
+                        StuntGroupCard(
+                            stuntGroup: group,
+                            routine: routine,
+                            stuntGroupViewModel: stuntGroupViewModel
+                        ) {
+                                // Wire up the delete action to the confirmation dialog
+                                stuntGroupToDelete = group
+                                showingDeleteConfirmation = true
                         }
-                        .accessibilityHint("Swipe to delete this stunt group")
+                        .buttonStyle(.plain)
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                            Button(role: .destructive) {
+                                stuntGroupToDelete = group
+                                showingDeleteConfirmation = true
+                            } label: {
+                                Label("Delete", systemImage: "trash")
+                            }
+                            .accessibilityHint("Swipe to delete this stunt group")
+                        }
                     }
                 }
+                .listStyle(.plain)
             }
         }
-        .listStyle(.plain)
         .searchable(text: $searchText, prompt: "Search groups or members...")
         .confirmationDialog(
             "Delete Stunt Group",
