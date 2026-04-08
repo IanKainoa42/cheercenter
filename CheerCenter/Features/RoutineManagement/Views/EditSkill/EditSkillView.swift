@@ -78,6 +78,8 @@ struct EditSkillView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .navigationTitle("Edit Skill")
+        .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showingSkillSelection) {
             SkillReplacementView(skill: skill)
                 .environmentObject(skillViewModel)
