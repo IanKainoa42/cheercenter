@@ -534,6 +534,7 @@ struct SkillAssignmentView: View {
                     Button("Done") {
                         dismiss()
                     }
+                    .fontWeight(.bold)
                 }
             }
         }

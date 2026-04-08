@@ -470,6 +470,7 @@ struct PracticeSessionDetailView: View {
                     Button("Done") {
                         dismiss()
                     }
+                    .fontWeight(.bold)
                 }
             }
             .sheet(isPresented: $showingAssignmentSheet) {
