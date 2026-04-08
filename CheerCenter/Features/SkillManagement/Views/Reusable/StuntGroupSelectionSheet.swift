@@ -59,7 +59,7 @@ struct StuntGroupSelectionSheet: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            Group {
                 if displayGroups.isEmpty {
                     ListEmptyStateView(
                         systemImage: "person.3.fill",
@@ -73,20 +73,22 @@ struct StuntGroupSelectionSheet: View {
                         message: "No stunt groups found for \"\(searchText)\""
                     )
                 } else {
-                    SwiftUI.Section(header: headerView, footer: footerView) {
-                        ForEach(filteredGroups, id: \.objectID) { group in
-                            StuntGroupSelectionRow(
-                                group: group,
-                                isSelected: selectedGroups.contains(group),
-                                onToggle: {
-                                    toggleSelection(for: group)
-                                }
-                            )
+                    List {
+                        SwiftUI.Section(header: headerView, footer: footerView) {
+                            ForEach(filteredGroups, id: \.objectID) { group in
+                                StuntGroupSelectionRow(
+                                    group: group,
+                                    isSelected: selectedGroups.contains(group),
+                                    onToggle: {
+                                        toggleSelection(for: group)
+                                    }
+                                )
+                            }
                         }
                     }
+                    .listStyle(.plain)
                 }
             }
-            .listStyle(.plain)
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)

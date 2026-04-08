@@ -145,7 +145,7 @@ struct TeamSelectionView: View {
     }
 
     @ViewBuilder private var selectionContent: some View {
-        List {
+        Group {
             if teams.isEmpty {
                 ListEmptyStateView(
                     systemImage: "person.3.fill",
@@ -156,51 +156,53 @@ struct TeamSelectionView: View {
                     activeSheet = .addTeam
                 }
             } else {
-                ForEach(teams, id: \.id) { team in
-                    TeamSelectionRowView(team: team) {
-                        onTeamSelected(team)
-                    }
-                    .listRowSeparator(.hidden)
-                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                        Button(role: .destructive) {
-                            teamToDelete = team
-                            showingDeleteConfirmation = true
-                        } label: {
-                            Label("Delete", systemImage: "trash")
+                List {
+                    ForEach(teams, id: \.id) { team in
+                        TeamSelectionRowView(team: team) {
+                            onTeamSelected(team)
                         }
-
-                        Button {
-                            activeSheet = .editTeam(team)
-                        } label: {
-                            Label("Edit", systemImage: "pencil")
-                        }
-                        .tint(AppConfiguration.Colors.primary)
-                    }
-                    .contextMenu {
-                        Button("Edit Team") {
-                            // Use Task to avoid context menu interaction warnings
-                            Task { @MainActor in
-                                activeSheet = .editTeam(team)
-                            }
-                        }
-                        Button("Delete Team", role: .destructive) {
-                            // Use Task to avoid context menu interaction warnings
-                            Task { @MainActor in
+                        .listRowSeparator(.hidden)
+                        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                            Button(role: .destructive) {
                                 teamToDelete = team
                                 showingDeleteConfirmation = true
+                            } label: {
+                                Label("Delete", systemImage: "trash")
+                            }
+
+                            Button {
+                                activeSheet = .editTeam(team)
+                            } label: {
+                                Label("Edit", systemImage: "pencil")
+                            }
+                            .tint(AppConfiguration.Colors.primary)
+                        }
+                        .contextMenu {
+                            Button("Edit Team") {
+                                // Use Task to avoid context menu interaction warnings
+                                Task { @MainActor in
+                                    activeSheet = .editTeam(team)
+                                }
+                            }
+                            Button("Delete Team", role: .destructive) {
+                                // Use Task to avoid context menu interaction warnings
+                                Task { @MainActor in
+                                    teamToDelete = team
+                                    showingDeleteConfirmation = true
+                                }
                             }
                         }
                     }
-                }
 
-                // Add bottom padding for FAB
-                Color.clear
-                    .frame(height: 80)
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
+                    // Add bottom padding for FAB
+                    Color.clear
+                        .frame(height: 80)
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                }
+                .listStyle(.insetGrouped)
             }
         }
-        .listStyle(.insetGrouped)
     }
 }
 
