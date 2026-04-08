@@ -55,9 +55,8 @@ struct PracticeTrackerView: View {
                     Button {
                         practiceTrackerViewModel.prepareForNewSession()
                     } label: {
-                        Image(systemName: "plus")
+                        Label("Add Practice Session", systemImage: "plus")
                     }
-                    .accessibilityLabel("Add Practice Session")
 
                     Menu {
                         Toggle(isOn: $useNewRunThruFlow) {

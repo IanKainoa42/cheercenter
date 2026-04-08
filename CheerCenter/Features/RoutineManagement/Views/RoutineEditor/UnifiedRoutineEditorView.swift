@@ -169,10 +169,9 @@ extension UnifiedRoutineEditorView {
                     showingSectionPicker = true
                 }
             }) {
-                Image(systemName: "plus")
+                Label("Add Skills", systemImage: "plus")
                     .font(.body.weight(.semibold))
             }
-            .accessibilityLabel("Add Skills")
         }
 
         if isMultiSelectMode {
