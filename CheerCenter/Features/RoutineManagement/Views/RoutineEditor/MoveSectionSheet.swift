@@ -4,7 +4,8 @@ import SwiftUI
 /// Sheet for selecting a target section when moving skills
 struct MoveSectionSheet: View {
     let currentRoutine: Routine?
-    let excludedSections: [Int16]
+    // ⚡ Bolt: Excluded sections stored as a Set for O(1) containment checks downstream.
+    let excludedSections: Set<Int16>
     let onSectionChosen: (Int16) -> Void
     let onCancel: () -> Void
 
