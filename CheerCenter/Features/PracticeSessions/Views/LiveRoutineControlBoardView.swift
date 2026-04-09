@@ -237,7 +237,7 @@ struct SkillButtonRow: View {
             .accessibilityHint("Records mistake")
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(isExpanded ? .isSelected : [])
+        .accessibilityAddTraits(isExpanded ? [.isButton, .isSelected] : [.isButton])
     }
 }
 
