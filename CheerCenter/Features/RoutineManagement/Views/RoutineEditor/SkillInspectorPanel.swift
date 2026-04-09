@@ -109,7 +109,8 @@ struct SkillInspectorPanel: View {
             if let routine = selectedSkills.first?.routine {
                 MoveSectionSheet(
                     currentRoutine: routine,
-                    excludedSections: Array(Set(selectedSkills.lazy.map { $0.sectionOrder })),
+                    // ⚡ Bolt: Pass excludedSections as a native Set to avoid redundant Array allocation and allow O(1) containment checks.
+                    excludedSections: Set(selectedSkills.lazy.map { $0.sectionOrder }),
                     onSectionChosen: { targetSectionOrder in
                         moveSelectedSkills(toSectionOrder: targetSectionOrder)
                         showingMoveSection = false
