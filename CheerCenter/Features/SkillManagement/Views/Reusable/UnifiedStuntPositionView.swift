@@ -51,28 +51,16 @@ struct UnifiedStuntPositionView: View {
             .navigationBarTitleDisplayMode(.inline)
         #endif
         .toolbar {
-            #if os(iOS)
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel", action: onCancel)
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Cancel", action: onCancel)
+            }
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Assign") {
+                    assignPositions()
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Assign") {
-                        assignPositions()
-                    }
-                    .disabled(!canAssign || isAssigning)
-                }
-            #else
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel", action: onCancel)
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Assign") {
-                        assignPositions()
-                    }
-                    .fontWeight(.bold)
-                    .disabled(!canAssign || isAssigning)
-                }
-            #endif
+                .fontWeight(.bold)
+                .disabled(!canAssign || isAssigning)
+            }
         }
         .interactiveDismissDisabled()
         .onAppear {
