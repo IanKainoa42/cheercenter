@@ -205,15 +205,15 @@ struct PerformanceCalculator {
             let skillName = skill.name ?? ""
             let sectionName = skill.sectionName ?? ""
 
-            if AthleteAnalyticsService.isStuntSkill(skillName) {
+            if skill.isStuntOrToss {
                 if let stuntGroups = CoreDataSafetyUtils.safeGetObjects(skill.stuntGroups, as: StuntGroup.self) {
                     stuntCount += stuntGroups.count
                 }
-            } else if AthleteAnalyticsService.isTumblingSkill(skillName) {
+            } else if OfficialSkillsData.shared.isTumblingSkillName(skillName) {
                 tumblingCount += 1
-            } else if AthleteAnalyticsService.isJumpSkill(skillName) {
+            } else if OfficialSkillsData.shared.isJumpSkillName(skillName) {
                 jumpCount += 1
-            } else if AthleteAnalyticsService.isPyramidSkill(sectionName) {
+            } else if sectionName.lowercased().contains("pyramid") {
                 pyramidCount += 1
             }
         }
@@ -231,13 +231,15 @@ struct PerformanceCalculator {
             let skillName = performance.displaySkillName
             let sectionName = performance.skill?.sectionName ?? ""
 
-            if AthleteAnalyticsService.isStuntSkill(skillName) {
+            if let skill = performance.skill, skill.isStuntOrToss {
                 stunt.insert(performance)
-            } else if AthleteAnalyticsService.isTumblingSkill(skillName) {
+            } else if OfficialSkillsData.shared.isStuntSkillName(skillName) { // Fallback if no skill object
+                stunt.insert(performance)
+            } else if OfficialSkillsData.shared.isTumblingSkillName(skillName) {
                 tumbling.insert(performance)
-            } else if AthleteAnalyticsService.isJumpSkill(skillName) {
+            } else if OfficialSkillsData.shared.isJumpSkillName(skillName) {
                 jump.insert(performance)
-            } else if AthleteAnalyticsService.isPyramidSkill(sectionName) {
+            } else if sectionName.lowercased().contains("pyramid") {
                 pyramid.insert(performance)
             }
         }

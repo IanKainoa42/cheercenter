@@ -327,7 +327,7 @@ struct CompetitiveCalculator {
         let types = skills.compactMap { $0.name?.lowercased() }
         var buckets: Set<String> = []
         for name in types {
-            if AthleteAnalyticsService.isStuntSkill(name) { buckets.insert("stunt") } else if AthleteAnalyticsService.isTumblingSkill(name) { buckets.insert("tumbling") } else if AthleteAnalyticsService.isJumpSkill(name) { buckets.insert("jump") } else if AthleteAnalyticsService.isTossSkill(name) { buckets.insert("toss") } else { buckets.insert("other") }
+            if OfficialSkillsData.shared.isStuntSkillName(name) { buckets.insert("stunt") } else if OfficialSkillsData.shared.isTumblingSkillName(name) { buckets.insert("tumbling") } else if OfficialSkillsData.shared.isJumpSkillName(name) { buckets.insert("jump") } else if OfficialSkillsData.shared.isTossSkillName(name) { buckets.insert("toss") } else { buckets.insert("other") }
         }
         return Double(buckets.count) * 20
     }

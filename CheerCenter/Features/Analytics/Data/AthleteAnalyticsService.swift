@@ -205,26 +205,6 @@ class AthleteAnalyticsService: ObservableObject {
             + (workloadScore * workloadWeight) + (leadershipNorm * leadershipWeight)
     }
 
-    nonisolated static func isStuntSkill(_ skillName: String) -> Bool {
-        OfficialSkillsData.shared.isStuntSkillName(skillName)
-    }
-
-    nonisolated static func isTumblingSkill(_ skillName: String) -> Bool {
-        OfficialSkillsData.shared.isTumblingSkillName(skillName)
-    }
-
-    nonisolated static func isRunningTumbling(_ skillName: String) -> Bool {
-        OfficialSkillsData.shared.isRunningTumblingSkillName(skillName)
-    }
-
-    nonisolated static func isJumpSkill(_ skillName: String) -> Bool {
-        OfficialSkillsData.shared.isJumpSkillName(skillName)
-    }
-
-    nonisolated static func isTossSkill(_ skillName: String) -> Bool {
-        OfficialSkillsData.shared.isTossSkillName(skillName)
-    }
-
     nonisolated static func isPyramidSkill(_ sectionName: String) -> Bool {
         sectionName.lowercased().contains("pyramid")
     }
