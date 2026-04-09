@@ -116,18 +116,18 @@ struct WorkloadCalculator {
                 }
             } else {
                 // Fallback: use skill name matching
-                if AthleteAnalyticsService.isStuntSkill(skillName) {
+                if OfficialSkillsData.shared.isStuntSkillName(skillName) {
                     stuntCount += 1
-                } else if AthleteAnalyticsService.isTumblingSkill(skillName) {
+                } else if OfficialSkillsData.shared.isTumblingSkillName(skillName) {
                     tumblingCount += 1
-                    let passType: PassType = AthleteAnalyticsService.isRunningTumbling(skillName) ? .runningTumbling : .standingTumbling
+                    let passType: PassType = OfficialSkillsData.shared.isRunningTumblingSkillName(skillName) ? .runningTumbling : .standingTumbling
                     passes.append(PassAssignment(
                         passName: skillName,
                         passType: passType,
                         difficulty: difficulty,
                         section: sectionName
                     ))
-                } else if AthleteAnalyticsService.isJumpSkill(skillName) {
+                } else if OfficialSkillsData.shared.isJumpSkillName(skillName) {
                     jumpCount += 1
                     jumps.append(JumpAssignment(
                         jumpName: skillName,
