@@ -50,24 +50,22 @@ struct PracticeTrackerView: View {
                 .listStyle(.insetGrouped)
         }
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                HStack(spacing: 16) {
-                    Button {
-                        practiceTrackerViewModel.prepareForNewSession()
-                    } label: {
-                        Label("Add Practice Session", systemImage: "plus")
-                    }
-
-                    Menu {
-                        Toggle(isOn: $useNewRunThruFlow) {
-                            Label("New Practice Session Flow (Beta)", systemImage: "sparkles")
-                        }
-                        .accessibilityHint("Switches between the classic and new practice session creation flow")
-                    } label: {
-                        Image(systemName: "ellipsis.circle")
-                    }
-                    .accessibilityLabel("Options")
+            ToolbarItemGroup(placement: .primaryAction) {
+                Button {
+                    practiceTrackerViewModel.prepareForNewSession()
+                } label: {
+                    Label("Add Practice Session", systemImage: "plus")
                 }
+
+                Menu {
+                    Toggle(isOn: $useNewRunThruFlow) {
+                        Label("New Practice Session Flow (Beta)", systemImage: "sparkles")
+                    }
+                    .accessibilityHint("Switches between the classic and new practice session creation flow")
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                }
+                .accessibilityLabel("Options")
             }
         }
         .sheet(isPresented: $practiceTrackerViewModel.showingAddSession) {
