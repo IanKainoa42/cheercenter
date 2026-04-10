@@ -64,6 +64,7 @@ struct QuickStuntGroupCountSheet: View {
                     Button("Apply") {
                         onApply(selectedCount)
                     }
+                    .fontWeight(.bold)
                 }
             }
         }

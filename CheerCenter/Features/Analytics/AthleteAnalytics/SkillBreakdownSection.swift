@@ -12,9 +12,15 @@ struct SkillBreakdownSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Detailed Skill Performance")
-                .font(.title2)
-                .fontWeight(.bold)
+            HStack {
+                Text("Detailed Skill Performance")
+                    .font(.title2)
+                    .fontWeight(.bold)
+                Spacer()
+                StatusLegendButton {
+                    SkillMasteryLegendView()
+                }
+            }
             
             if !profile.skillBreakdown.stuntBreakdown.isEmpty {
                 SkillCategorySection(title: "Stunts", skills: profile.skillBreakdown.stuntBreakdown, color: AppConfiguration.Colors.accent)

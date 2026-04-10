@@ -59,7 +59,7 @@ struct AddPracticeSessionView: View {
                         Task { await viewModel.saveNewSession() }
                     }
                     .disabled(viewModel.viewState.isLoading || !viewModel.isFormValid)
-                    .fontWeight(.semibold)
+                    .fontWeight(.bold)
                 }
             }
             .onAppear {

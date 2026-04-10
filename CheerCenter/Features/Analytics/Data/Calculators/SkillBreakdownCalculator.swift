@@ -104,13 +104,13 @@ struct SkillBreakdownCalculator {
 
             // Categorize into appropriate lists
             // Note: A skill can theoretically belong to multiple categories if the definitions overlap
-            if AthleteAnalyticsService.isStuntSkill(skillName) {
+            if OfficialSkillsData.shared.isStuntSkillName(skillName) {
                 stuntBreakdown.append(detail)
             }
-            if AthleteAnalyticsService.isTumblingSkill(skillName) {
+            if OfficialSkillsData.shared.isTumblingSkillName(skillName) {
                 tumblingBreakdown.append(detail)
             }
-            if AthleteAnalyticsService.isJumpSkill(skillName) {
+            if OfficialSkillsData.shared.isJumpSkillName(skillName) {
                 jumpBreakdown.append(detail)
             }
 
@@ -139,10 +139,10 @@ struct SkillBreakdownCalculator {
     /// - Parameter skillName: The name of the skill
     /// - Returns: String describing the skill type
     private static func determineSkillType(_ skillName: String) -> String {
-        if AthleteAnalyticsService.isStuntSkill(skillName) { return "Stunt" }
-        if AthleteAnalyticsService.isTumblingSkill(skillName) { return "Tumbling" }
-        if AthleteAnalyticsService.isJumpSkill(skillName) { return "Jump" }
-        if AthleteAnalyticsService.isTossSkill(skillName) { return "Toss" }
+        if OfficialSkillsData.shared.isStuntSkillName(skillName) { return "Stunt" }
+        if OfficialSkillsData.shared.isTumblingSkillName(skillName) { return "Tumbling" }
+        if OfficialSkillsData.shared.isJumpSkillName(skillName) { return "Jump" }
+        if OfficialSkillsData.shared.isTossSkillName(skillName) { return "Toss" }
         return "Other"
     }
 }

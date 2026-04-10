@@ -6,6 +6,7 @@ struct PerformanceStatusLegendView: View {
 
     // Optional title to support both embedded and sheet usage
     var title: String? = nil
+    var showAllStatuses: Bool = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -33,6 +34,24 @@ struct PerformanceStatusLegendView: View {
                 legendRow(color: .yellow, label: "Minor Issue / Warning", description: "Athlete fall, minor execution error, or warning")
                 legendRow(color: .orange, label: "Major Issue / Fault", description: "Building bobble, major execution error, or multiple issues")
                 legendRow(color: .red, label: "Fall / Critical", description: "Building fall, major fall, or significant deduction")
+            }
+
+            if showAllStatuses {
+                Divider()
+                    .padding(.vertical, 4)
+
+                Text("Additional Statuses")
+                    .font(.subheadline)
+                    .fontWeight(.medium)
+                    .foregroundColor(.secondary)
+                    .accessibilityAddTraits(.isHeader)
+
+                VStack(alignment: .leading, spacing: 12) {
+                    legendRow(color: .purple, label: "Division / Rule Violation", description: "Major building fall, division violation, or all-level rules")
+                    legendRow(color: .blue, label: "Boundary / Time Violation", description: "Out-of-bounds or time limit exceeded")
+                    legendRow(color: Color(.systemCyan), label: "Policy Violation", description: "Uniform, appearance, or USASF general/building rules")
+                    legendRow(color: .gray, label: "Missed / Not Attempted", description: "Skill was skipped or not performed")
+                }
             }
         }
         .padding()
@@ -69,5 +88,10 @@ struct PerformanceStatusLegendView: View {
 
 #Preview {
     PerformanceStatusLegendView(title: "Legend")
+        .padding()
+}
+
+#Preview("All Statuses") {
+    PerformanceStatusLegendView(title: "Legend", showAllStatuses: true)
         .padding()
 }
