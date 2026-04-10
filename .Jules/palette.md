@@ -4,3 +4,4 @@
 ## 2024-05-18 - Ensure explicit .isButton on plain buttons
 **Learning:** Adding dynamic traits like `.isSelected` alongside `.buttonStyle(.plain)` can obscure the fundamental `.isButton` trait in VoiceOver unless both are explicitly declared.
 **Action:** Always include `.isButton` in the `.accessibilityAddTraits` array alongside dynamic selection states (e.g., `[.isButton, .isSelected]`).
+## 2024-04-10 - Icon-only buttons accessibility\n**Learning:** For icon-only buttons in SwiftUI (e.g., a `Button` containing only an `Image`), applying `.accessibilityHidden(true)` to the image removes all VoiceOver context unless the parent `Button` explicitly provides an `.accessibilityLabel`. Therefore, the best practice is to add the `.accessibilityLabel` directly to the `Button` to override any child accessibility values safely.\n**Action:** Always add an `.accessibilityLabel` directly to the parent `Button` when it contains only an icon to ensure proper VoiceOver read-out.
