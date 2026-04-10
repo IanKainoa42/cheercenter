@@ -60,12 +60,12 @@ struct AthleteAnalyticsCalculator {
         var jumpCount = 0
 
         for assignment in skillAssignments {
-            let skillName = assignment.skillName.uppercased()
-            if skillName.contains("STUNT") || skillName.contains("CUPIE") || skillName.contains("LIBERTY") {
+            let skillName = assignment.skillName
+            if OfficialSkillsData.shared.isStuntSkillName(skillName) {
                 stuntCount += 1
-            } else if skillName.contains("TUMBLING") || skillName.contains("HANDSPRING") || skillName.contains("FLIP") {
+            } else if OfficialSkillsData.shared.isTumblingSkillName(skillName) {
                 tumblingCount += 1
-            } else if skillName.contains("JUMP") || skillName.contains("TOE TOUCH") {
+            } else if OfficialSkillsData.shared.isJumpSkillName(skillName) {
                 jumpCount += 1
             }
         }
