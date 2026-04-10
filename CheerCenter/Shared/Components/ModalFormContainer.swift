@@ -63,7 +63,6 @@ public struct ModalFormContainer<Content: View>: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
-                #if os(iOS)
                 ToolbarItem(placement: .cancellationAction) {
                     Button(leadingButtonTitle) {
                         if let leadingAction {
@@ -76,24 +75,9 @@ public struct ModalFormContainer<Content: View>: View {
 
                 ToolbarItem(placement: .confirmationAction) {
                     Button(primaryButtonTitle, action: primaryAction)
+                        .fontWeight(.bold)
                         .disabled(primaryButtonDisabled || isProcessing)
                 }
-                #else
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(leadingButtonTitle) {
-                        if let leadingAction {
-                            leadingAction()
-                        } else {
-                            dismiss()
-                        }
-                    }
-                }
-
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(primaryButtonTitle, action: primaryAction)
-                        .disabled(primaryButtonDisabled || isProcessing)
-                }
-                #endif
             }
         }
         .interactiveDismissDisabled(false)
