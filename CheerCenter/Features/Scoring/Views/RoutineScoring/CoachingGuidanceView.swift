@@ -6,9 +6,15 @@ struct CoachingGuidanceView: View {
     
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Coaching Guidance")
-                .font(.title2)
-                .fontWeight(.bold)
+            HStack {
+                Text("Coaching Guidance")
+                    .font(.title2)
+                    .fontWeight(.bold)
+                Spacer()
+                StatusLegendButton {
+                    CoachingPriorityLegendView()
+                }
+            }
             
             if guidance.isEmpty {
                 CompactEmptyStateView(
