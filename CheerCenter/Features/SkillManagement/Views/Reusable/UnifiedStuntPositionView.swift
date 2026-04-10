@@ -9,6 +9,7 @@ struct UnifiedStuntPositionView: View {
     let attemptNumber: Int?
     let athletes: [Athlete]
     let initialAssignment: StuntGroupAssignment?
+    let isEditing: Bool
     let onSave: (StuntGroupAssignment) -> Void
     let onCancel: () -> Void
 
@@ -21,6 +22,7 @@ struct UnifiedStuntPositionView: View {
         attemptNumber: Int? = nil,
         athletes: [Athlete],
         initialAssignment: StuntGroupAssignment? = nil,
+        isEditing: Bool = false,
         onSave: @escaping (StuntGroupAssignment) -> Void,
         onCancel: @escaping () -> Void
     ) {
@@ -28,6 +30,7 @@ struct UnifiedStuntPositionView: View {
         self.attemptNumber = attemptNumber
         self.athletes = athletes
         self.initialAssignment = initialAssignment
+        self.isEditing = isEditing
         self.onSave = onSave
         self.onCancel = onCancel
     }
@@ -46,7 +49,7 @@ struct UnifiedStuntPositionView: View {
                     }
                 }
         }
-        .navigationTitle("Assign Athletes")
+        .navigationTitle(isEditing ? "Edit Stunt Group" : "Create Stunt Group")
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -55,7 +58,7 @@ struct UnifiedStuntPositionView: View {
                 Button("Cancel", action: onCancel)
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Assign") {
+                Button("Save") {
                     assignPositions()
                 }
                 .fontWeight(.bold)
