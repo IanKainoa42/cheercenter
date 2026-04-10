@@ -33,6 +33,7 @@ struct SkillCatalogPickerView: View {
                     .font(.system(size: 22))
                     .foregroundColor(RedesignColors.textSecondary)
             }
+            .accessibilityLabel("Close")
         }
         .padding(.horizontal, 20)
         .padding(.top, 20)

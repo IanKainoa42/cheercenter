@@ -64,16 +64,30 @@ struct AthleteParticipationView: View {
             return leftName < rightName
         }
 
-        let groups = Dictionary(grouping: sorted) { $0.sectionName ?? "Unassigned" }
+        // ⚡ Bolt: Single pass aggregation instead of Dictionary(grouping:) + map + sorted
+        var result: [ParticipationGroupedSkills] = []
+        var currentSectionName: String?
+        var currentSkills: [Skill] = []
 
-        return groups.map { key, value in
-            ParticipationGroupedSkills(
-                name: key, skills: value.sorted { ($0.name ?? "") < ($1.name ?? "") })
-        }.sorted { lhs, rhs in
-            (lhs.skills.first?.sectionOrder ?? 0) < (rhs.skills.first?.sectionOrder ?? 0)
-                || (lhs.skills.first?.sectionOrder == rhs.skills.first?.sectionOrder
-                    && lhs.name < rhs.name)
+        for skill in sorted {
+            let sectionName = skill.sectionName ?? "Unassigned"
+            if currentSectionName != sectionName {
+                if let name = currentSectionName, !currentSkills.isEmpty {
+                    // Skills are already sorted by name within the section due to the initial sort
+                    result.append(ParticipationGroupedSkills(name: name, skills: currentSkills))
+                }
+                currentSectionName = sectionName
+                currentSkills = [skill]
+            } else {
+                currentSkills.append(skill)
+            }
         }
+
+        if let name = currentSectionName, !currentSkills.isEmpty {
+            result.append(ParticipationGroupedSkills(name: name, skills: currentSkills))
+        }
+
+        return result
     }
 
     private func isExcluded(_ skill: Skill) -> Bool {

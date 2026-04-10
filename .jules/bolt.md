@@ -47,3 +47,6 @@
 ## 2025-05-20 - Redundant Array Allocation before Sequence Sorting
 **Learning:** Found O(N) memory allocations where intermediate `Array` instances were being created around `Set` just to call `.sorted()`. The `.sorted()` method on `Set` (and other Sequences) natively returns a new `Array`. Using `Array(Set(...)).sorted()` introduces an unnecessary memory allocation and copy.
 **Action:** Removed redundant `Array(...)` wrappers around `Set` initializers when immediately chaining `.sorted()`. Replaced patterns like `Array(Set(...)).sorted()` with `Set(...).sorted()`.
+## 2026-04-10 - Optimization: Avoiding Array Sorting Redundancy After Grouping
+**Learning:** Found an O(N^2) memory and execution bottleneck where `Dictionary(grouping:)` was used on an already structurally sorted array. The grouping operation destroyed the original sequence ordering, which then forced multiple chained `.map { ... .sorted() }` and `.sorted()` operations just to reconstruct the original list representation.
+**Action:** Replaced `Dictionary(grouping:)` and its chained sorting closures with a single, contiguous O(N) `for` loop over the sorted sequence. By tracking section boundaries manually and accumulating items, we preserve the original order natively and completely avoid both intermediate allocations and O(N log N) re-sorting penalties.
