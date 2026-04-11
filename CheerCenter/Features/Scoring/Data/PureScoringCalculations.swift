@@ -102,21 +102,18 @@ public func calculateRoutineScore(teamSnapshot: TeamSnapshot, classifier: SkillC
     }
 
     // Pyramid skills need special handling since they are classified by section, not name
-    let rawPyramidSkills = teamSnapshot.skills
-        .filter { skill in classifier.isPyramidSection(skill.sectionName) }
-
-    // Aggregate pyramid skills by name
-    let groupedPyramidSkills = Dictionary(grouping: rawPyramidSkills) { $0.name }
-    let pyramidSkills = groupedPyramidSkills.map { name, instances -> PyramidSkill in
-        let totalParticipants = instances.reduce(0) { $0 + $1.groupCount }
-        // instances is non-empty by definition of Dictionary(grouping:)
-        let first = instances[0]
+    // ⚡ Bolt: Single pass aggregation instead of Dictionary(grouping:) + filter + reduce
+    var pyramidData: [String: (participants: Int, first: SkillSnapshot)] = [:]
+    for skill in teamSnapshot.skills where classifier.isPyramidSection(skill.sectionName) {
+        pyramidData[skill.name, default: (participants: 0, first: skill)].participants += skill.groupCount
+    }
+    let pyramidSkills = pyramidData.map { name, data in
         return PyramidSkill(
             skillId: name,
             skillName: name,
-            tier: SkillTier.from(difficulty: first.difficulty ?? ""),
-            participants: totalParticipants,
-            isLevelAppropriate: (first.difficulty ?? "").contains(
+            tier: SkillTier.from(difficulty: data.first.difficulty ?? ""),
+            participants: data.participants,
+            isLevelAppropriate: (data.first.difficulty ?? "").contains(
                 ScoringConstants.levelAppropriateString)
         )
     }
@@ -432,19 +429,16 @@ private func processAndAggregateSkills<T>(
     countSelector: (SkillSnapshot) -> Int,
     createSkill: (String, Int, String, String, Set<String>) -> T
 ) -> [T] {
-    let filtered = skills.filter { !$0.name.isEmpty && classifier($0.tags) }
-    let grouped = Dictionary(grouping: filtered) { $0.name }
-
-    return grouped.map { name, instances in
-        let totalParticipants = instances.reduce(0) { $0 + countSelector($1) }
-        let allAthleteIDs = instances.reduce(into: Set<String>()) { $0.formUnion($1.athleteIDs) }
-
-        // Use the first instance's metadata.
-        // Note: If a skill appears in multiple sections with different difficulties (unlikely for same name),
-        // this takes the first one.
-        // instances is non-empty by definition of Dictionary(grouping:)
-        let first = instances[0]
+    // ⚡ Bolt: Single pass aggregation instead of Dictionary(grouping:) + filter + multiple reduces
+    var aggregatedData: [String: (participants: Int, athleteIDs: Set<String>, first: SkillSnapshot)] = [:]
+    for skill in skills where !skill.name.isEmpty && classifier(skill.tags) {
+        var data = aggregatedData[skill.name] ?? (participants: 0, athleteIDs: Set<String>(), first: skill)
+        data.participants += countSelector(skill)
+        data.athleteIDs.formUnion(skill.athleteIDs)
+        aggregatedData[skill.name] = data
+    }
+    return aggregatedData.map { name, data in
         return createSkill(
-            name, totalParticipants, first.difficulty ?? "", first.sectionName ?? "", allAthleteIDs)
+            name, data.participants, data.first.difficulty ?? "", data.first.sectionName ?? "", data.athleteIDs)
     }
 }
