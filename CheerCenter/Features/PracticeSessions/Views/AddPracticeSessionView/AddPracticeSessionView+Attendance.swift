@@ -23,9 +23,7 @@ struct AddPracticeSessionViewAttendance: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Attendance")
-                .font(.subheadline)
-                .fontWeight(.medium)
+            FormFieldLabel("Attendance")
             ForEach(athletes, id: \.objectID) { (athlete: Athlete) in
                 AttendanceRowView(
                     athlete: athlete,

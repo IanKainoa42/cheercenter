@@ -18,9 +18,7 @@ struct StuntGroupSelector: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Stunt group:")
-                .font(.subheadline)
-                .fontWeight(.medium)
+            FormFieldLabel("Stunt group:")
 
             StuntGroupPicker("Stunt Group", selection: $selectedStuntGroup, stuntGroups: stuntGroups)
                 .frame(maxWidth: CGFloat.infinity, alignment: Alignment.leading)
