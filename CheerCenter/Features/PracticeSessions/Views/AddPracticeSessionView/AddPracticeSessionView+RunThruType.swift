@@ -7,9 +7,7 @@ struct AddPracticeSessionViewRunThruType: View {
     
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Session Type")
-                .font(.subheadline)
-                .fontWeight(.medium)
+            FormFieldLabel("Session Type")
             Picker("Type", selection: $runThruType) {
                 ForEach(RunThruType.allCases) { type in
                     Text(type.rawValue).tag(type)
