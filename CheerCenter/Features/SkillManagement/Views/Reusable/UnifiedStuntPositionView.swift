@@ -58,7 +58,7 @@ struct UnifiedStuntPositionView: View {
                 Button("Cancel", action: onCancel)
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Save") {
+                Button(isEditing ? "Save" : "Create") {
                     assignPositions()
                 }
                 .fontWeight(.bold)
