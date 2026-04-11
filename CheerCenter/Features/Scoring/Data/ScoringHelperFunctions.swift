@@ -57,12 +57,10 @@ func calculateMaxSync(
 ) -> Int {
     var maxSync = 0
     for (_, skills) in skillsBySection {
-        let categorySkills = skills.filter { classifier($0.name) }
-        let skillsByName = Dictionary(grouping: categorySkills) { $0.name }
-        for (_, sameSkills) in skillsByName {
-            let athletesInSameSkill = sameSkills.reduce(into: Set<String>()) { set, skill in
-                set.formUnion(skill.athleteIDs)
-            }.count
+        var athletesByName: [String: Set<String>] = [:]
+        for skill in skills where classifier(skill.name) { athletesByName[skill.name, default: []].formUnion(skill.athleteIDs) }
+        for (_, athletes) in athletesByName {
+            let athletesInSameSkill = athletes.count
             maxSync = max(maxSync, athletesInSameSkill)
         }
     }
@@ -78,27 +76,23 @@ func calculateDistinctSkillsByMost(
 ) -> Int {
     var maxDistinctSkills = 0
     for (_, skills) in skillsBySection {
-        let categorySkills = skills.filter { classifier($0.name) }
-        let skillsByName = Dictionary(grouping: categorySkills) { $0.name }
         var sectionDistinctSkills = 0
-        for (_, sameSkills) in skillsByName {
-            // Determine counting rule based on classifier/category
-            // Note: Since we only have the skill name here, we rely on the classifier passed in.
-            // Ideally, we would know the category type directly.
-            // For now, we infer based on the countGroups flag which aligns with the rules.
 
-            let count: Int
+        // ⚡ Bolt: Single pass aggregation instead of Dictionary(grouping:)
+        var countByName: [String: Int] = [:]
+        var athletesByName: [String: Set<String>] = [:]
+
+        for skill in skills where classifier(skill.name) {
             if countGroups {
-                var tempCount = 0
-                for skill in sameSkills where skill.stuntGroupHasMembers { tempCount += 1 }
-                count = tempCount
+                if skill.stuntGroupHasMembers { countByName[skill.name, default: 0] += 1 }
             } else {
-                count =
-                    sameSkills.reduce(into: Set<String>()) { set, skill in
-                        set.formUnion(skill.athleteIDs)
-                    }.count
+                athletesByName[skill.name, default: []].formUnion(skill.athleteIDs)
             }
+        }
 
+        let itemsToCount = countGroups ? AnySequence(countByName.keys) : AnySequence(athletesByName.keys)
+        for name in itemsToCount {
+            let count = countGroups ? (countByName[name] ?? 0) : (athletesByName[name]?.count ?? 0)
             if count >= mostRequired {
                 sectionDistinctSkills += 1
             }
