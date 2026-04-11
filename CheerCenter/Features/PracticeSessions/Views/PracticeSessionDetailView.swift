@@ -83,21 +83,19 @@ struct PracticeSessionDetailView: View {
         .navigationTitle(navigationTitleString)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                HStack(spacing: 12) {
-                    StatusLegendButton {
-                        PerformanceStatusLegendView(showAllStatuses: true)
-                    }
-                    Button {
-                        Task {
-                            if let sessionToSeed = practiceSessionViewModel.selectedSession {
-                                await practiceSessionViewModel.seedPerformances(
-                                    for: sessionToSeed)
-                            }
+            ToolbarItemGroup(placement: .primaryAction) {
+                StatusLegendButton {
+                    PerformanceStatusLegendView(showAllStatuses: true)
+                }
+                Button {
+                    Task {
+                        if let sessionToSeed = practiceSessionViewModel.selectedSession {
+                            await practiceSessionViewModel.seedPerformances(
+                                for: sessionToSeed)
                         }
-                    } label: {
-                        Label("Sync Assignments", systemImage: "arrow.triangle.2.circlepath")
                     }
+                } label: {
+                    Label("Sync Assignments", systemImage: "arrow.triangle.2.circlepath")
                 }
             }
         }
