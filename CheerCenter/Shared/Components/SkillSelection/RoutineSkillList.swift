@@ -65,8 +65,15 @@ struct RoutineSkillList: View {
     }
 
     private var groupedSkills: [(name: String, skills: [Skill])] {
-        let grouped = Dictionary(grouping: filteredSkills) { $0.sectionName ?? "Unassigned" }
-        return grouped.map { key, value in
+        // ⚡ Bolt: Single pass aggregation instead of Dictionary(grouping:) + map + sorted
+        var result: [String: [Skill]] = [:]
+        for skill in filteredSkills {
+            let key = skill.sectionName ?? "Unassigned"
+            var list = result[key] ?? []
+            list.append(skill)
+            result[key] = list
+        }
+        return result.map { key, value in
             (name: key, skills: value)
         }.sorted { $0.name < $1.name }
     }

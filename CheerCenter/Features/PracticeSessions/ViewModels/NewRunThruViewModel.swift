@@ -262,9 +262,16 @@ final class NewRunThruViewModel: ObservableObject {
     /// Attempted skills grouped by section name (trimmed) for efficient display
     var groupedAttemptedSkills: [String: [Skill]] {
         if let cached = _cachedGroupedAttemptedSkills { return cached }
-        let grouped = Dictionary(grouping: attemptedSkills) {
-            ($0.sectionName ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+
+        // ⚡ Bolt: Single pass aggregation instead of Dictionary(grouping:)
+        var grouped: [String: [Skill]] = [:]
+        for skill in attemptedSkills {
+            let key = (skill.sectionName ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            var list = grouped[key] ?? []
+            list.append(skill)
+            grouped[key] = list
         }
+
         _cachedGroupedAttemptedSkills = grouped
         return grouped
     }
