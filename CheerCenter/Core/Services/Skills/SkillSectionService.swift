@@ -79,30 +79,41 @@ class SkillSectionService: BaseCoreDataService {
     func getSectionStatistics(for routine: Routine) -> [String: SectionStats] {
         guard let skills = routine.skills as? Set<Skill> else { return [:] }
 
-        let groupedSkills = Dictionary(grouping: skills) { skill in
-            (CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName }) ?? "Unassigned"
+        // ⚡ Bolt: Single pass aggregation instead of Dictionary(grouping:)
+        struct TempStats {
+            var skillCount: Int = 0
+            var assignedSkillsCount: Int = 0
+            var totalAthletes: Int = 0
+            var sectionOrder: Int16 = 0
+        }
+
+        var tempStatsMap: [String: TempStats] = [:]
+
+        for skill in skills {
+            let sectionName = (CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName }) ?? "Unassigned"
+            var current = tempStatsMap[sectionName] ?? TempStats()
+
+            current.skillCount += 1
+            if current.skillCount == 1 {
+                current.sectionOrder = skill.sectionOrder
+            }
+
+            let athleteCount = skill.athletes?.count ?? 0
+            if athleteCount > 0 {
+                current.assignedSkillsCount += 1
+                current.totalAthletes += athleteCount
+            }
+
+            tempStatsMap[sectionName] = current
         }
 
         var stats: [String: SectionStats] = [:]
-
-        for (sectionName, sectionSkills) in groupedSkills {
-            // Optimized: Single pass calculation for assigned skills and total athletes
-            var assignedSkillsCount = 0
-            var totalAthletes = 0
-
-            for skill in sectionSkills {
-                let athleteCount = skill.athletes?.count ?? 0
-                if athleteCount > 0 {
-                    assignedSkillsCount += 1
-                    totalAthletes += athleteCount
-                }
-            }
-
-            stats[sectionName ?? "Unknown"] = SectionStats(
-                skillCount: sectionSkills.count,
-                assignedSkills: assignedSkillsCount,
-                totalAthletes: totalAthletes,
-                sectionOrder: sectionSkills.first?.sectionOrder ?? 0
+        for (sectionName, temp) in tempStatsMap {
+            stats[sectionName] = SectionStats(
+                skillCount: temp.skillCount,
+                assignedSkills: temp.assignedSkillsCount,
+                totalAthletes: temp.totalAthletes,
+                sectionOrder: temp.sectionOrder
             )
         }
 

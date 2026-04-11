@@ -110,9 +110,15 @@ final class SessionAnalyticsViewModel: ObservableObject {
             return [:]
         }
 
-        return Dictionary(grouping: performances) { performance in
-            performance.skill?.category?.name ?? "Unknown"
+        // ⚡ Bolt: Single pass aggregation instead of Dictionary(grouping:)
+        var grouped: [String: [SkillPerformance]] = [:]
+        for performance in performances {
+            let key = performance.skill?.category?.name ?? "Unknown"
+            var list = grouped[key] ?? []
+            list.append(performance)
+            grouped[key] = list
         }
+        return grouped
     }
 
     /// Get hit rate by category for a session
@@ -153,7 +159,14 @@ final class SessionAnalyticsViewModel: ObservableObject {
         }
 
         // Group performances by skill objectID
-        let grouped = Dictionary(grouping: rawPerformances) { $0.skill?.objectID }
+        // ⚡ Bolt: Single pass aggregation instead of Dictionary(grouping:)
+        var grouped: [NSManagedObjectID?: [SkillPerformance]] = [:]
+        for perf in rawPerformances {
+            let key = perf.skill?.objectID
+            var list = grouped[key] ?? []
+            list.append(perf)
+            grouped[key] = list
+        }
 
         // Process assigned performances
         var newMap: [NSManagedObjectID: [SkillPerformance]] = [:]
@@ -216,7 +229,14 @@ final class SessionAnalyticsViewModel: ObservableObject {
             return leftName < rightName
         }
 
-        let groups = Dictionary(grouping: sorted) { $0.sectionName ?? "Unassigned" }
+        // ⚡ Bolt: Single pass aggregation instead of Dictionary(grouping:)
+        var groups: [String: [Skill]] = [:]
+        for skill in sorted {
+            let key = skill.sectionName ?? "Unassigned"
+            var list = groups[key] ?? []
+            list.append(skill)
+            groups[key] = list
+        }
 
         return groups.map { key, value in
             GroupedSkillsData(name: key, skills: value.sorted { ($0.name ?? "") < ($1.name ?? "") })
