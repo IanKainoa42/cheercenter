@@ -607,10 +607,12 @@ These files have been modified 5-6 times in 14 days across multiple Jules "Daily
 
 Before staging any commit, delete all intermediate patch artifacts:
 - `*.orig` files (e.g., `StuntPositionPickersView.swift.orig`)
+- `*.patch` files (e.g., `RoutineScoring.patch` — committed in PR #782)
 - `patch.diff` or any `*.diff` files
+- Root-level `patch_*.sh`, `update_*.sh`, `test_*.sh`, `build_*.sh` scripts (e.g., `patch_routinescoring.sh` — committed in PR #782)
 - Temp Swift files not in the Xcode project
 
-These must not be committed. Jules merged a PR containing `.orig` and `patch.diff` files (PR #683) — they create noise in git history and can confuse builds.
+These must not be committed. All are now in `.gitignore`. Do not use `git add -f` — stage by specific path only. Violations: PR #683 (`.orig`/`.diff`), PRs #698, #706, #718 (`.orig`), PR #781 (`AddAthleteView.swift.orig`), PR #782 (`RoutineScoring.patch`, `patch_routinescoring.sh`).
 
 ## SwiftUI Accessibility: Slider Anti-Pattern
 

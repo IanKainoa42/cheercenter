@@ -47,10 +47,12 @@ These files have been modified 5-6 times in 14 days. Do not submit new tasks tar
 
 Before staging any commit, delete all intermediate patch artifacts:
 - `*.orig` files (e.g., `StuntPositionPickersView.swift.orig`)
+- `*.patch` files (e.g., `RoutineScoring.patch` — PR #782)
 - `patch.diff` or any `*.diff` files
+- Root-level `patch_*.sh`, `update_*.sh`, `test_*.sh`, `build_*.sh` scripts (e.g., `patch_routinescoring.sh` — PR #782)
 - Temp Swift files not in the Xcode project
 
-These must not be committed. Jules merged a PR containing `.orig` and `patch.diff` files (PR #683).
+These must not be committed. All are in `.gitignore`. Do not use `git add -f` — stage by specific path only. Violations: PR #683, #698, #706, #718 (`.orig`), PR #781 (`.orig`), PR #782 (`.patch`, `.sh`).
 
 ## SwiftUI Accessibility: Slider Anti-Pattern
 
