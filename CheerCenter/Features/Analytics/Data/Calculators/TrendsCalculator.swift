@@ -46,8 +46,10 @@ struct TrendsCalculator {
             return PerformanceDataPoint(date: date, hitRate: hitRate, deductions: deductions, attempts: attempts)
         }.sorted { $0.date < $1.date }
 
-        let improvementTrend = calculateImprovementTrend(from: performanceOverTime)
-        let consistencyTrend = calculateConsistencyTrend(from: performanceOverTime)
+        let hitRates = performanceOverTime.map { $0.hitRate }
+
+        let improvementTrend = calculateImprovementTrend(from: hitRates)
+        let consistencyTrend = calculateConsistencyTrend(from: hitRates)
         let recentForm = determineRecentForm(from: performanceOverTime)
         let skillProgressionHistory = calculateSkillProgression(from: performances)
         return AthleteTrendsData(
@@ -59,22 +61,20 @@ struct TrendsCalculator {
         )
     }
 
-    /// Calculates improvement trend using linear regression on performance data points
-    /// - Parameter dataPoints: Array of performance data points over time
+    /// Calculates improvement trend using linear regression on hit rates
+    /// - Parameter hitRates: Array of hit rates over time
     /// - Returns: Improvement trend value between -1 and 1
-    private static func calculateImprovementTrend(from dataPoints: [PerformanceDataPoint]) -> Double {
-        guard dataPoints.count >= 2 else { return 0 }
-        let hitRates = dataPoints.map { $0.hitRate }
+    private static func calculateImprovementTrend(from hitRates: [Double]) -> Double {
+        guard hitRates.count >= 2 else { return 0 }
         let slope = PerformanceCalculator.calculateLinearRegressionSlope(yValues: hitRates)
         return min(max(slope, -1.0), 1.0)
     }
 
     /// Calculates consistency trend based on variance in hit rates
-    /// - Parameter dataPoints: Array of performance data points over time
+    /// - Parameter hitRates: Array of hit rates over time
     /// - Returns: Consistency trend value between 0 and 1
-    private static func calculateConsistencyTrend(from dataPoints: [PerformanceDataPoint]) -> Double {
-        guard dataPoints.count >= 3 else { return 0.5 }
-        let hitRates = dataPoints.map { $0.hitRate }
+    private static func calculateConsistencyTrend(from hitRates: [Double]) -> Double {
+        guard hitRates.count >= 3 else { return 0.5 }
         return PerformanceCalculator.calculateConsistencyScore(yValues: hitRates)
     }
 
