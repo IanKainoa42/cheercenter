@@ -104,7 +104,7 @@ struct SkillPerformanceEditor: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
                 VStack(alignment: .trailing, spacing: 4) {
-                    Button("Assign Athletes") {
+                    Button(skill.isStuntOrToss ? "Assign Groups" : "Assign Athletes") {
                         openAssignment()
                     }
                     .font(.caption)

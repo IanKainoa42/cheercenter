@@ -77,7 +77,7 @@ struct PerformanceCalculator {
 
         let sortedPerformances = Array(performances).sorted { ($0.session?.date ?? Date.distantPast) < ($1.session?.date ?? Date.distantPast) }
 
-        let consistency = calculateConsistency(from: sortedPerformances)
+        let consistency = calculateConsistency(from: performances)
         let clutchFactor = calculateClutchFactor(from: sortedPerformances)
         let improvementRate = calculateImprovementRate(from: sortedPerformances)
 
@@ -126,23 +126,26 @@ struct PerformanceCalculator {
     static func calculateConsistencyScore(yValues: [Double]) -> Double {
         guard yValues.count > 1 else { return 1.0 }
         let count = Double(yValues.count)
+        // ⚡ Bolt: Replace multiple O(N) reductions with a single O(N) pass calculating sum and sum of squares
         var sum = 0.0
         var sumSquares = 0.0
-
-        for rate in yValues {
-            sum += rate
-            sumSquares += rate * rate
+        for y in yValues {
+            sum += y
+            sumSquares += y * y
         }
-
         let mean = sum / count
-        let variance = (sumSquares / count) - (mean * mean)
-        return max(0, 1.0 - sqrt(max(0, variance)))
+        let variance = max(0.0, (sumSquares / count) - (mean * mean))
+        return max(0, 1.0 - sqrt(variance))
     }
 
-    // MARK: - Shared Data Extraction Utilities
+    // MARK: - Consistency Analysis
     
-    /// Extracts a chronological array of hit rates per session from sorted performances
-    static func extractSessionHitRates(from sortedPerformances: [SkillPerformance]) -> [Double] {
+    /// Calculate performance consistency across sessions
+    /// - Parameter performances: Set of all performances to analyze
+    /// - Returns: Consistency score between 0 and 1, where 1 is perfectly consistent
+    static func calculateConsistency(from performances: Set<SkillPerformance>) -> Double {
+        let sortedPerformances = Array(performances).sorted { ($0.session?.date ?? Date.distantPast) < ($1.session?.date ?? Date.distantPast) }
+
         var hitRates: [Double] = []
         var currentSessionDate: Date? = nil
         var sessionAttempts = 0
@@ -169,22 +172,7 @@ struct PerformanceCalculator {
         if sessionAttempts > 0 {
             hitRates.append(Double(sessionHits) / Double(sessionAttempts))
         }
-        return hitRates
-    }
 
-    // MARK: - Consistency Analysis
-
-    /// Calculate performance consistency across sessions
-    /// - Parameter performances: Set of all performances to analyze
-    /// - Returns: Consistency score between 0 and 1, where 1 is perfectly consistent
-    static func calculateConsistency(from performances: Set<SkillPerformance>) -> Double {
-        let sortedPerformances = Array(performances).sorted { ($0.session?.date ?? Date.distantPast) < ($1.session?.date ?? Date.distantPast) }
-        return calculateConsistency(from: sortedPerformances)
-    }
-
-    /// Calculate performance consistency across sessions using pre-sorted performances
-    static func calculateConsistency(from sortedPerformances: [SkillPerformance]) -> Double {
-        let hitRates = extractSessionHitRates(from: sortedPerformances)
         return calculateConsistencyScore(yValues: hitRates)
     }
     
@@ -286,7 +274,33 @@ struct PerformanceCalculator {
     private static func calculateImprovementRate(from sortedPerformances: [SkillPerformance]) -> Double {
         guard sortedPerformances.count >= 3 else { return 0.0 }
 
-        let hitRates = extractSessionHitRates(from: sortedPerformances)
+        // ⚡ Bolt: Replace O(N^2) Dictionary grouping and firstIndex with O(N) contiguous pass
+        var hitRates: [Double] = []
+        var currentSessionDate: Date? = nil
+        var sessionAttempts = 0
+        var sessionHits = 0
+
+        for performance in sortedPerformances {
+            let date = performance.session?.date ?? Date()
+
+            if currentSessionDate != date {
+                if sessionAttempts > 0 {
+                    hitRates.append(Double(sessionHits) / Double(sessionAttempts))
+                }
+                currentSessionDate = date
+                sessionAttempts = 0
+                sessionHits = 0
+            }
+
+            sessionAttempts += 1
+            if performance.statusValue.isHit {
+                sessionHits += 1
+            }
+        }
+
+        if sessionAttempts > 0 {
+            hitRates.append(Double(sessionHits) / Double(sessionAttempts))
+        }
 
         guard hitRates.count >= 2 else { return 0.0 }
         
