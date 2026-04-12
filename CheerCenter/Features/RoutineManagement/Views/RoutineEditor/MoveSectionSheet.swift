@@ -46,6 +46,7 @@ struct MoveSectionSheet: View {
                         onSectionChosen(section)
                         dismiss()
                     }
+                    .fontWeight(.bold)
                     .disabled(selectedSection == nil)
                 }
                 ToolbarItem(placement: .cancellationAction) {

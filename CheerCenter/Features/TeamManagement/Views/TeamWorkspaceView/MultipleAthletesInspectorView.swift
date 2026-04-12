@@ -47,6 +47,7 @@ struct MultipleAthletesInspectorView: View {
                     Button(action: { dismiss() }) {
                         Text("Done")
                     }
+                    .fontWeight(.bold)
                 }
             }
             .onAppear {

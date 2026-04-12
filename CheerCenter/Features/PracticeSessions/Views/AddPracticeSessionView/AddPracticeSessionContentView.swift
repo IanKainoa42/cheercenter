@@ -84,6 +84,7 @@ struct AddPracticeSessionContentView: View {
                     Button("Log Session") {
                         // Save logic will be handled by parent
                     }
+                    .fontWeight(.bold)
                     .disabled(routine == nil)
                 }
             }

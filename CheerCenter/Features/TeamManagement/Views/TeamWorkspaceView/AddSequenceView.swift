@@ -85,6 +85,7 @@ struct AddSequenceView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Create", action: createSequence)
+                        .fontWeight(.bold)
                         .disabled(sequenceName.isEmpty)
                 }
             }

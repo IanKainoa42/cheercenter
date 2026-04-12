@@ -76,7 +76,7 @@ struct JumpSectionCard: View {
                             try? viewContext.save()
                             showingConfiguration = false
                         }
-                        .fontWeight(.semibold)
+                        .fontWeight(.bold)
                     }
                 }
             }
