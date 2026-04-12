@@ -5,3 +5,6 @@
 ## $(date +%Y-%m-%d) - Optimization: Grouping Redundancy in Scoring
 **Learning:** Found performance issues where `Dictionary(grouping:)` is repeatedly used on collections to calculate multiple sum values over each group using `.reduce(0)`. This causes redundant allocations and repetitive traversals of each collection.
 **Action:** Replaced `Dictionary(grouping:)` combined with `.reduce` functions inside `.map` blocks with a single O(N) traversal. A local dictionary accumulator stores aggregated tuples dynamically, which significantly reduces intermediate array allocations and traversal complexity during real-time scoring.
+## 2025-10-05 - Centralized Extraction Over Duplicated Mapping
+**Learning:** Found multiple analytics calculators performing redundant `O(N log N)` sorting and identical `O(N)` mapping passes on the exact same `Set<SkillPerformance>` data across different methods (`TrendsCalculator` vs `PerformanceCalculator`). Furthermore, basic statistics functions like `calculateConsistencyScore` were using multiple chained `.reduce` calls leading to redundant iterations.
+**Action:** Centralized shared data aggregation logic (like `extractSessionHitRates`) into a shared utility and passed the resultant arrays to downstream functions. Consolidated `.reduce` logic into a single contiguous O(N) loop to compute variance efficiently.
