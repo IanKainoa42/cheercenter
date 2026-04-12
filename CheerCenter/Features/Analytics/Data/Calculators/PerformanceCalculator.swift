@@ -125,11 +125,16 @@ struct PerformanceCalculator {
     /// Calculates consistency based on variance from mean
     static func calculateConsistencyScore(yValues: [Double]) -> Double {
         guard yValues.count > 1 else { return 1.0 }
-        let mean = yValues.reduce(0, +) / Double(yValues.count)
-        let variance = yValues.reduce(0) { sum, rate in
-            let diff = rate - mean
-            return sum + (diff * diff)
-        } / Double(yValues.count)
+        let count = Double(yValues.count)
+        // ⚡ Bolt: Replace multiple O(N) reductions with a single O(N) pass calculating sum and sum of squares
+        var sum = 0.0
+        var sumSquares = 0.0
+        for y in yValues {
+            sum += y
+            sumSquares += y * y
+        }
+        let mean = sum / count
+        let variance = max(0.0, (sumSquares / count) - (mean * mean))
         return max(0, 1.0 - sqrt(variance))
     }
 
