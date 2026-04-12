@@ -24,7 +24,7 @@ struct StuntGroupManagementView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if isPresented {
-                ToolbarItem(placement: .confirmationAction) {
+                ToolbarItem(placement: .cancellationAction) {
                     Button("Done") {
                         dismiss()
                     }
