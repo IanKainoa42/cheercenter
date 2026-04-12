@@ -83,8 +83,8 @@ struct CreateSequenceFromSkillsView: View {
                     Button("Create") {
                         createSequence()
                     }
+                    .fontWeight(.bold)
                     .disabled(sequenceName.isEmpty || isCreating)
-                    .fontWeight(.semibold)
                 }
             }
         }

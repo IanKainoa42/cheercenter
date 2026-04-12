@@ -58,6 +58,7 @@ struct CreateSectionView: View {
                     Button("Create") {
                         createSection()
                     }
+                    .fontWeight(.bold)
                     .disabled(sectionName.isEmpty)
                 }
             }
