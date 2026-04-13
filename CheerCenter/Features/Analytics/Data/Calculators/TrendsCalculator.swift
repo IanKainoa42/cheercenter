@@ -28,22 +28,40 @@ struct TrendsCalculator {
                 recentForm: .average
             )
         }
-        let groupedBySession = Dictionary(grouping: performances) { $0.session?.date ?? Date() }
-        let performanceOverTime: [PerformanceDataPoint] = groupedBySession.compactMap { date, sessionPerformances in
-            // ⚡ Bolt: Consolidate multiple O(N) traversals (.filter.count, .reduce) into a single pass
-            var hits = 0
-            var deductions = 0.0
-            let attempts = sessionPerformances.count
+        // ⚡ Bolt: Replace O(N) Dictionary grouping and intermediate array allocations with a localized map.
+        // We use an O(N) pass to group aggregate statistics, avoiding intermediate sub-arrays entirely,
+        // and only sorting the much smaller resulting groups.
+        var sessionAggregates: [Date: (hits: Int, deductions: Double, attempts: Int)] = [:]
 
-            for perf in sessionPerformances {
-                if perf.statusValue.isHit {
-                    hits += 1
-                }
-                deductions += max(perf.deductionValue, 0)
+        let fallbackDate = Date()
+        for performance in performances {
+            let date = performance.session?.date ?? fallbackDate
+            let isHit = performance.statusValue.isHit
+            let deduction = max(performance.deductionValue, 0)
+
+            if let existing = sessionAggregates[date] {
+                sessionAggregates[date] = (
+                    hits: existing.hits + (isHit ? 1 : 0),
+                    deductions: existing.deductions + deduction,
+                    attempts: existing.attempts + 1
+                )
+            } else {
+                sessionAggregates[date] = (
+                    hits: isHit ? 1 : 0,
+                    deductions: deduction,
+                    attempts: 1
+                )
             }
+        }
 
-            let hitRate = attempts > 0 ? Double(hits) / Double(attempts) : 0
-            return PerformanceDataPoint(date: date, hitRate: hitRate, deductions: deductions, attempts: attempts)
+        let performanceOverTime: [PerformanceDataPoint] = sessionAggregates.map { date, aggregate in
+            let hitRate = aggregate.attempts > 0 ? Double(aggregate.hits) / Double(aggregate.attempts) : 0
+            return PerformanceDataPoint(
+                date: date,
+                hitRate: hitRate,
+                deductions: aggregate.deductions,
+                attempts: aggregate.attempts
+            )
         }.sorted { $0.date < $1.date }
 
         let hitRates = performanceOverTime.map { $0.hitRate }
