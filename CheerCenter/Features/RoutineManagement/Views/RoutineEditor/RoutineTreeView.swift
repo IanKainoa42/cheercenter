@@ -554,7 +554,7 @@ struct TreeSkillRowView: View {
             .onTapGesture {
                 onTap()
             }
-            .accessibilityAddTraits(.isButton)
+            .accessibilityAddTraits(isSelected && isMultiSelectMode ? [.isButton, .isSelected] : [.isButton])
             .contextMenu {
                 skillContextMenu
             }

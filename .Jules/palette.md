@@ -8,3 +8,7 @@
 ## 2024-10-25 - Use ToolbarItemGroup for multiple buttons in a ToolbarItem
 **Learning:** In SwiftUI, placing multiple buttons in an `HStack` inside a `ToolbarItem(placement: .primaryAction)` can cause them to lose their standard iOS navigation bar spacing, touch target optimizations, and native layout behavior (like moving to an overflow menu automatically).
 **Action:** Always use `ToolbarItemGroup(placement: .primaryAction)` when placing multiple buttons in the toolbar rather than a single `ToolbarItem` wrapping an `HStack`.
+
+## 2024-11-20 - Use `.cancellationAction` for modal dismissals
+**Learning:** Using `.confirmationAction` for modal dismissal buttons (like "Done" or "Cancel") places them on the trailing edge, which can lead to crowding if there are primary actions there, and violates standard iOS modal navigation patterns which expect dismissal on the leading edge.
+**Action:** Always assign modal dismissal buttons to `ToolbarItem(placement: .cancellationAction)` to ensure they align to the leading edge correctly.
