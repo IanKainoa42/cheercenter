@@ -254,6 +254,7 @@ struct RunThruDetailEntryView: View {
         }) {
             HStack {
                 Image(systemName: "plus.circle.fill")
+                    .accessibilityHidden(true)
                 Text("Add Another Deduction")
             }
             .font(.subheadline)

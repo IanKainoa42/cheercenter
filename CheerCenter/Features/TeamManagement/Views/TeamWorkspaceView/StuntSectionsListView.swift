@@ -24,6 +24,7 @@ struct StuntSectionsListView: View {
                     Button(action: onAddSection) {
                         HStack(spacing: AppConfiguration.UI.smallPadding) {
                             Image(systemName: "plus.circle.fill")
+                                .accessibilityHidden(true)
                             Text("New Section")
                         }
                         .font(.subheadline)

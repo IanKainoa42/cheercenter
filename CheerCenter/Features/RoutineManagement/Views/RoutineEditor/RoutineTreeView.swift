@@ -84,6 +84,7 @@ struct RoutineTreeView: View {
             Button(action: addNewSection) {
                 HStack(spacing: 12) {
                     Image(systemName: "plus.circle.fill")
+                        .accessibilityHidden(true)
                         .font(.body)
                         .foregroundColor(.accentColor)
 
