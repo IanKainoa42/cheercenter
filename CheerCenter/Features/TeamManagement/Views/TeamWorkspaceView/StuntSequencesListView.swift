@@ -30,6 +30,7 @@ struct StuntSequencesListView: View {
                     Button(action: onAddSection) {
                         HStack {
                             Image(systemName: "plus.circle.fill")
+                                .accessibilityHidden(true)
                             Text("New Sequence")
                         }
                         .font(.subheadline)
