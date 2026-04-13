@@ -67,6 +67,7 @@ struct QuickStuntGroupCountSheet: View {
                     .fontWeight(.bold)
                 }
             }
+            .interactiveDismissDisabled()
         }
     }
 }
