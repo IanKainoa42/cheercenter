@@ -83,10 +83,7 @@ struct CompetitionAnalyticsView: View {
         HStack(spacing: 12) {
             // Grand Total
             VStack(alignment: .leading, spacing: 4) {
-                Text("Grand Total")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                    .textCase(.uppercase)
+                SectionHeader("Grand Total")
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text(String(format: "%.1f", totalEarned - totalDeductions))
                         .font(.title)
@@ -104,10 +101,7 @@ struct CompetitionAnalyticsView: View {
 
             // Performance Yield
             VStack(alignment: .leading, spacing: 4) {
-                Text("Performance Yield")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                    .textCase(.uppercase)
+                SectionHeader("Performance Yield")
                 Text(String(format: "%.1f%%", efficiency))
                     .font(.title)
                     .fontWeight(.bold)
