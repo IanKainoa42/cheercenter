@@ -34,7 +34,7 @@ struct StuntGroupSelectionRow: View {
                             .foregroundColor(.primary)
 
                         let filledCount = group.filledPositionsCount
-                        StuntGroupStatusBadge(filledCount: filledCount)
+                        StuntGroupStatusBadge(stuntGroup: group)
 
                         Group {
                             if let flyer = group.flyer {
@@ -54,7 +54,12 @@ struct StuntGroupSelectionRow: View {
             }
             .buttonStyle(PlainButtonStyle())
             .accessibilityElement(children: .combine)
-            .accessibilityLabel("\(group.name ?? "Unnamed Group"), \(group.filledPositionsCount == StuntPosition.all.count ? "Complete" : "In Progress") (\(group.filledPositionsCount) of \(StuntPosition.all.count))")
+            .accessibilityLabel({
+                let isFull = group.filledPositionsCount == StuntPosition.all.count
+                let isReady = group.hasRequiredPositions
+                let statusText = isFull ? "Complete" : (isReady ? "Ready" : "Incomplete")
+                return "\(group.name ?? "Unnamed Group"), \(statusText) (\(group.filledPositionsCount) of \(StuntPosition.all.count))"
+            }())
             .accessibilityHint(isSelected ? "Deselects stunt group" : "Selects stunt group")
             .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : [.isButton])
         }
