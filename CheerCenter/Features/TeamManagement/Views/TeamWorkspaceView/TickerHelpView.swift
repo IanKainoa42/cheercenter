@@ -40,7 +40,7 @@ struct TickerHelpView: View {
             .navigationTitle("Scoring Legend")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
+                ToolbarItem(placement: .cancellationAction) {
                     Button("Done") {
                         dismiss()
                     }

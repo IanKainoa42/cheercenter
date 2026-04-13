@@ -97,7 +97,7 @@ struct SequenceRowView: View {
                 onTap()
             }
             .accessibilityHint(isMultiSelectMode ? "Toggles selection" : "Views sequence details")
-            .accessibilityAddTraits(.isButton)
+            .accessibilityAddTraits(isSelected && isMultiSelectMode ? [.isButton, .isSelected] : [.isButton])
 
             // Child skills (nested)
             if isExpanded && !childSkills.isEmpty {

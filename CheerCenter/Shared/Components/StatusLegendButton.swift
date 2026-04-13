@@ -35,7 +35,7 @@ struct StatusLegendButton<Legend: View>: View {
                 .navigationTitle("Legend")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
+                    ToolbarItem(placement: .cancellationAction) {
                         Button("Done") {
                             showingLegend = false
                         }
