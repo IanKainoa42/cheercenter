@@ -17,10 +17,7 @@ struct SkillFilterView: View {
             // Difficulty Filters
             if !lockedFilters.contains(.difficultyLevel) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Difficulty")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                        .textCase(.uppercase)
+                    SectionHeader("Difficulty")
 
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
@@ -42,10 +39,7 @@ struct SkillFilterView: View {
             // Category Filters
             if !lockedFilters.contains(.category) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Category")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                        .textCase(.uppercase)
+                    SectionHeader("Category")
 
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
@@ -66,10 +60,7 @@ struct SkillFilterView: View {
             // Style Filter
             if !lockedFilters.contains(.style) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Style")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                        .textCase(.uppercase)
+                    SectionHeader("Style")
 
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
@@ -92,10 +83,7 @@ struct SkillFilterView: View {
                 || filterOptions.category == .runningTumbling)
                 && !lockedFilters.contains(.tumblingStyle) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Tumbling Type")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                        .textCase(.uppercase)
+                    SectionHeader("Tumbling Type")
 
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
