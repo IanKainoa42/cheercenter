@@ -178,9 +178,8 @@ class TeamDashboardViewModel: ObservableObject {
                 let performances = skill.performances as? Set<SkillPerformance> ?? []
                 let attempts = performances.count
                 if attempts > 0 {
-                    // Logic: A hit is 0 deduction.
                     var hits = 0
-                    for performance in performances where performance.deductionValue == 0 { hits += 1 }
+                    for performance in performances where performance.statusValue.isHit { hits += 1 }
                     let skillProbability = Double(hits) / Double(attempts)
                     jointProbability *= skillProbability
                     trackedSkillCount += 1
@@ -299,7 +298,7 @@ class TeamDashboardViewModel: ObservableObject {
 
             if attempts > 0 {
                 var hits = 0
-                for performance in performances where performance.deductionValue == 0 { hits += 1 }
+                for performance in performances where performance.statusValue.isHit { hits += 1 }
                 let misses = attempts - hits
                 let rate = Double(hits) / Double(attempts)
 
