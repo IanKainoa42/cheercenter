@@ -30,6 +30,11 @@ extension StuntGroup {
         return count
     }
 
+    /// Checks if the stunt group has the minimum required positions filled (Flyer, Spotter, Main Base).
+    var hasRequiredPositions: Bool {
+        flyer != nil && spotter != nil && mainBase != nil
+    }
+
     /// Safely retrieves the athlete for a given position key.
     /// - Parameter positionKey: The string key for the position (e.g., "flyer").
     /// - Returns: The assigned `Athlete` or `nil`.
