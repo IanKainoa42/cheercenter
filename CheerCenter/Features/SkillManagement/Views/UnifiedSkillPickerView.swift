@@ -414,7 +414,7 @@ struct UnifiedSkillPickerView: View {
             }
         }
 
-        ToolbarItem(placement: .confirmationAction) {
+        ToolbarItem(placement: .navigationBarTrailing) {
             if pickerViewModel.isLoading {
                 ProgressView()
             } else if case .selection(let binding) = mode {
