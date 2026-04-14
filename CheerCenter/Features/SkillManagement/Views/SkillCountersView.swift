@@ -115,6 +115,7 @@ struct CategorySkillCounterView: View {
             .accessibilityElement(children: .combine)
             .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
             .accessibilityHint("Toggles details")
+            .accessibilityAddTraits(isExpanded ? [.isButton, .isSelected] : [.isButton])
             // Expanded details
             if isExpanded {
                 VStack(spacing: SharedLayout.expandedVStackSpacing) {
