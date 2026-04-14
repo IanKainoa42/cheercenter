@@ -1,17 +1,12 @@
+import CheerRulesKit
 import Foundation
-
-enum MistakeType: String, CaseIterable, Sendable {
-    case bobble
-    case fall
-    case majorFall
-}
 
 struct HitRateCalculator {
 
     struct MistakeEntry: Sendable {
         let sectionName: String
         let skillName: String
-        let mistakeType: MistakeType
+        let mistakeType: PerformanceStatus
     }
 
     /// Hit rate = (totalSlots - mistakeCount) / totalSlots
