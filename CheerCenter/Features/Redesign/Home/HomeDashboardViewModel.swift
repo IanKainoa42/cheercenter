@@ -51,11 +51,20 @@ class HomeDashboardViewModel: ObservableObject {
 
             var rates: [Double] = []
             for runThru in recentRunThrus {
-                let mistakes = runThru.mistakesArray.map {
-                    HitRateCalculator.MistakeEntry(
-                        sectionName: $0.sectionName,
-                        skillName: $0.skillName,
-                        mistakeType: MistakeType(rawValue: $0.mistakeType) ?? .bobble
+                let mistakes = runThru.mistakesArray.map { mistake -> HitRateCalculator.MistakeEntry in
+                    // Manual mapping for legacy records to preserve granularity
+                    let mappedType: PerformanceStatus
+                    switch mistake.mistakeType {
+                    case "bobble": mappedType = .buildingBobble
+                    case "fall": mappedType = .buildingFall
+                    case "majorFall": mappedType = .majorBuildingFall
+                    default: mappedType = PerformanceStatus(rawValue: mistake.mistakeType) ?? .multipleIssues
+                    }
+
+                    return HitRateCalculator.MistakeEntry(
+                        sectionName: mistake.sectionName,
+                        skillName: mistake.skillName,
+                        mistakeType: mappedType
                     )
                 }
                 rates.append(HitRateCalculator.hitRate(totalSkillSlots: totalSlots, mistakes: mistakes))

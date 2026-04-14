@@ -1,3 +1,4 @@
+import CheerRulesKit
 import CoreData
 import Foundation
 
@@ -15,7 +16,7 @@ class RunThruService: BaseCoreDataService {
 
     func addMistake(
         to runThru: RunThru,
-        type: MistakeType,
+        type: PerformanceStatus,
         sectionName: String,
         skillName: String,
         groupName: String?,

@@ -1,8 +1,9 @@
+import CheerRulesKit
 import SwiftUI
 
 struct MistakeSheetView: View {
     let targetName: String
-    let onSelect: (MistakeType) -> Void
+    let onSelect: (PerformanceStatus) -> Void
     let onCancel: () -> Void
 
     var body: some View {
@@ -20,19 +21,19 @@ struct MistakeSheetView: View {
             // Mistake type buttons
             VStack(spacing: 12) {
                 mistakeButton(
-                    type: .bobble,
+                    type: .buildingBobble,
                     label: "Bobble",
                     symbol: "arrow.up.arrow.down",
                     color: RedesignColors.warning
                 )
                 mistakeButton(
-                    type: .fall,
+                    type: .buildingFall,
                     label: "Fall",
                     symbol: "arrow.down",
                     color: RedesignColors.textPrimary
                 )
                 mistakeButton(
-                    type: .majorFall,
+                    type: .majorBuildingFall,
                     label: "Major",
                     symbol: "exclamationmark.triangle.fill",
                     color: RedesignColors.mistake
@@ -56,7 +57,7 @@ struct MistakeSheetView: View {
 
     @ViewBuilder
     private func mistakeButton(
-        type: MistakeType,
+        type: PerformanceStatus,
         label: String,
         symbol: String,
         color: Color

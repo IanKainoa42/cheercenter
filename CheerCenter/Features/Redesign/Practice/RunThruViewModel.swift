@@ -1,3 +1,4 @@
+import CheerRulesKit
 import Foundation
 
 // MARK: - Supporting Types
@@ -25,7 +26,7 @@ struct MistakeTarget: Identifiable, Hashable {
 struct LoggedMistake: Identifiable {
     let id = UUID()
     let target: MistakeTarget
-    let type: MistakeType
+    let type: PerformanceStatus
 }
 
 // MARK: - ViewModel
@@ -144,7 +145,7 @@ class RunThruViewModel: ObservableObject {
         showMistakeSheet = true
     }
 
-    func logMistake(type: MistakeType) {
+    func logMistake(type: PerformanceStatus) {
         guard let target = selectedMistakeTarget,
               let sectionIndex = selectedSectionIndex,
               sections.indices.contains(sectionIndex) else {
