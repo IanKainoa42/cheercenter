@@ -140,12 +140,10 @@ struct PerformanceCalculator {
 
     // MARK: - Consistency Analysis
     
-    /// Calculate performance consistency across sessions
-    /// - Parameter performances: Set of all performances to analyze
-    /// - Returns: Consistency score between 0 and 1, where 1 is perfectly consistent
-    static func calculateConsistency(from performances: Set<SkillPerformance>) -> Double {
-        let sortedPerformances = Array(performances).sorted { ($0.session?.date ?? Date.distantPast) < ($1.session?.date ?? Date.distantPast) }
-
+    /// Extracts chronological hit rates per session from a sorted array of performances
+    /// - Parameter sortedPerformances: Array of performances sorted by date
+    /// - Returns: An array of hit rates (Double between 0 and 1) for each distinct session
+    static func extractSessionHitRates(from sortedPerformances: [SkillPerformance]) -> [Double] {
         var hitRates: [Double] = []
         var currentSessionDate: Date? = nil
         var sessionAttempts = 0
@@ -173,6 +171,15 @@ struct PerformanceCalculator {
             hitRates.append(Double(sessionHits) / Double(sessionAttempts))
         }
 
+        return hitRates
+    }
+
+    /// Calculate performance consistency across sessions
+    /// - Parameter performances: Set of all performances to analyze
+    /// - Returns: Consistency score between 0 and 1, where 1 is perfectly consistent
+    static func calculateConsistency(from performances: Set<SkillPerformance>) -> Double {
+        let sortedPerformances = Array(performances).sorted { ($0.session?.date ?? Date.distantPast) < ($1.session?.date ?? Date.distantPast) }
+        let hitRates = extractSessionHitRates(from: sortedPerformances)
         return calculateConsistencyScore(yValues: hitRates)
     }
     
@@ -274,33 +281,8 @@ struct PerformanceCalculator {
     private static func calculateImprovementRate(from sortedPerformances: [SkillPerformance]) -> Double {
         guard sortedPerformances.count >= 3 else { return 0.0 }
 
-        // ⚡ Bolt: Replace O(N^2) Dictionary grouping and firstIndex with O(N) contiguous pass
-        var hitRates: [Double] = []
-        var currentSessionDate: Date? = nil
-        var sessionAttempts = 0
-        var sessionHits = 0
-
-        for performance in sortedPerformances {
-            let date = performance.session?.date ?? Date()
-
-            if currentSessionDate != date {
-                if sessionAttempts > 0 {
-                    hitRates.append(Double(sessionHits) / Double(sessionAttempts))
-                }
-                currentSessionDate = date
-                sessionAttempts = 0
-                sessionHits = 0
-            }
-
-            sessionAttempts += 1
-            if performance.statusValue.isHit {
-                sessionHits += 1
-            }
-        }
-
-        if sessionAttempts > 0 {
-            hitRates.append(Double(sessionHits) / Double(sessionAttempts))
-        }
+        // ⚡ Bolt: Use shared session hit rate extraction to avoid O(N) duplication
+        let hitRates = extractSessionHitRates(from: sortedPerformances)
 
         guard hitRates.count >= 2 else { return 0.0 }
         

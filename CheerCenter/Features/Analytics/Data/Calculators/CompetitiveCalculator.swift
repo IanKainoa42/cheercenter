@@ -29,46 +29,41 @@ struct CompetitiveCalculator {
         var seasonHits = 0
         var seasonDeductions = 0.0
 
-        // ⚡ Bolt: Consolidate multiple independent O(N) traversals into a single pass
-        for performance in performances {
-            if performance.statusValue.isHit { seasonHits += 1 }
-            let deduction = performance.deductionValue
-            if deduction > 0 { seasonDeductions += deduction }
-        }
-
         let sortedPerformances = Array(performances).sorted { ($0.session?.date ?? Date.distantPast) < ($1.session?.date ?? Date.distantPast) }
+        let lastDate = sortedPerformances.last?.session?.date
 
-        // ⚡ Bolt: Replaced O(N^2) Dictionary grouping and multiple iterations with a single O(N) pass over sorted array
+        // ⚡ Bolt: Combine season-level metrics with session-level parsing in a single O(N) pass
         var bestSessionHitRate = 0.0
         var mostAttemptsInSession = 0
         var currentSessionDate: Date? = nil
         var sessionAttempts = 0
-        var sessionHits = 0
-        var lastDate: Date? = nil
+        var currentSessionHits = 0
 
         for performance in sortedPerformances {
-            let date = performance.session?.date ?? Date()
+            if performance.statusValue.isHit { seasonHits += 1 }
+            let deduction = performance.deductionValue
+            if deduction > 0 { seasonDeductions += deduction }
 
+            let date = performance.session?.date ?? Date()
             if currentSessionDate != date {
                 if sessionAttempts > 0 {
-                    let hitRate = Double(sessionHits) / Double(sessionAttempts)
+                    let hitRate = Double(currentSessionHits) / Double(sessionAttempts)
                     if hitRate > bestSessionHitRate { bestSessionHitRate = hitRate }
                     if sessionAttempts > mostAttemptsInSession { mostAttemptsInSession = sessionAttempts }
                 }
                 currentSessionDate = date
                 sessionAttempts = 0
-                sessionHits = 0
+                currentSessionHits = 0
             }
 
             sessionAttempts += 1
             if performance.statusValue.isHit {
-                sessionHits += 1
+                currentSessionHits += 1
             }
-            lastDate = date
         }
 
         if sessionAttempts > 0 {
-            let hitRate = Double(sessionHits) / Double(sessionAttempts)
+            let hitRate = Double(currentSessionHits) / Double(sessionAttempts)
             if hitRate > bestSessionHitRate { bestSessionHitRate = hitRate }
             if sessionAttempts > mostAttemptsInSession { mostAttemptsInSession = sessionAttempts }
         }
@@ -135,40 +130,37 @@ struct CompetitiveCalculator {
             var seasonHits = 0
             var seasonDeductions = 0.0
 
-            for performance in performances {
-                if performance.statusValue.isHit { seasonHits += 1 }
-                let deduction = performance.deductionValue
-                if deduction > 0 { seasonDeductions += deduction }
-            }
-
             let sortedPerformances = Array(performances).sorted { ($0.session?.date ?? Date.distantPast) < ($1.session?.date ?? Date.distantPast) }
+            let lastDate = sortedPerformances.last?.session?.date
 
             var bestSessionHitRate = 0.0
             var mostAttemptsInSession = 0
             var currentSessionDate: Date? = nil
             var sessionAttempts = 0
-            var sessionHits = 0
-            var lastDate: Date? = nil
+            var currentSessionHits = 0
 
             for performance in sortedPerformances {
+                if performance.statusValue.isHit { seasonHits += 1 }
+                let deduction = performance.deductionValue
+                if deduction > 0 { seasonDeductions += deduction }
+
                 let date = performance.session?.date ?? Date()
                 if currentSessionDate != date {
                     if sessionAttempts > 0 {
-                        let hitRate = Double(sessionHits) / Double(sessionAttempts)
+                        let hitRate = Double(currentSessionHits) / Double(sessionAttempts)
                         if hitRate > bestSessionHitRate { bestSessionHitRate = hitRate }
                         if sessionAttempts > mostAttemptsInSession { mostAttemptsInSession = sessionAttempts }
                     }
                     currentSessionDate = date
                     sessionAttempts = 0
-                    sessionHits = 0
+                    currentSessionHits = 0
                 }
                 sessionAttempts += 1
-                if performance.statusValue.isHit { sessionHits += 1 }
-                lastDate = date
+                if performance.statusValue.isHit { currentSessionHits += 1 }
             }
 
             if sessionAttempts > 0 {
-                let hitRate = Double(sessionHits) / Double(sessionAttempts)
+                let hitRate = Double(currentSessionHits) / Double(sessionAttempts)
                 if hitRate > bestSessionHitRate { bestSessionHitRate = hitRate }
                 if sessionAttempts > mostAttemptsInSession { mostAttemptsInSession = sessionAttempts }
             }
