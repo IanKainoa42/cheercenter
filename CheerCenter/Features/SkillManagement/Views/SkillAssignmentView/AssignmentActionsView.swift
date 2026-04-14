@@ -43,7 +43,7 @@ struct AssignmentActionsView: View {
                 )
 
                 ActionButtonView(
-                    title: "Assign Groups",
+                    title: hasAssignments ? "Manage Assigned Groups" : "Assign Groups",
                     action: onAssignExistingGroup,
                     style: .secondary,
                     isLoading: isAssigning,
@@ -63,7 +63,7 @@ struct AssignmentActionsView: View {
                 }
             } else {
                 ActionButtonView(
-                    title: "Assign Athletes",
+                    title: hasAssignments ? "Manage Assigned Athletes" : "Assign Athletes",
                     action: onModifyAthletes,
                     style: .primary,
                     isLoading: isAssigning,
