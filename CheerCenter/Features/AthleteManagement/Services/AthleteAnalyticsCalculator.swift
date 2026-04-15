@@ -36,13 +36,13 @@ struct AthleteAnalyticsCalculator {
         for performance in recentPerformances where performance.statusValue.isHit { recentHits += 1 }
         let recentHitRate = !recentPerformances.isEmpty ? Double(recentHits) / Double(recentPerformances.count) : 0
 
-        let recentForm: String
+        let recentForm: RecentFormStatus
         switch recentHitRate {
-        case 0.9...: recentForm = "Excellent"
-        case 0.75..<0.9: recentForm = "Good"
-        case 0.6..<0.75: recentForm = "Average"
-        case 0.4..<0.6: recentForm = "Declining"
-        default: recentForm = "Struggling"
+        case 0.9...: recentForm = .excellent
+        case 0.75..<0.9: recentForm = .good
+        case 0.6..<0.75: recentForm = .average
+        case 0.4..<0.6: recentForm = .concerningDecline
+        default: recentForm = .needsImprovement
         }
 
         return AthleteQuickStats(

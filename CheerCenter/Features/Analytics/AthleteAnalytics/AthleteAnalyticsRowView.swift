@@ -180,7 +180,7 @@ struct AthleteAnalyticsRowView: View {
                             Text("Form")
                                 .font(.caption2)
                                 .foregroundColor(AppConfiguration.Colors.secondaryText)
-                            Text(rowViewModel.quickStats.recentForm)
+                            Text(rowViewModel.quickStats.recentForm.rawValue)
                                 .font(.caption.weight(.medium))
                                 .foregroundColor(formColor(rowViewModel.quickStats.recentForm))
                         }
@@ -409,10 +409,10 @@ struct AthleteAnalyticsRowView: View {
     private var performanceGradient: LinearGradient {
         let colors: [Color]
         switch rowViewModel.quickStats.recentForm {
-        case "Excellent": colors = [AppConfiguration.Colors.success, AppConfiguration.Colors.info]
-        case "Good": colors = [AppConfiguration.Colors.info, .cyan]
-        case "Average": colors = [AppConfiguration.Colors.warning, .yellow]
-        case "Declining": colors = [AppConfiguration.Colors.warning, AppConfiguration.Colors.error]
+        case .excellent: colors = [AppConfiguration.Colors.success, AppConfiguration.Colors.info]
+        case .good: colors = [AppConfiguration.Colors.info, .cyan]
+        case .average: colors = [AppConfiguration.Colors.warning, .yellow]
+        case .concerningDecline: colors = [AppConfiguration.Colors.warning, AppConfiguration.Colors.error]
         default: colors = [AppConfiguration.Colors.error, AppConfiguration.Colors.accent]
         }
         return LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing)
@@ -502,12 +502,12 @@ struct AthleteAnalyticsRowView: View {
         }
     }
 
-    private func formColor(_ form: String) -> Color {
+    private func formColor(_ form: RecentFormStatus) -> Color {
         switch form {
-        case "Excellent": return AppConfiguration.Colors.success
-        case "Good": return AppConfiguration.Colors.info
-        case "Average": return AppConfiguration.Colors.warning
-        case "Declining": return AppConfiguration.Colors.error
+        case .excellent: return AppConfiguration.Colors.success
+        case .good: return AppConfiguration.Colors.info
+        case .average: return AppConfiguration.Colors.warning
+        case .concerningDecline: return AppConfiguration.Colors.error
         default: return AppConfiguration.Colors.accent
         }
     }
