@@ -111,7 +111,7 @@ struct RoutineTreeView: View {
                     .navigationTitle("Edit Skill")
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
+                        ToolbarItem(placement: .cancellationAction) {
                             Button("Done") {
                                 skillToEdit = nil
                                 showingEditSkill = false
