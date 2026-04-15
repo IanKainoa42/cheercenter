@@ -121,8 +121,9 @@ struct TrendsCalculator {
     /// - Returns: Array of skill progression points showing improvement over time
     private static func calculateSkillProgression(from performances: Set<SkillPerformance>) -> [SkillProgressionPoint] {
         let skillGroups = Dictionary(grouping: performances) { $0.displaySkillName }
+        let fallbackDate = Date()
         return skillGroups.flatMap { skillName, skillPerformances in
-            let sortedPerformances = skillPerformances.sorted { ($0.session?.date ?? Date()) < ($1.session?.date ?? Date()) }
+            let sortedPerformances = skillPerformances.sorted { ($0.session?.date ?? fallbackDate) < ($1.session?.date ?? fallbackDate) }
             return stride(from: 0, to: sortedPerformances.count, by: max(1, sortedPerformances.count / 5))
                 .compactMap { (index: Int) -> SkillProgressionPoint? in
                     guard index < sortedPerformances.count else { return nil }
@@ -134,7 +135,7 @@ struct TrendsCalculator {
                     for perf in performancesToDate where perf.statusValue.isHit { hits += 1 }
                     let hitRate = Double(hits) / Double(performancesToDate.count)
                     return SkillProgressionPoint(
-                        date: performance.session?.date ?? Date(),
+                        date: performance.session?.date ?? fallbackDate,
                         skillName: skillName,
                         hitRate: hitRate,
                         difficulty: performance.skill?.difficulty ?? "Unknown"
