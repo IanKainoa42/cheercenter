@@ -203,7 +203,7 @@ struct SkillsListPanel: View {
                     .navigationTitle("Edit Skill")
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
-                        ToolbarItem(placement: .cancellationAction) {
+                        ToolbarItem(placement: .confirmationAction) {
                             Button("Done") {
                                 skillToEdit = nil
                                 showingEditSkill = false
