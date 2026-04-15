@@ -85,7 +85,7 @@ struct RoutineScoringView: View {
             .navigationTitle(isPresentedAsSheet ? "Scoresheet" : "")
             .toolbar {
                 if isPresentedAsSheet {
-                    ToolbarItem(placement: .confirmationAction) {
+                    ToolbarItem(placement: .cancellationAction) {
                         Button("Done") {
                             dismiss()
                         }
