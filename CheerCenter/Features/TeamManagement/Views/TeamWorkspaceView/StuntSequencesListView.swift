@@ -164,6 +164,7 @@ private struct SuggestionCard: View {
             HStack {
                 Image(systemName: "wand.and.stars")
                     .foregroundColor(.purple)
+                    .accessibilityHidden(true)
                 Text("Suggested Sequence")
                     .font(.caption)
                     .fontWeight(.bold)
