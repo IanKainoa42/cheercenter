@@ -36,7 +36,7 @@ struct AthleteQuickStats {
     let totalAttempts: Int
     let hitRate: Double
     let averageDeduction: Double
-    let recentForm: String
+    let recentForm: RecentFormStatus
     
     var hitRatePercentage: String {
         "\(Int(hitRate * 100))%"
@@ -50,7 +50,7 @@ struct AthleteQuickStats {
         totalAttempts: 0,
         hitRate: 0.0,
         averageDeduction: 0.0,
-        recentForm: "No Data"
+        recentForm: .needsImprovement
     )
 }
 
