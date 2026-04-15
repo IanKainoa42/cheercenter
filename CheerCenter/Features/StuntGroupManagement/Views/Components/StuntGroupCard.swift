@@ -57,11 +57,7 @@ struct StuntGroupCard: View {
                         .font(.headline)
                         .foregroundColor(.primary)
                     
-                    let isFull = memberCount == StuntPosition.all.count
-                    let isReady = stuntGroup.hasRequiredPositions
-                    let statusText = isFull ? "Complete" : (isReady ? "Ready" : "Incomplete")
                     StuntGroupStatusBadge(stuntGroup: stuntGroup)
-                        .accessibilityLabel("\(memberCount) of \(StuntPosition.all.count) positions filled, \(statusText)")
                 }
                 
                 Spacer()
