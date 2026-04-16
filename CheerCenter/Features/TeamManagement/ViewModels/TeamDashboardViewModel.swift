@@ -142,16 +142,16 @@ class TeamDashboardViewModel: ObservableObject {
                 sessionDeductions += deduction
                 cumulativeDeductions += deduction
                 totalAttempts += 1
-                if deduction == 0 {
+                if performance.statusValue.isHit {
                     totalHits += 1
                 }
             }
 
             // 2. Calculate Hit Streak
-            // Definition of "Hit": A session with at least one performance and 0 total deductions.
+            // Definition of "Hit": A session with at least one performance and all performances are hits.
             if isStreakActive {
                 if !performances.isEmpty {
-                    if sessionDeductions == 0 {
+                    if !performances.contains(where: { !$0.statusValue.isHit }) {
                         streak += 1
                     } else {
                         isStreakActive = false // Streak broken
