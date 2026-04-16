@@ -10,6 +10,7 @@ struct AthleteSelectionSheet: View {
 
     // Store all unique athletes to display
     private let displayAthletes: [Athlete]
+    private let initialSelectedAthletes: Set<Athlete>
 
     @State private var localSelectedAthletes: Set<Athlete>
     @State private var searchText = ""
@@ -32,6 +33,7 @@ struct AthleteSelectionSheet: View {
         }
 
         self.displayAthletes = combined
+        self.initialSelectedAthletes = selectedAthletes
         self._localSelectedAthletes = State(initialValue: selectedAthletes)
         self.onSelect = onSelect
         self.onCancel = onCancel
@@ -109,12 +111,21 @@ struct AthleteSelectionSheet: View {
         }
     }
 
+    private var hasChanges: Bool {
+        localSelectedAthletes != initialSelectedAthletes
+    }
+
     private var assignButton: some View {
-        Button(localSelectedAthletes.isEmpty ? "Clear Assignments" : "Assign (\(localSelectedAthletes.count))") {
+        let isClearing = localSelectedAthletes.isEmpty && !initialSelectedAthletes.isEmpty
+        let title = isClearing ? "Clear Assignments" : "Assign (\(localSelectedAthletes.count))"
+        let accessibility = isClearing ? "Clear all assignments" : "Assign \(localSelectedAthletes.count) athlete\(localSelectedAthletes.count == 1 ? "" : "s")"
+
+        return Button(title) {
             onSelect(Array(localSelectedAthletes))
         }
         .fontWeight(.bold)
-        .accessibilityLabel(localSelectedAthletes.isEmpty ? "Clear all assignments" : "Assign \(localSelectedAthletes.count) athlete\(localSelectedAthletes.count == 1 ? "" : "s")")
+        .disabled(!hasChanges)
+        .accessibilityLabel(accessibility)
     }
 
     private var areAllSelected: Bool {
