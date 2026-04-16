@@ -612,7 +612,7 @@ Before staging any commit, delete all intermediate patch artifacts:
 - Root-level `patch_*.sh`, `update_*.sh`, `test_*.sh`, `build_*.sh` scripts (e.g., `patch_routinescoring.sh` — committed in PR #782)
 - Temp Swift files not in the Xcode project
 
-These must not be committed. All are now in `.gitignore`. Do not use `git add -f` — stage by specific path only. Violations: PR #683 (`.orig`/`.diff`), PRs #698, #706, #718 (`.orig`), PR #781 (`AddAthleteView.swift.orig`), PR #782 (`RoutineScoring.patch`, `patch_routinescoring.sh`).
+These must not be committed. All are now in `.gitignore`. Do not use `git add -f` — stage by specific path only. Violations: PR #683 (`.orig`/`.diff`), PRs #698, #706, #718 (`.orig`), PR #781 (`AddAthleteView.swift.orig`), PR #782 (`RoutineScoring.patch`, `patch_routinescoring.sh`), PRs #797 and #800 (`build_test.sh` — tracked since PR #797, requires `git rm --cached build_test.sh` to fully untrack).
 
 ## SwiftUI Accessibility: Slider Anti-Pattern
 
