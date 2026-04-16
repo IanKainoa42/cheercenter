@@ -738,6 +738,7 @@ private struct AthleteSkillAssignmentRow: View {
                     Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                         .foregroundColor(isSelected ? .accentColor : .secondary)
                         .font(.title3)
+                        .accessibilityHidden(true)
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text(skill.name ?? "Unknown Skill")
@@ -758,10 +759,13 @@ private struct AthleteSkillAssignmentRow: View {
                         Image(systemName: "person.3.fill")
                             .font(.caption)
                             .foregroundColor(.orange)
+                            .accessibilityHidden(true)
                     }
                 }
             }
             .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityHint(isSelected ? "Deselects skill" : "Selects skill")
             .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : [.isButton])
 
             // Position picker for stunt skills when selected
