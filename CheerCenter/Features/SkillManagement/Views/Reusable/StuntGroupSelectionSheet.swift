@@ -12,6 +12,7 @@ struct StuntGroupSelectionSheet: View {
 
     // Store all unique groups to display
     private let displayGroups: [StuntGroup]
+    private let initialSelectedGroups: Set<StuntGroup>
 
     @State private var searchText = ""
     @State private var selectedGroups: Set<StuntGroup>
@@ -34,6 +35,7 @@ struct StuntGroupSelectionSheet: View {
             ($0.name ?? "") < ($1.name ?? "")
         }
         self.displayGroups = combined
+        self.initialSelectedGroups = currentlyAssignedGroups
         self._selectedGroups = State(initialValue: currentlyAssignedGroups)
         self.onSelect = onSelect
         self.onCancel = onCancel
@@ -96,11 +98,17 @@ struct StuntGroupSelectionSheet: View {
                 }
 
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(selectedGroups.isEmpty ? "Clear Assignments" : "Assign (\(selectedGroups.count))") {
+                    let hasChanges = selectedGroups != initialSelectedGroups
+                    let isClearing = selectedGroups.isEmpty && !initialSelectedGroups.isEmpty
+                    let buttonTitle = isClearing ? "Clear Assignments" : "Assign (\(selectedGroups.count))"
+                    let accessibility = isClearing ? "Clear all assignments" : "Assign \(selectedGroups.count) stunt group\(selectedGroups.count == 1 ? "" : "s")"
+
+                    Button(buttonTitle) {
                         onSelect(Array(selectedGroups))
                     }
                     .fontWeight(.bold)
-                    .accessibilityLabel(selectedGroups.isEmpty ? "Clear all assignments" : "Assign \(selectedGroups.count) stunt group\(selectedGroups.count == 1 ? "" : "s")")
+                    .disabled(!hasChanges)
+                    .accessibilityLabel(accessibility)
                 }
             }
         }
