@@ -32,15 +32,24 @@ struct CompetitiveCalculator {
         let sortedPerformances = Array(performances).sorted { ($0.session?.date ?? Date.distantPast) < ($1.session?.date ?? Date.distantPast) }
         let lastDate = sortedPerformances.last?.session?.date
 
-        // ⚡ Bolt: Combine season-level metrics with session-level parsing in a single O(N) pass
+        // ⚡ Bolt: Combine season-level metrics, session-level parsing, and hit streaks in a single O(N) pass
         var bestSessionHitRate = 0.0
         var mostAttemptsInSession = 0
         var currentSessionDate: Date? = nil
         var sessionAttempts = 0
         var currentSessionHits = 0
+        var currentStreak = 0
+        var longestHitStreak = 0
 
         for performance in sortedPerformances {
-            if performance.statusValue.isHit { seasonHits += 1 }
+            let isHit = performance.statusValue.isHit
+            if isHit {
+                seasonHits += 1
+                currentStreak += 1
+                if currentStreak > longestHitStreak { longestHitStreak = currentStreak }
+            } else {
+                currentStreak = 0
+            }
             let deduction = performance.deductionValue
             if deduction > 0 { seasonDeductions += deduction }
 
@@ -57,7 +66,7 @@ struct CompetitiveCalculator {
             }
 
             sessionAttempts += 1
-            if performance.statusValue.isHit {
+            if isHit {
                 currentSessionHits += 1
             }
         }
@@ -67,8 +76,6 @@ struct CompetitiveCalculator {
             if hitRate > bestSessionHitRate { bestSessionHitRate = hitRate }
             if sessionAttempts > mostAttemptsInSession { mostAttemptsInSession = sessionAttempts }
         }
-
-        let longestHitStreak = calculateLongestHitStreak(from: sortedPerformances)
 
         let teamRankHitRate = calculateTeamRanking(for: athlete, team: team, metric: RankingMetric.hitRate)
         let teamRankConsistency = calculateTeamRanking(for: athlete, team: team, metric: RankingMetric.consistency)
@@ -138,9 +145,18 @@ struct CompetitiveCalculator {
             var currentSessionDate: Date? = nil
             var sessionAttempts = 0
             var currentSessionHits = 0
+            var currentStreak = 0
+            var longestHitStreak = 0
 
             for performance in sortedPerformances {
-                if performance.statusValue.isHit { seasonHits += 1 }
+                let isHit = performance.statusValue.isHit
+                if isHit {
+                    seasonHits += 1
+                    currentStreak += 1
+                    if currentStreak > longestHitStreak { longestHitStreak = currentStreak }
+                } else {
+                    currentStreak = 0
+                }
                 let deduction = performance.deductionValue
                 if deduction > 0 { seasonDeductions += deduction }
 
@@ -156,7 +172,7 @@ struct CompetitiveCalculator {
                     currentSessionHits = 0
                 }
                 sessionAttempts += 1
-                if performance.statusValue.isHit { currentSessionHits += 1 }
+                if isHit { currentSessionHits += 1 }
             }
 
             if sessionAttempts > 0 {
@@ -185,7 +201,7 @@ struct CompetitiveCalculator {
                 seasonsPlayed: calculateSeasonsPlayed(for: athlete),
                 bestHitRateInSession: bestSessionHitRate,
                 mostAttemptsInSession: mostAttemptsInSession,
-                longestHitStreak: calculateLongestHitStreak(from: sortedPerformances),
+                longestHitStreak: longestHitStreak,
                 bestPerformanceDate: lastDate,
                 teamRankHitRate: rankHitRate,
                 teamRankConsistency: rankConsistency,
@@ -219,23 +235,6 @@ struct CompetitiveCalculator {
             versatilityScore: 0,
             leadershipScore: 0
         )
-    }
-
-    /// Calculate the longest consecutive hit streak
-    /// - Parameter sortedPerformances: Array of performances sorted by date to analyze
-    /// - Returns: Length of the longest hit streak
-    private static func calculateLongestHitStreak(from sortedPerformances: [SkillPerformance]) -> Int {
-        var currentStreak = 0
-        var maxStreak = 0
-        for performance in sortedPerformances {
-            if performance.statusValue.isHit {
-                currentStreak += 1
-                maxStreak = max(maxStreak, currentStreak)
-            } else {
-                currentStreak = 0
-            }
-        }
-        return maxStreak
     }
 
     /// Calculate team ranking for a specific metric
