@@ -89,5 +89,6 @@ struct AddPracticeSessionContentView: View {
                 }
             }
         }
+        .interactiveDismissDisabled()
     }
 }

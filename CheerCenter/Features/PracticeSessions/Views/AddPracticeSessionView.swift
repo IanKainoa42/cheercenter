@@ -78,6 +78,7 @@ struct AddPracticeSessionView: View {
                     LoadingOverlayView(message: "Saving Session...")
                 }
             }
+            .interactiveDismissDisabled()
             .onChange(of: viewModel.shouldDismissAddSession) { _, shouldDismiss in
                 if shouldDismiss { dismiss() }
             }
