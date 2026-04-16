@@ -144,7 +144,7 @@ extension UnifiedRoutineEditorView {
 
         // Trailing items - each as a separate ToolbarItem to avoid Auto Layout constraint conflicts
         if isMultiSelectMode {
-            ToolbarItem(placement: .primaryAction) {
+            ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel") {
                     isMultiSelectMode = false
                     selectedSkills.removeAll()
