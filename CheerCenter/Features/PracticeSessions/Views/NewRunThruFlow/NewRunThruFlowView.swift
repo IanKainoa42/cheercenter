@@ -34,6 +34,7 @@ struct NewRunThruFlowView: View {
             }
             .animation(.easeInOut(duration: 0.3), value: viewModel.currentPhase)
         }
+        .interactiveDismissDisabled()
     }
 
     @ViewBuilder
