@@ -34,8 +34,11 @@ struct SkillBreakdownCalculator {
             ($0.session?.date ?? now) < ($1.session?.date ?? now)
         }
 
-        // Grouping preserves the sorted order of elements within each group
-        let groupedPerformances = Dictionary(grouping: sortedPerformances) { $0.displaySkillName }
+        // ⚡ Bolt: Single pass aggregation instead of Dictionary(grouping:) + array mapping
+        var groupedPerformances: [String: [SkillPerformance]] = [:]
+        for performance in sortedPerformances {
+            groupedPerformances[performance.displaySkillName, default: []].append(performance)
+        }
 
         // Iterate through each skill group
         for (skillName, skillPerformances) in groupedPerformances {

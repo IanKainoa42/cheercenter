@@ -476,7 +476,11 @@ struct AthleteAnalyticsRowView: View {
     }
 
     private var groupedSkills: [AthleteSkillSection] {
-        let grouped = Dictionary(grouping: rowViewModel.skillAssignments) { $0.sectionName }
+        // ⚡ Bolt: Single pass aggregation instead of Dictionary(grouping:) + array mapping
+        var grouped: [String: [SkillAssignment]] = [:]
+        for assignment in rowViewModel.skillAssignments {
+            grouped[assignment.sectionName, default: []].append(assignment)
+        }
         return grouped.map { sectionName, skills in
             AthleteSkillSection(
                 sectionName: sectionName,
