@@ -209,6 +209,7 @@ struct StuntGroupSummaryView: View {
                 )
                 .scaleEffect(x: 1, y: 2, anchor: .center)
                 .accessibilityLabel("Stunt group completion")
+                .accessibilityValue("\(Int(completionPercentage * 100)) percent")
 
             // Missing positions indicator
             if missingPositions > 0 {
