@@ -80,6 +80,7 @@ struct JumpSectionCard: View {
                     }
                 }
             }
+            .interactiveDismissDisabled()
             .presentationDetents([.medium, .large])
         }
     }

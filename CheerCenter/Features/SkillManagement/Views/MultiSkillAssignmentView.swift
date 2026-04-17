@@ -116,6 +116,7 @@ struct MultiSkillAssignmentView: View {
                 .padding(.bottom, AppConfiguration.UI.smallPadding)
             }
         }
+        .interactiveDismissDisabled()
     }
 
     private func performAssignment() {
