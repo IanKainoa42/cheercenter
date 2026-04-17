@@ -120,7 +120,12 @@ struct TrendsCalculator {
     /// - Parameter performances: Set of all performances to analyze
     /// - Returns: Array of skill progression points showing improvement over time
     private static func calculateSkillProgression(from performances: Set<SkillPerformance>) -> [SkillProgressionPoint] {
-        let skillGroups = Dictionary(grouping: performances) { $0.displaySkillName }
+        // ⚡ Bolt: Single pass aggregation instead of Dictionary(grouping:) + array allocation
+        var skillGroups: [String: [SkillPerformance]] = [:]
+        for performance in performances {
+            skillGroups[performance.displaySkillName, default: []].append(performance)
+        }
+
         let fallbackDate = Date()
         return skillGroups.flatMap { skillName, skillPerformances in
             let sortedPerformances = skillPerformances.sorted { ($0.session?.date ?? fallbackDate) < ($1.session?.date ?? fallbackDate) }

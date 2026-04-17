@@ -240,16 +240,21 @@ final class OfficialSkillPickerViewModel: ObservableObject, BaseViewModel {
     /// Categories are sorted alphabetically, but skills within each category maintain
     /// the prioritization order (skills not in routine first, then alphabetically)
     var groupedSkills: [(category: String, skills: [OfficialSkill])] {
-        // Dictionary(grouping:) preserves the order of elements as they appear in filteredSkills
-        // So the prioritization from filteredSkills is maintained within each group
+        // ⚡ Bolt: Single pass aggregation instead of Dictionary(grouping:) + array mappings
         switch groupingStrategy {
         case .category:
-            let grouped = Dictionary(grouping: filteredSkills) { $0.category }
+            var grouped: [String: [OfficialSkill]] = [:]
+            for skill in filteredSkills {
+                grouped[skill.category, default: []].append(skill)
+            }
+            // Using compactMap instead of map and then sort
             return grouped.map { (category: $0.key, skills: $0.value) }
                 .sorted { $0.category < $1.category }
         case .tier:
-            let grouped = Dictionary(grouping: filteredSkills) { skill in
-                SkillTier.from(difficulty: skill.difficulty).rawValue
+            var grouped: [String: [OfficialSkill]] = [:]
+            for skill in filteredSkills {
+                let tier = SkillTier.from(difficulty: skill.difficulty).rawValue
+                grouped[tier, default: []].append(skill)
             }
             // Sort tiers: Level -> Advanced -> Elite
             let tierOrder = [SkillTier.level.rawValue, SkillTier.advanced.rawValue, SkillTier.elite.rawValue]

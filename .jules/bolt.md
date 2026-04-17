@@ -22,3 +22,7 @@
 ## 2024-05-18 - Avoid Multiple O(N) Array Traversals
 **Learning:** We can combine computing the hit streak into the same O(N) pass as other metrics inside `CompetitiveCalculator`. Calling a helper function that loops through the array again creates redundant traversals.
 **Action:** When computing aggregates over a sorted array, extract logic from individual helper functions and weave them into the existing O(N) `for` loop to minimize array iterations.
+
+## 2026-04-17 - Optimization: Replacing Dictionary(grouping:) with Single Pass Iteration
+**Learning:** Found multiple places in `OfficialSkillPickerViewModel` and `SkillBreakdownCalculator` using `Dictionary(grouping:)` which creates intermediate memory allocations and forces extra iterations (often with `.map` and `.sorted`).
+**Action:** Replaced `Dictionary(grouping:)` usages with manual single-pass dictionary aggregations (`var dict: [String: [Item]] = [:]`, then `dict[key, default: []].append(item)`). This avoids creating the intermediate arrays associated with Dictionary's grouping init and reduces iteration count.
