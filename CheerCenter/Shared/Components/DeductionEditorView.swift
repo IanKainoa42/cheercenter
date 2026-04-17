@@ -14,7 +14,7 @@ import UIKit
 #endif
 
 /// Defines the input style for the deduction editor.
-enum DeductionInputMode {
+enum DeductionInputStyle {
     /// detailed editing with dropdown pickers (default)
     case pickers
     /// rapid entry with selection chips
@@ -39,18 +39,12 @@ struct DeductionEditorView: View {
     let availableGroups: [StuntGroup]
     let availableSkills: [Skill]
 
-    var mode: DeductionInputMode = .pickers
     var showAmount: Bool = true
     var showNotes: Bool = true
     var showHeader: Bool = true
     var title: String = "Deduction Details"
 
-    var inputStyle: InputStyle = .pickers
-
-    enum InputStyle {
-        case pickers
-        case chips
-    }
+    var inputStyle: DeductionInputStyle = .pickers
 
     // MARK: - Actions
     var onDelete: () -> Void
