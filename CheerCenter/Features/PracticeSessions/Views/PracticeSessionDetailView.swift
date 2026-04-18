@@ -21,12 +21,20 @@ struct PracticeSessionDetailView: View {
     @State private var selectedSkillForAssignment: Skill?
     @State private var showingAssignmentSheet = false
 
+    // ⚡ Bolt Performance Optimization:
+    // Extracting DateFormatter into a static property prevents expensive, repeated
+    // allocations inside the navigationTitleString computed property, which is evaluated
+    // frequently during SwiftUI rendering cycles. This reduces overhead from repeated allocations.
+    private static let titleDateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .none
+        return formatter
+    }()
+
     private var navigationTitleString: String {
         if let date = session.date {
-            let formatter = DateFormatter()
-            formatter.dateStyle = .medium
-            formatter.timeStyle = .none
-            return formatter.string(from: date) + " Session"
+            return Self.titleDateFormatter.string(from: date) + " Session"
         }
         return "Session Details"
     }
