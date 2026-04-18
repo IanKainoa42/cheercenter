@@ -54,6 +54,7 @@ struct TeamRosterView: View {
                         .foregroundColor(RedesignColors.stunts)
                         .font(.system(size: 20))
                 }
+                .accessibilityLabel("Add Athlete")
             }
 
             if viewModel.athletes.isEmpty {
@@ -91,6 +92,7 @@ struct TeamRosterView: View {
                         .foregroundColor(RedesignColors.stunts)
                         .font(.system(size: 20))
                 }
+                .accessibilityLabel("Create Stunt Group")
             }
 
             if viewModel.stuntGroups.isEmpty {
