@@ -4,3 +4,6 @@
 ## 2025-04-16 - ProgressView Accessibility Values
 **Learning:** When using `ProgressView` in SwiftUI, relying solely on `.accessibilityLabel` (e.g., "Stunt group completion") leaves screen reader users blind to the actual progress. Without an explicit value, VoiceOver simply announces the label and "progress indicator", but omits the current state or completion percentage.
 **Action:** Always pair `.accessibilityLabel` with an `.accessibilityValue` (e.g., `.accessibilityValue("\(Int(completionPercentage * 100)) percent")`) on `ProgressView` components to ensure the exact metric is conveyed to assistive technologies.
+## 2024-04-18 - Accessibility Labels for Icon-Only Buttons
+**Learning:** In SwiftUI, 'icon-only' `Button` views built with just an `Image(systemName:)` are read poorly by VoiceOver (often just 'Add, Button' or no contextual meaning) unless an explicit `.accessibilityLabel()` is provided. I found several instances where `plus.circle.fill` lacked context in roster views.
+**Action:** When adding or reviewing icon-only buttons, especially those using generic SF Symbols like 'plus' or 'chevron', always add a descriptive `.accessibilityLabel` summarizing the action.
