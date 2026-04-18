@@ -3,11 +3,6 @@ import SwiftUI
 struct SkillRowView: View {
     // MARK: - Types
 
-    enum SelectionMode {
-        case none
-        case single // e.g. Add immediate or single choice
-        case multi  // Multiple selection with checkmarks
-    }
 
     let skill: OfficialSkill
     let onTap: () -> Void

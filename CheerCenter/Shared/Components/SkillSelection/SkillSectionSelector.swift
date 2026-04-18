@@ -12,10 +12,6 @@ import UIKit
 /// Section header and expandable list of skills for selection.
 /// Supports both simple (Run-Thru) and detailed (Practice Session) selection modes.
 struct SkillSectionSelector: View {
-    enum SelectionMode {
-        case single
-        case multi
-    }
 
     let section: String
     let skills: [Skill]

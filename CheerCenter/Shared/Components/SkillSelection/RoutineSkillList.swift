@@ -13,14 +13,14 @@ import UIKit
 /// Supports both single (Picker) and multi (Run-Thru/Session) selection modes.
 /// Handles grouping, filtering, and expansion internally while delegating state to bindings.
 struct RoutineSkillList: View {
-    enum SelectionMode {
+    enum RoutineSelectionMode {
         case single(Binding<Skill?>)
         case multi(Binding<Set<Skill>>)
     }
 
     // MARK: - Core Data
     let skills: [Skill]
-    let selectionMode: SelectionMode
+    let selectionMode: RoutineSelectionMode
 
     // MARK: - Configuration
     var excludedSkills: Set<Skill> = []

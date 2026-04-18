@@ -50,11 +50,6 @@ struct StandardSkillRow: View {
 
     // MARK: - Enums
 
-    enum SelectionMode {
-        case none
-        case single
-        case multi
-    }
 
     var body: some View {
         HStack(spacing: 12) {
