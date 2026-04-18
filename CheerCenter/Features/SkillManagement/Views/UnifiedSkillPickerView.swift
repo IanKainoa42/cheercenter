@@ -13,10 +13,6 @@ struct UnifiedSkillPickerView: View {
         case onSelection((OfficialSkill) -> Void) // perform action on selection
     }
 
-    enum SelectionMode {
-        case single  // Tap to add immediately (legacy AddSkillView behavior)
-        case multi  // Select multiple and add at once (legacy BulkAddSkillsView behavior)
-    }
 
     // MARK: - Properties
 
