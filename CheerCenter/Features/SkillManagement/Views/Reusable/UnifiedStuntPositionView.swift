@@ -88,7 +88,21 @@ struct UnifiedStuntPositionView: View {
     // MARK: - Computed Properties
 
     private var canAssign: Bool {
-        stuntGroupState.isFormValid
+        guard stuntGroupState.isFormValid else { return false }
+
+        if isEditing, let initial = initialAssignment {
+            let initialName = initial.groupName?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false ? initial.groupName! : StuntGroupState.defaultGroupName
+            let currentName = stuntGroupState.groupName.trimmingCharacters(in: .whitespacesAndNewlines)
+
+            return currentName != initialName ||
+                   stuntGroupState.selectedFlyer != initial.flyer ||
+                   stuntGroupState.selectedSpotter != initial.spotter ||
+                   stuntGroupState.selectedMainBase != initial.mainBase ||
+                   stuntGroupState.selectedSideBase != initial.sideBase ||
+                   stuntGroupState.selectedFrontSpot != initial.frontSpot
+        }
+
+        return true
     }
 
     // MARK: - Helper Views

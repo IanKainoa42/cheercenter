@@ -7,6 +7,18 @@ final class EditStuntGroupViewModel: BaseStuntGroupFormViewModel {
     // MARK: - Properties
     private let stuntGroup: StuntGroup
 
+    var hasChanges: Bool {
+        let currentName = stuntGroupState.groupName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let originalName = stuntGroup.name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+
+        return currentName != originalName ||
+               stuntGroupState.selectedFlyer != stuntGroup.flyer ||
+               stuntGroupState.selectedSpotter != stuntGroup.spotter ||
+               stuntGroupState.selectedMainBase != stuntGroup.mainBase ||
+               stuntGroupState.selectedSideBase != stuntGroup.sideBase ||
+               stuntGroupState.selectedFrontSpot != stuntGroup.frontSpot
+    }
+
     init(stuntGroup: StuntGroup, stuntGroupViewModel: StuntGroupViewModel) {
         self.stuntGroup = stuntGroup
         let state = StuntGroupState(from: stuntGroup)
