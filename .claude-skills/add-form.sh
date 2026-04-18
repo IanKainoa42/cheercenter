@@ -190,6 +190,7 @@ ${PRE_POPULATE}
                 await save${ENTITY_NAME}()
             }
         }
+        .fontWeight(.bold)
         .disabled(!canSubmit || isLoading)
     }
 

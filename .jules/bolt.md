@@ -26,3 +26,7 @@
 ## 2026-04-17 - Optimization: Replacing Dictionary(grouping:) with Single Pass Iteration
 **Learning:** Found multiple places in `OfficialSkillPickerViewModel` and `SkillBreakdownCalculator` using `Dictionary(grouping:)` which creates intermediate memory allocations and forces extra iterations (often with `.map` and `.sorted`).
 **Action:** Replaced `Dictionary(grouping:)` usages with manual single-pass dictionary aggregations (`var dict: [String: [Item]] = [:]`, then `dict[key, default: []].append(item)`). This avoids creating the intermediate arrays associated with Dictionary's grouping init and reduces iteration count.
+
+## 2025-05-19 - Extracted DateFormatter to static cache
+**Learning:** Instantiating a new `DateFormatter` inside a SwiftUI computed property (`navigationTitleString` in `PracticeSessionDetailView`) creates severe performance overhead because the computed property is evaluated constantly during SwiftUI view updates and render cycles.
+**Action:** Always extract `DateFormatter` instantiations to `static let` closures within the view to ensure they are lazily allocated only once per app lifecycle, preventing runaway UI thread blocking.

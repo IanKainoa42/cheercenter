@@ -9,6 +9,13 @@ import Foundation
 
 // MARK: - Shared Types
 
+/// Standardized selection mode for lists and pickers
+public enum SelectionMode {
+    case none
+    case single
+    case multi
+}
+
 /// Represents the type of skill for quantity management
 enum SkillQuantityType {
     case individual

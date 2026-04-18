@@ -86,10 +86,10 @@ struct EditStuntGroupView: View {
                         ProgressView().tint(AppConfiguration.Colors.background)
                     } else {
                         Text("Save")
-                            .bold()
                     }
                 }
-                .disabled(!stuntGroupState.isFormValid || !viewModel.hasChanges || viewModel.viewState.isLoading)
+                .fontWeight(.bold)
+                .disabled(!stuntGroupState.isFormValid || viewModel.viewState.isLoading)
             }
         }
     }
