@@ -80,7 +80,7 @@ public struct ModalFormContainer<Content: View>: View {
                 }
             }
         }
-        .interactiveDismissDisabled(false)
+        .interactiveDismissDisabled() // Prevent accidental swipe-to-dismiss data loss
     }
 }
 
