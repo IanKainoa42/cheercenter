@@ -89,7 +89,7 @@ struct EditStuntGroupView: View {
                     }
                 }
                 .fontWeight(.bold)
-                .disabled(!stuntGroupState.isFormValid || viewModel.viewState.isLoading)
+                .disabled(!stuntGroupState.isFormValid || !viewModel.hasChanges || viewModel.viewState.isLoading)
             }
         }
     }
