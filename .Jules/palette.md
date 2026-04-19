@@ -7,3 +7,6 @@
 ## 2024-04-18 - Accessibility Labels for Icon-Only Buttons
 **Learning:** In SwiftUI, 'icon-only' `Button` views built with just an `Image(systemName:)` are read poorly by VoiceOver (often just 'Add, Button' or no contextual meaning) unless an explicit `.accessibilityLabel()` is provided. I found several instances where `plus.circle.fill` lacked context in roster views.
 **Action:** When adding or reviewing icon-only buttons, especially those using generic SF Symbols like 'plus' or 'chevron', always add a descriptive `.accessibilityLabel` summarizing the action.
+## 2026-04-19 - Redundant Image Context in Buttons
+**Learning:** When adding `Image(systemName:)` components alongside text inside a SwiftUI `Button`, VoiceOver reads both the text and the raw icon name (e.g., 'plus, Add Skill') unless the image is hidden from accessibility tools.
+**Action:** When a button contains both a descriptive `Text` view and a decorative or action-hinting `Image(systemName:)`, always apply `.accessibilityHidden(true)` to the `Image` to prevent VoiceOver from announcing redundant or confusing system icon names.
