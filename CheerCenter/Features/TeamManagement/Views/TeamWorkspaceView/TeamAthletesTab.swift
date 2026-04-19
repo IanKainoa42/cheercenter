@@ -62,30 +62,28 @@ struct TeamAthletesTab: View {
         mainContent
             .background(AppConfiguration.Colors.secondaryBackground)
             .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    HStack(spacing: 16) {
-                        if isMultiSelectMode && !selectedAthletes.isEmpty {
-                            Button("Modify Skills (\(selectedAthletes.count))") {
-                                workspaceViewModel.activeSheet = .multipleAthletesInspector(
-                                    selectedAthletes)
-                            }
-                            .font(.caption)
-                            .bold()
+                ToolbarItemGroup(placement: .primaryAction) {
+                    if isMultiSelectMode && !selectedAthletes.isEmpty {
+                        Button("Modify Skills (\(selectedAthletes.count))") {
+                            workspaceViewModel.activeSheet = .multipleAthletesInspector(
+                                selectedAthletes)
                         }
+                        .font(.caption)
+                        .bold()
+                    }
 
-                        Button(action: {
-                            isMultiSelectMode.toggle()
-                            if !isMultiSelectMode {
-                                selectedAthletes.removeAll()
-                            }
-                        }) {
-                            if isMultiSelectMode {
-                                Text("Cancel")
-                                    .font(.caption)
-                            } else {
-                                Label("Select", systemImage: "circle")
-                                    .font(.caption)
-                            }
+                    Button(action: {
+                        isMultiSelectMode.toggle()
+                        if !isMultiSelectMode {
+                            selectedAthletes.removeAll()
+                        }
+                    }) {
+                        if isMultiSelectMode {
+                            Text("Cancel")
+                                .font(.caption)
+                        } else {
+                            Label("Select", systemImage: "circle")
+                                .font(.caption)
                         }
                     }
                 }
