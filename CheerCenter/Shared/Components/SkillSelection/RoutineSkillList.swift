@@ -13,14 +13,12 @@ import UIKit
 /// Supports both single (Picker) and multi (Run-Thru/Session) selection modes.
 /// Handles grouping, filtering, and expansion internally while delegating state to bindings.
 struct RoutineSkillList: View {
-    enum RoutineSelectionMode {
-        case single(Binding<Skill?>)
-        case multi(Binding<Set<Skill>>)
-    }
 
     // MARK: - Core Data
     let skills: [Skill]
-    let selectionMode: RoutineSelectionMode
+    var selectionMode: SelectionMode = .multi
+    var singleSelection: Binding<Skill?>? = nil
+    var multiSelection: Binding<Set<Skill>>? = nil
 
     // MARK: - Configuration
     var excludedSkills: Set<Skill> = []
@@ -46,10 +44,7 @@ struct RoutineSkillList: View {
     // MARK: - Computed Properties
 
     private var isMultiSelection: Bool {
-        if case .multi = selectionMode {
-            return true
-        }
-        return false
+        selectionMode == .multi
     }
 
     private var expandedSectionsBinding: Binding<Set<String>> {
@@ -179,19 +174,21 @@ struct RoutineSkillList: View {
 
     private func selectedSkillsBinding(for sectionSkills: [Skill]) -> Binding<Set<Skill>> {
         switch selectionMode {
-        case .single(let binding):
+        case .single:
             // Create a temporary binding for display purposes
             return Binding(
                 get: {
-                    if let selected = binding.wrappedValue, sectionSkills.contains(selected) {
+                    if let binding = singleSelection, let selected = binding.wrappedValue, sectionSkills.contains(selected) {
                         return [selected]
                     }
                     return []
                 },
                 set: { _ in } // Set is handled by onToggleSkill
             )
-        case .multi(let binding):
-            return binding
+        case .multi:
+            return multiSelection ?? .constant([])
+        case .none:
+            return .constant([])
         }
     }
 
@@ -199,10 +196,11 @@ struct RoutineSkillList: View {
         let generator = UIImpactFeedbackGenerator(style: .medium)
         generator.impactOccurred()
         switch selectionMode {
-        case .single:
+        case .single, .none:
             // Single selection doesn't support bulk toggle
             break
-        case .multi(let binding):
+        case .multi:
+            guard let binding = multiSelection else { return }
             let allSelected = sectionSkills.allSatisfy { binding.wrappedValue.contains($0) }
             if allSelected {
                 sectionSkills.forEach { binding.wrappedValue.remove($0) }
@@ -216,7 +214,8 @@ struct RoutineSkillList: View {
         let generator = UIImpactFeedbackGenerator(style: .light)
         generator.impactOccurred()
         switch selectionMode {
-        case .single(let binding):
+        case .single:
+            guard let binding = singleSelection else { return }
             if binding.wrappedValue == skill {
                 binding.wrappedValue = nil
             } else {
@@ -229,12 +228,15 @@ struct RoutineSkillList: View {
                     dismiss()
                 }
             }
-        case .multi(let binding):
+        case .multi:
+            guard let binding = multiSelection else { return }
             if binding.wrappedValue.contains(skill) {
                 binding.wrappedValue.remove(skill)
             } else {
                 binding.wrappedValue.insert(skill)
             }
+        case .none:
+            break
         }
     }
 
