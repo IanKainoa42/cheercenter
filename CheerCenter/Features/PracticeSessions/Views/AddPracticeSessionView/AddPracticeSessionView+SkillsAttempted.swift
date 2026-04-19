@@ -80,7 +80,8 @@ struct AddPracticeSessionViewSkillsAttempted: View {
             if isExpanded {
                 RoutineSkillList(
                     skills: allSkills.sorted { ($0.name ?? "") < ($1.name ?? "") },
-                    selectionMode: .multi($selectedSkills),
+                    selectionMode: .multi,
+                    multiSelection: $selectedSkills,
                     showSearch: false,
                     scrollable: false,
                     expandedSkills: $expandedSkills,

@@ -63,7 +63,8 @@ struct SkillPickerSheet: View {
         NavigationStack {
             RoutineSkillList(
                 skills: skills,
-                selectionMode: .single($selection),
+                selectionMode: .single,
+                singleSelection: $selection,
                 showSearch: true,
                 scrollable: true
             )

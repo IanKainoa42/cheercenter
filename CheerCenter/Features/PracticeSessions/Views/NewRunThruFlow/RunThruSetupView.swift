@@ -183,7 +183,8 @@ struct RunThruSetupView: View {
 
             RoutineSkillList(
                 skills: viewModel.allRoutineSkills,
-                selectionMode: .multi($viewModel.selectedSkills),
+                selectionMode: .multi,
+                multiSelection: $viewModel.selectedSkills,
                 excludedSkills: viewModel.autoExcludedSkills,
                 showSearch: false,
                 scrollable: false,
