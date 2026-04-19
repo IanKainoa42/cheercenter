@@ -1,3 +1,7 @@
+## 2026-05-18 - Optimization: Useless UI Renders
+**Learning:** Found a useless inline `reduce` block in `RunThruLiveRecordingView.swift` that was executing an `O(N)` traversal and summing up values into `_` during every single view render cycle, doing nothing.
+**Action:** Always verify that inline variables and closures are actually used for rendering. Removed the unused `reduce`.
+
 ## 2026-04-10 - Optimization: Avoiding Array Sorting Redundancy After Grouping
 **Learning:** Found an O(N^2) memory and execution bottleneck where `Dictionary(grouping:)` was used on an already structurally sorted array. The grouping operation destroyed the original sequence ordering, which then forced multiple chained `.map { ... .sorted() }` and `.sorted()` operations just to reconstruct the original list representation.
 **Action:** Replaced `Dictionary(grouping:)` and its chained sorting closures with a single, contiguous O(N) `for` loop over the sorted sequence. By tracking section boundaries manually and accumulating items, we preserve the original order natively and completely avoid both intermediate allocations and O(N log N) re-sorting penalties.

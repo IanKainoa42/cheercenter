@@ -93,7 +93,6 @@ struct RunThruLiveRecordingView: View {
             // Skills remaining
             VStack(spacing: 2) {
                 let attempted = viewModel.attemptedSkills.count
-                let _ = viewModel.skillFlags.reduce(0) { $0 + $1.count } // Total flag incidents
                 Text("\(attempted - viewModel.skillFlags.count)/\(attempted)")
                     .font(.title2)
                     .fontWeight(.bold)
