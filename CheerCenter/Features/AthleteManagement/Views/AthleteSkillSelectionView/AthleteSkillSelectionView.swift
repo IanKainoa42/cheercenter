@@ -183,9 +183,7 @@ struct AthleteSkillSelectionView: View {
     athlete.id = UUID()
     athlete.name = "John Doe"
 
-    return NavigationStack {
-        AthleteSkillSelectionView(athlete: athlete)
-            .environment(\.managedObjectContext, context)
-            .environmentObject(AppStateManager())
-    }
+    return AthleteSkillSelectionView(athlete: athlete)
+        .environment(\.managedObjectContext, context)
+        .environmentObject(AppStateManager())
 }
