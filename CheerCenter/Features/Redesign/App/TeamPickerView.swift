@@ -59,6 +59,7 @@ struct TeamPickerView: View {
                     HStack(spacing: 8) {
                         Image(systemName: "plus.circle.fill")
                             .font(.system(size: 18))
+                            .accessibilityHidden(true)
                         Text("Create New Team")
                             .font(.system(size: 16, weight: .semibold))
                     }

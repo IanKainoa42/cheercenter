@@ -52,6 +52,7 @@ struct RunThruLiveRecordingView: View {
                 }) {
                     HStack(spacing: 4) {
                         Image(systemName: "chevron.left")
+                            .accessibilityHidden(true)
                         Text("Setup")
                     }
                 }

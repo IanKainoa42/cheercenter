@@ -68,6 +68,7 @@ struct SectionMatrixView: View {
                 Button(action: onAddSkill) {
                     HStack {
                         Image(systemName: "plus.circle.fill")
+                            .accessibilityHidden(true)
                         Text("Add Skill")
                     }
                     .font(.caption)
