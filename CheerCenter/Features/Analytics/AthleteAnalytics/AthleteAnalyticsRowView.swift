@@ -246,9 +246,7 @@ struct AthleteAnalyticsRowView: View {
         }
         .padding(AppConfiguration.UI.cardPadding)
         .sheet(isPresented: $showingAddSkill) {
-            NavigationStack {
-                AthleteSkillSelectionView(athlete: athlete)
-            }
+            AthleteSkillSelectionView(athlete: athlete)
         }
     }
 
