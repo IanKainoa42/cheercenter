@@ -57,3 +57,10 @@ patch*.diff
 /update_*.sh
 /test_*.sh
 /build_*.sh
+
+# Jules agent state (PRs #804-#829)
+.Jules/
+.jules/
+
+# Cursor agent planning files
+.cursor/plans/
