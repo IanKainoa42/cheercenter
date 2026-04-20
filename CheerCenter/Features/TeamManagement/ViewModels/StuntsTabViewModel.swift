@@ -8,7 +8,7 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
     @preconcurrency NSFetchedResultsControllerDelegate
 {
     // Provide sheet options formerly defined elsewhere
-    enum SheetType: Identifiable {
+    enum ActiveSheet: Identifiable {
         case addStuntGroup
         case addSection
         case manageSkillAssignments(Skill)
@@ -27,7 +27,7 @@ final class StuntsTabViewModel: NSObject, ObservableObject,
 
     // MARK: - Published Properties
     @Published var selectedView: StuntViewMode = .sections
-    @Published var activeSheet: SheetType?
+    @Published var activeSheet: ActiveSheet?
     @Published var errorMessage: String?
 
     // Data properties

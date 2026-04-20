@@ -48,9 +48,9 @@ struct StuntsTab: View {
                 viewModel.fetchData()
             }
         }
-        .sheet(item: $viewModel.activeSheet) { sheetType in
+        .sheet(item: $viewModel.activeSheet) { activeSheet in
             StuntsTabSheetContent(
-                sheetType: sheetType,
+                activeSheet: activeSheet,
                 viewModel: viewModel,
                 stuntGroupViewModel: stuntGroupViewModel,
                 skillViewModel: skillViewModel,
@@ -189,7 +189,7 @@ private struct NoRoutineView: View {
 }
 
 private struct StuntsTabSheetContent: View {
-    let sheetType: StuntsTabViewModel.SheetType
+    let activeSheet: StuntsTabViewModel.ActiveSheet
     @ObservedObject var viewModel: StuntsTabViewModel
     @ObservedObject var stuntGroupViewModel: StuntGroupViewModel
     @ObservedObject var skillViewModel: SkillViewModel
@@ -199,7 +199,7 @@ private struct StuntsTabSheetContent: View {
 
     var body: some View {
         Group {
-            switch sheetType {
+            switch activeSheet {
             case .addStuntGroup:
                 AddStuntGroupView(team: team, stuntGroupViewModel: stuntGroupViewModel)
                     .onDisappear {

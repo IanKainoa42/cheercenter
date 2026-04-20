@@ -11,7 +11,7 @@ import SwiftUI
 struct TeamSelectionView: View {
     let onTeamSelected: (Team) -> Void
     @StateObject private var teamDataService = TeamService()
-    @State private var activeSheet: SheetType?
+    @State private var activeSheet: ActiveSheet?
     @State private var teamToDelete: Team?
     @State private var showingDeleteConfirmation = false
     @State private var showingSettings = false
@@ -30,7 +30,7 @@ struct TeamSelectionView: View {
         )
     }
 
-    private enum SheetType: Identifiable {
+    private enum ActiveSheet: Identifiable {
         case addTeam
         case editTeam(Team)
 
@@ -76,8 +76,8 @@ struct TeamSelectionView: View {
                 }
             }
         }
-        .sheet(item: $activeSheet) { sheetType in
-            switch sheetType {
+        .sheet(item: $activeSheet) { activeSheet in
+            switch activeSheet {
             case .addTeam:
                 AddTeamView.addTeam {
                     activeSheet = nil
