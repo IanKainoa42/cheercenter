@@ -14,6 +14,7 @@ struct QuickStuntGroupCountSheet: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var selectedCount: Int
+    private let initialCount: Int
 
     init(
         skillName: String,
@@ -24,7 +25,13 @@ struct QuickStuntGroupCountSheet: View {
         self.skillName = skillName
         self.maximumCount = maximumCount
         self.onApply = onApply
-        _selectedCount = State(initialValue: min(currentCount, maximumCount))
+        let safeCount = min(currentCount, maximumCount)
+        self.initialCount = safeCount
+        _selectedCount = State(initialValue: safeCount)
+    }
+
+    private var hasChanges: Bool {
+        selectedCount != initialCount
     }
 
     var body: some View {
@@ -65,6 +72,7 @@ struct QuickStuntGroupCountSheet: View {
                         onApply(selectedCount)
                     }
                     .fontWeight(.bold)
+                    .disabled(!hasChanges)
                 }
             }
             .interactiveDismissDisabled()
