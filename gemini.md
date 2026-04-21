@@ -59,7 +59,7 @@ A robust, isolated testing environment is now in place.
 
 These files have been modified 5-6 times in 14 days. Do not submit new tasks targeting these files without a specific user-visible regression as the acceptance criterion.
 
--   **`CheerCenter/Features/StuntGroupManagement/Views/StuntGroupManagementView.swift`** — 6 PRs in 14 days (selection polish, completion badges, chevron, VoiceOver, toolbar). Consider stable. Do not add "standardize" or "unify" tasks without a specific user-reported friction.
+-   **`CheerCenter/Features/StuntGroupManagement/Views/StuntGroupManagementView.swift`** — 8 PRs in 14 days (selection polish, completion badges, chevron, VoiceOver, toolbar, Done button standardization PR #835, EmptyStateView context fix PR #837). **HARD STOP for polish/standardize/unify tasks.** Prior soft-stop violated by PR #835 while rule was active. If your task says "polish", "standardize", "unify", or "fix [component] context" for this file — stop. Comment: "Task rejected: StuntGroupManagementView.swift has hit its HARD STOP (8 polish PRs). A user-visible regression with specific reproduction steps is required to unlock."
 -   **`CheerCenter/Features/StuntGroupManagement/Views/Components/StuntGroupCard.swift`** — 5 PRs in 14 days. Consider stable for polish tasks.
 
 **For agents:** If your task says "polish", "standardize", or "unify" for these files without a specific observable regression, stop and comment: "Task rejected: file is stable per Known Fragile Areas."

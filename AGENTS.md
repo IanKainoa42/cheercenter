@@ -37,7 +37,7 @@
 
 These files have been modified 5-6 times in 14 days. Do not submit new tasks targeting these files without a specific user-visible regression as the acceptance criterion.
 
-- **`CheerCenter/Features/StuntGroupManagement/Views/StuntGroupManagementView.swift`** — 6 PRs in 14 days (selection polish, completion badges, chevron cleanup, VoiceOver, toolbar placements). Consider stable for polish. Do not add new "standardize" or "unify" tasks without a specific user-reported friction.
+- **`CheerCenter/Features/StuntGroupManagement/Views/StuntGroupManagementView.swift`** — 8 PRs in 14 days (selection polish, completion badges, chevron cleanup, VoiceOver, toolbar placements, Done button standardization PR #835, EmptyStateView context fix PR #837). **HARD STOP for polish/standardize/unify tasks.** Prior soft-stop violated by PR #835 while rule was active. If your task says "polish", "standardize", "unify", or "fix [component] context" for this file — stop. Comment: "Task rejected: StuntGroupManagementView.swift has hit its HARD STOP (8 polish PRs). A user-visible regression with specific reproduction steps is required to unlock."
 - **`CheerCenter/Features/StuntGroupManagement/Views/Components/StuntGroupCard.swift`** — 5 PRs in 14 days. Consider stable for polish tasks.
 - **`CheerCenter/Features/StuntGroupManagement/Views/EditStuntGroupView.swift`** — 3 PRs in 14 days (PRs #706, #711, #716) for save button / label standardization. The save button is standardized. Do not submit further "standardize save button" tasks without a specific user-reported regression.
 
