@@ -70,7 +70,7 @@ struct StuntGroupManagementView: View {
             }
 
             if stuntGroupViewModel.items.isEmpty {
-                ListEmptyStateView(
+                EmptyStateView(
                     systemImage: "person.3.fill",
                     title: "No Stunt Groups",
                     message: "Create stunt groups to organize your athletes for stunting",
