@@ -11,6 +11,7 @@ struct SecondaryLabel: View {
         HStack(spacing: 4) {
             if let icon = icon {
                 Image(systemName: icon)
+                    .accessibilityHidden(true)
             }
             if !text.isEmpty {
                 Text(text)
