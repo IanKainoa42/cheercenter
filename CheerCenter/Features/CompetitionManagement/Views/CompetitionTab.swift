@@ -152,12 +152,14 @@ struct CompetitionTab: View {
     }
 
     private var allCompetitions: [Competition] {
-        Array(competitions.flatMap { $0 })
+        // ⚡ Bolt: Use .joined() instead of .flatMap { $0 } to prevent intermediate array allocations
+        Array(competitions.joined())
     }
 
     private var bestPlacement: Int16? {
+        // ⚡ Bolt: Use .joined() for lazy sequence flattening
         competitions
-            .flatMap { $0 }
+            .joined()
             .compactMap { $0.placement > 0 ? $0.placement : nil }
             .min()
     }
