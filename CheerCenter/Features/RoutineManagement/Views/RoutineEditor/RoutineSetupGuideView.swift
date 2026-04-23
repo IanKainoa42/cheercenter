@@ -111,6 +111,7 @@ struct RoutineSetupGuideView: View {
                             ProgressView(value: readiness.overallProgress)
                                 .tint(readiness.isFullyReady ? AppConfiguration.Colors.success : AppConfiguration.Colors.primary)
                                 .frame(height: 4)
+                                .accessibilityHidden(true)
                         }
                     }
 
@@ -121,8 +122,12 @@ struct RoutineSetupGuideView: View {
                             .font(.subheadline)
                             .fontWeight(.semibold)
                             .foregroundColor(readiness.isFullyReady ? AppConfiguration.Colors.success : .secondary)
+                            .accessibilityHidden(true)
                     }
                 }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("Routine Setup & Readiness")
+                .accessibilityValue(scoringEngine.scoringReadiness != nil ? "\(Int(scoringEngine.scoringReadiness!.overallProgress * 100)) percent" : "Calculating readiness")
             }
             .accentColor(.primary)
         }
@@ -187,10 +192,14 @@ private struct ReadinessRow: View {
                         ProgressView(value: status.progress)
                             .progressViewStyle(.linear)
                             .frame(width: 60)
+                            .accessibilityHidden(true)
                     }
                 }
             }
         }
         .opacity(status.isComplete ? 0.6 : 1.0)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(title)
+        .accessibilityValue("\(status.isComplete ? "Complete" : "In Progress"), \(status.current) of \(status.required). \(status.label). \(Int(status.progress * 100)) percent.")
     }
 }
