@@ -31,9 +31,18 @@ struct EditStuntGroupView: View {
             onDelete: { showingDeleteConfirmation = true }
         ) {
             SwiftUI.Section {
-                Text("Changes are not saved automatically. Make sure to tap 'Save' when you are finished.")
-                    .font(.footnote)
-                    .foregroundColor(.secondary)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Changes are not saved automatically. Make sure to tap 'Save' when you are finished.")
+                        .font(.footnote)
+                        .foregroundColor(.secondary)
+
+                    if let errorMessage = stuntGroupState.criticalValidationMessage {
+                        Text(errorMessage)
+                            .font(.footnote)
+                            .foregroundColor(.red)
+                            .accessibilityLabel("Error: \(errorMessage)")
+                    }
+                }
             }
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets())
