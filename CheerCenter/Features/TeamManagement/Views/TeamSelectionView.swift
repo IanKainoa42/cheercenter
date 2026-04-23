@@ -147,7 +147,7 @@ struct TeamSelectionView: View {
     @ViewBuilder private var selectionContent: some View {
         Group {
             if teams.isEmpty {
-                ListEmptyStateView(
+                EmptyStateView(
                     systemImage: "person.3.fill",
                     title: "No teams yet",
                     message: "Create your first cheer team to get started",

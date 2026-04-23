@@ -67,7 +67,7 @@ struct CompetitionTab: View {
     private var competitionList: some View {
         Group {
             if competitions.isEmpty {
-                ListEmptyStateView(
+                EmptyStateView(
                     systemImage: "trophy",
                     title: "No Competitions Yet",
                     message: "Add your first competition to start tracking your team's performance.",
