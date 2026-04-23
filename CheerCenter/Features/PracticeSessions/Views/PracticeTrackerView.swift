@@ -88,7 +88,7 @@ struct PracticeTrackerView: View {
     private var practiceTrackerList: some View {
         Group {
             if sessions.isEmpty {
-                ListEmptyStateView(
+                EmptyStateView(
                     systemImage: "chart.bar.doc.horizontal",
                     title: "No Sessions Yet",
                     message: "Tap the + button to log your first session",
