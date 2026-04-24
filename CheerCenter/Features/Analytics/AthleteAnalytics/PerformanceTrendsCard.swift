@@ -63,7 +63,10 @@ private struct TrendIndicator: View {
             
             ProgressView(value: abs(value))
                 .progressViewStyle(LinearProgressViewStyle(tint: color))
+                .accessibilityHidden(true)
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityValue("\(Int(abs(value) * 100)) percent")
     }
 }
 
