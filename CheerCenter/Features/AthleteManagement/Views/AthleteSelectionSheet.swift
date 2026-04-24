@@ -117,8 +117,9 @@ struct AthleteSelectionSheet: View {
 
     private var assignButton: some View {
         let isClearing = localSelectedAthletes.isEmpty && !initialSelectedAthletes.isEmpty
-        let title = isClearing ? "Clear Assignments" : "Assign (\(localSelectedAthletes.count))"
-        let accessibility = isClearing ? "Clear all assignments" : "Assign \(localSelectedAthletes.count) athlete\(localSelectedAthletes.count == 1 ? "" : "s")"
+        let actionWord = initialSelectedAthletes.isEmpty ? "Assign" : "Update"
+        let title = isClearing ? "Clear Assignments" : "\(actionWord) (\(localSelectedAthletes.count))"
+        let accessibility = isClearing ? "Clear all assignments" : "\(actionWord) \(localSelectedAthletes.count) athlete\(localSelectedAthletes.count == 1 ? "" : "s")"
 
         return Button(title) {
             onSelect(Array(localSelectedAthletes))

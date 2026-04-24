@@ -100,8 +100,9 @@ struct StuntGroupSelectionSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     let hasChanges = selectedGroups != initialSelectedGroups
                     let isClearing = selectedGroups.isEmpty && !initialSelectedGroups.isEmpty
-                    let buttonTitle = isClearing ? "Clear Assignments" : "Assign (\(selectedGroups.count))"
-                    let accessibility = isClearing ? "Clear all assignments" : "Assign \(selectedGroups.count) stunt group\(selectedGroups.count == 1 ? "" : "s")"
+                    let actionWord = initialSelectedGroups.isEmpty ? "Assign" : "Update"
+                    let buttonTitle = isClearing ? "Clear Assignments" : "\(actionWord) (\(selectedGroups.count))"
+                    let accessibility = isClearing ? "Clear all assignments" : "\(actionWord) \(selectedGroups.count) stunt group\(selectedGroups.count == 1 ? "" : "s")"
 
                     Button(buttonTitle) {
                         onSelect(Array(selectedGroups))
