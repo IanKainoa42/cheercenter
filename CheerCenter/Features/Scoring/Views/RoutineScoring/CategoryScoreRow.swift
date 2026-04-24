@@ -29,6 +29,7 @@ struct CategoryScoreRow: View {
             // Progress bar using maxTotal as the scale
             ProgressView(value: score.total, total: score.maxTotal)
                 .progressViewStyle(LinearProgressViewStyle(tint: .accentColor))
+                .accessibilityHidden(true)
 
             // Score Breakdown
             HStack(spacing: 12) {
@@ -45,5 +46,7 @@ struct CategoryScoreRow: View {
             .font(.caption)
             .foregroundColor(.secondary)
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityValue("\(Int((score.total / max(1, score.maxTotal)) * 100)) percent")
     }
 }
