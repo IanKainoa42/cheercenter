@@ -62,6 +62,7 @@ struct CreateSectionView: View {
                     .disabled(sectionName.isEmpty)
                 }
             }
+            .interactiveDismissDisabled()
         }
     }
 

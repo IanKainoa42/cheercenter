@@ -100,6 +100,7 @@ struct SkillReplacementConfirmationView: View {
                 }
             }
         }
+        .interactiveDismissDisabled()
     }
     
     private func replaceSkill() {
