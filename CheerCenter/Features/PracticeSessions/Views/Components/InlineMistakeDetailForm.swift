@@ -111,7 +111,9 @@ struct InlineMistakeDetailForm: View {
             universe = provided
         } else if let allSkills = allSkills {
             universe = Array(
-                Set(allSkills.compactMap { $0.stuntGroups as? Set<StuntGroup> }.flatMap { $0 }))
+                // ⚡ Bolt: Use .lazy.compactMap().joined() instead of .compactMap().flatMap() to avoid
+                // intermediate array allocations when flattening StuntGroup sets
+                Set(allSkills.lazy.compactMap { $0.stuntGroups as? Set<StuntGroup> }.joined()))
         } else {
             universe = []
         }
