@@ -104,8 +104,10 @@ struct AddPracticeSessionViewSkillsAttempted: View {
                     Spacer()
                     Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
                         .foregroundColor(AppConfiguration.Colors.primary)
+                        .accessibilityHidden(true)
                 }
             }
+            .accessibilityHint(isExpanded ? "Collapses details" : "Expands details")
         }
         .padding()
         .background(Color(.systemBackground))

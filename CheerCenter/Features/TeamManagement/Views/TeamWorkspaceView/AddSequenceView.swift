@@ -93,6 +93,7 @@ struct AddSequenceView: View {
                 await loadSectionNames()
                 await loadStuntSkillsForTeamLevel()
             }
+            .interactiveDismissDisabled()
         }
     }
 
