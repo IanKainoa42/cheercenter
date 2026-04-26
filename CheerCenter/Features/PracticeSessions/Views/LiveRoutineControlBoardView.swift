@@ -192,8 +192,10 @@ private struct LiveRoutineDetailEditor: View {
         if !allStuntGroups.isEmpty {
             universe = allStuntGroups
         } else if !allSkills.isEmpty {
+            // ⚡ Bolt: Use .lazy.compactMap().joined() to prevent intermediate array allocations
             universe = Array(
-                Set(allSkills.compactMap { $0.stuntGroups as? Set<StuntGroup> }.flatMap { $0 }))
+                Set(allSkills.lazy.compactMap { $0.stuntGroups as? Set<StuntGroup> }.joined())
+            )
         } else {
             universe = []
         }
