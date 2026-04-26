@@ -79,9 +79,8 @@ class RunThruViewModel: ObservableObject {
             let targets: [MistakeTarget]
             if isGroupBased {
                 // Extract unique stunt groups across all skills in this section
-                let groups: [StuntGroup] = skills.flatMap { skill in
-                    (skill.stuntGroups?.allObjects as? [StuntGroup]) ?? []
-                }
+                // ⚡ Bolt: Use .lazy.compactMap().joined() to avoid intermediate array allocations
+                let groups = Array(skills.lazy.compactMap { $0.stuntGroups?.allObjects as? [StuntGroup] }.joined())
                 let unique = Dictionary(grouping: groups) { $0.name ?? "Group" }
                     .keys
                     .sorted()
@@ -90,9 +89,8 @@ class RunThruViewModel: ObservableObject {
                 }
             } else {
                 // Extract unique athletes across all skills in this section
-                let athletes: [Athlete] = skills.flatMap { skill in
-                    (skill.athletes?.allObjects as? [Athlete]) ?? []
-                }
+                // ⚡ Bolt: Use .lazy.compactMap().joined() to avoid intermediate array allocations
+                let athletes = Array(skills.lazy.compactMap { $0.athletes?.allObjects as? [Athlete] }.joined())
                 let unique = Dictionary(grouping: athletes) { $0.displayName }
                     .keys
                     .sorted()
