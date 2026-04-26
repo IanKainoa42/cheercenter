@@ -12,14 +12,11 @@ struct EmptyAssignmentsView: View {
     let isStuntSkill: Bool
 
     var body: some View {
-        HStack {
-            Image(systemName: isStuntSkill ? "person.3" : "person")
-                .foregroundColor(.secondary)
-            Text(isStuntSkill ? "No stunt groups assigned" : "No athletes assigned")
-                .font(.subheadline)
-                .foregroundColor(.secondary)
-            Spacer()
-        }
+        CompactEmptyStateView(
+            message: isStuntSkill ? "No stunt groups assigned" : "No athletes assigned",
+            systemImage: isStuntSkill ? "person.3" : "person",
+            style: .plain
+        )
         .padding(.vertical, 8)
     }
 }
