@@ -611,10 +611,10 @@ Before staging any commit, delete all intermediate patch artifacts:
 - `patch.diff` or any `*.diff` files
 - Root-level `patch_*.sh`, `update_*.sh`, `test_*.sh`, `build_*.sh` scripts (e.g., `patch_routinescoring.sh` — committed in PR #782)
 - Temp Swift files not in the Xcode project
-- `.Jules/` and `.jules/` directories (Jules agent state files — `palette.md`, `bolt.md` — committed in PRs #804, #809, #815, #816, #820, #821, #826, #829). These are Jules session bookkeeping, not source code. Run `git rm --cached -r .Jules .jules` to untrack. Stage never by `git add .Jules` or `git add .jules`.
+- `.Jules/` and `.jules/` directories (Jules agent state files — `palette.md`, `bolt.md` — committed in PRs #804, #809, #815, #816, #820, #821, #826, #829, #846, #847). These are Jules session bookkeeping, not source code. Both dirs are in `.gitignore` and have been untracked via `git rm --cached` (2026-04-27). Do NOT run `git add .Jules`, `git add .jules`, or `git add .` — these re-track the files.
 - `.cursor/plans/` (Cursor agent planning files — currently tracked). Run `git rm --cached -r .cursor/plans` to untrack.
 
-These must not be committed. All are now in `.gitignore`. Do not use `git add -f` — stage by specific path only. Violations: PR #683 (`.orig`/`.diff`), PRs #698, #706, #718 (`.orig`), PR #781 (`AddAthleteView.swift.orig`), PR #782 (`RoutineScoring.patch`, `patch_routinescoring.sh`), PRs #797 and #800 (`build_test.sh`), PRs #804–#829 (`.Jules/palette.md`, `.jules/bolt.md` — in every Palette/Bolt PR).
+These must not be committed. All are now in `.gitignore`. Do not use `git add -f` — stage by specific path only. Violations: PR #683 (`.orig`/`.diff`), PRs #698, #706, #718 (`.orig`), PR #781 (`AddAthleteView.swift.orig`), PR #782 (`RoutineScoring.patch`, `patch_routinescoring.sh`), PRs #797 and #800 (`build_test.sh`), PRs #804–#847 (`.Jules/palette.md`, `.jules/bolt.md` — in every Palette/Bolt PR, including #846 and #847 which violated the rule after it was written).
 
 ## SwiftUI Accessibility: Slider Anti-Pattern
 

@@ -73,10 +73,10 @@ Before staging any commit, delete all intermediate patch artifacts:
 - `patch.diff` or any `*.diff` files
 - Root-level `patch_*.sh`, `update_*.sh`, `test_*.sh`, `build_*.sh` scripts (e.g., `patch_routinescoring.sh` — PR #782)
 - Temp Swift files not in the Xcode project
-- `.Jules/` and `.jules/` directories (Jules agent state files — `palette.md`, `bolt.md` — committed in PRs #804, #809, #815, #816, #820, #821, #826, #829). Jules session bookkeeping, not source code. Run `git rm --cached -r .Jules .jules` to untrack.
+- `.Jules/` and `.jules/` directories (Jules agent state files — `palette.md`, `bolt.md` — committed in PRs #804, #809, #815, #816, #820, #821, #826, #829, #846, #847). Jules session bookkeeping, not source code. Both dirs are in `.gitignore` and untracked via `git rm --cached` (2026-04-27). Do NOT run `git add .Jules`, `git add .jules`, or `git add .` — these re-track the files.
 - `.cursor/plans/` (Cursor agent planning files — currently tracked). Run `git rm --cached -r .cursor/plans` to untrack.
 
-These must not be committed. All are in `.gitignore`. Do not use `git add -f` — stage by specific path only. Violations: PR #781 (`.orig`), PR #782 (`.patch`, `.sh`), PRs #797 and #800 (`build_test.sh`), PRs #804–#829 (`.Jules/palette.md`, `.jules/bolt.md` — in every Palette/Bolt PR).
+These must not be committed. All are in `.gitignore`. Do not use `git add -f` — stage by specific path only. Violations: PR #781 (`.orig`), PR #782 (`.patch`, `.sh`), PRs #797 and #800 (`build_test.sh`), PRs #804–#847 (`.Jules/palette.md`, `.jules/bolt.md` — in every Palette/Bolt PR, including #846+#847 post-rule).
 
 ## SwiftUI Accessibility: Slider Anti-Pattern
 

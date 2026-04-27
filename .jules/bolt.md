@@ -1,3 +1,0 @@
-## 2026-04-25 - Eager flattening of nested collections causes unnecessary allocations
-**Learning:** Chaining `.compactMap { ... }.flatMap { $0 }` in Swift eagerly allocates intermediate arrays. In performance-sensitive paths like SwiftUI view rendering (e.g., `PracticeMistakeRow.swift`), this creates unnecessary memory overhead when constructing Sets.
-**Action:** When extracting and flattening nested collections (like extracting Sets of StuntGroups from an array of Skills), use `.lazy.compactMap { ... }.joined()` to create a lazy `FlattenSequence`. This feeds elements directly into the final collection initializer without intermediate array allocations.

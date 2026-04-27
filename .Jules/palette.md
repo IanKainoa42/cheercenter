@@ -1,3 +1,0 @@
-## 2024-05-19 - Hiding State Icons
-**Learning:** When hiding decorative state icons (like chevrons) from VoiceOver in custom toggle buttons using `.accessibilityHidden(true)`, VoiceOver relies entirely on the remaining textual content. If the text itself doesn't explicitly describe the action (e.g., if it's just a generic title instead of "Show Details" / "Hide Details"), critical context is lost.
-**Action:** Always verify that a custom toggle button retains semantic state information (via descriptive text, `.accessibilityValue`, or `.accessibilityHint`) after hiding its decorative state icon.
