@@ -29,6 +29,7 @@ struct AthletePicker: View {
             } icon: {
                 Image(systemName: "person.slash")
                     .foregroundColor(.secondary)
+                    .accessibilityHidden(true)
             }
             .tag(nil as Athlete?)
             .accessibilityLabel("Unassigned")

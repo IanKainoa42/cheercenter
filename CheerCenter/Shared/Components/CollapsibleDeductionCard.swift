@@ -159,6 +159,7 @@ struct CollapsibleDeductionCard: View {
                         .rotationEffect(.degrees(isExpanded ? 90 : 0))
                         .font(.caption)
                         .foregroundColor(.secondary)
+                        .accessibilityHidden(true)
 
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 6) {
@@ -170,6 +171,7 @@ struct CollapsibleDeductionCard: View {
                                 Image(systemName: "checkmark.circle.fill")
                                     .foregroundColor(.green)
                                     .font(.caption)
+                                    .accessibilityHidden(true)
                             }
                         }
 
