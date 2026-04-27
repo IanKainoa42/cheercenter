@@ -24,37 +24,37 @@ struct EditStuntGroupView: View {
     }
 
     var body: some View {
-        FullStuntPositionPickersView(
-            athletes: viewModel.availableAthletes,
-            stuntGroupState: viewModel.stuntGroupState,
-            isEditing: true,
-            onDelete: { showingDeleteConfirmation = true }
+        ModalFormContainer(
+            title: viewModel.stuntGroupState.groupName.isEmpty
+                ? NSLocalizedString("Edit Stunt Group", comment: "Navigation title for editing stunt group")
+                : viewModel.stuntGroupState.groupName,
+            primaryButtonTitle: "Save",
+            primaryButtonDisabled: !stuntGroupState.isFormValid || !viewModel.hasChanges || viewModel.viewState.isLoading,
+            leadingButtonTitle: "Cancel",
+            leadingAction: { dismiss() },
+            errorMessage: stuntGroupState.criticalValidationMessage,
+            isProcessing: viewModel.viewState.isLoading,
+            primaryAction: saveStuntGroup
         ) {
-            SwiftUI.Section {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Changes are not saved automatically. Make sure to tap 'Save' when you are finished.")
-                        .font(.footnote)
-                        .foregroundColor(.secondary)
-
-                    if let errorMessage = stuntGroupState.criticalValidationMessage {
-                        Text(errorMessage)
+            StuntGroupFormContent(
+                athletes: viewModel.availableAthletes,
+                stuntGroupState: viewModel.stuntGroupState,
+                isEditing: true,
+                onDelete: { showingDeleteConfirmation = true }
+            ) {
+                SwiftUI.Section {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Changes are not saved automatically. Make sure to tap 'Save' when you are finished.")
                             .font(.footnote)
-                            .foregroundColor(.red)
-                            .accessibilityLabel("Error: \(errorMessage)")
+                            .foregroundColor(.secondary)
                     }
                 }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+                .padding(.horizontal)
+                .padding(.top, 8)
             }
-            .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets())
-            .padding(.horizontal)
-            .padding(.top, 8)
         }
-        .navigationTitle(
-            viewModel.stuntGroupState.groupName.isEmpty
-                ? NSLocalizedString("Edit Stunt Group", comment: "Navigation title for editing stunt group")
-                : viewModel.stuntGroupState.groupName
-        )
-        .navigationBarTitleDisplayMode(.inline)
         .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
             if shouldDismiss {
                 dismiss()
@@ -81,25 +81,6 @@ struct EditStuntGroupView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("Are you sure you want to delete this group? This action cannot be undone.")
-        }
-        .toolbar {
-            // Only show Cancel if we suspect we are in a modal sheet where standard Back isn't available
-            // Note: In strict NavigationStack push, we rely on the back button.
-            // The usage of this view is migrating to Push, so Cancel is removed to prevent double-back confusion.
-            // Callers presenting this modally should wrap in NavigationStack and can provide their own Close button if needed,
-            // or rely on the swipe-down gesture.
-
-            ToolbarItem(placement: .confirmationAction) {
-                Button(action: saveStuntGroup) {
-                    if viewModel.viewState.isLoading {
-                        ProgressView().tint(AppConfiguration.Colors.background)
-                    } else {
-                        Text("Save")
-                    }
-                }
-                .fontWeight(.bold)
-                .disabled(!stuntGroupState.isFormValid || !viewModel.hasChanges || viewModel.viewState.isLoading)
-            }
         }
     }
 
