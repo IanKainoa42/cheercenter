@@ -81,7 +81,10 @@ struct EnhancedAthleteRowView: View {
             Button(action: {
                 workspaceViewModel.activeSheet = .assignSkills(athlete)
             }) {
-                Label("Assign Skills", systemImage: "plus.circle")
+                Label(
+                    skillStats.hasSkills ? "Manage Assigned Skills" : "Assign Skills",
+                    systemImage: skillStats.hasSkills ? "pencil" : "plus.circle"
+                )
             }
 
             Divider()
@@ -152,8 +155,8 @@ struct AthleteRowHeader: View {
                 )
 
                 AthleteRowActionButton(
-                    title: "Assign",
-                    systemImage: "plus.circle.fill",
+                    title: skillStats.hasSkills ? "Manage" : "Assign",
+                    systemImage: skillStats.hasSkills ? "pencil.circle.fill" : "plus.circle.fill",
                     tint: AppConfiguration.Colors.primary,
                     iconFont: .title3,
                     action: onAddSkill
