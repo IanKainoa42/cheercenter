@@ -304,66 +304,68 @@ struct AggregatedSkillRowView: View {
     let onToggle: () -> Void
 
     var body: some View {
-        HStack(spacing: 12) {
-            // Selection indicator
-            Button(action: onToggle) {
+        Button(action: {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            onToggle()
+        }) {
+            HStack(spacing: 12) {
+                // Selection indicator
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
                     .foregroundColor(isSelected ? AppConfiguration.Colors.primary : .gray)
                     .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(isSelected ? "Deselect \(aggregatedSkill.skill.name ?? "Skill")" : "Select \(aggregatedSkill.skill.name ?? "Skill")")
+                    .accessibilityHidden(true)
 
-            // Skill info
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Text(aggregatedSkill.skill.name ?? "Unknown Skill")
-                        .font(.headline)
+                // Skill info
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text(aggregatedSkill.skill.name ?? "Unknown Skill")
+                            .font(.headline)
+                            .foregroundColor(.primary)
 
-                    Spacer()
+                        Spacer()
 
-                    if let difficulty = aggregatedSkill.skill.difficulty, !difficulty.isEmpty {
-                        Text(difficulty)
+                        if let difficulty = aggregatedSkill.skill.difficulty, !difficulty.isEmpty {
+                            Text(difficulty)
+                                .font(.subheadline)
+                                .foregroundColor(.secondary)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Color.gray.opacity(0.1))
+                                .cornerRadius(AppConfiguration.UI.smallCornerRadius)
+                        }
+                    }
+
+                    HStack(spacing: 8) {
+                        Text(aggregatedSkill.sectionName)
+                            .font(.subheadline)
+                            .foregroundColor(AppConfiguration.Colors.primary)
+
+                        Text("•")
                             .font(.subheadline)
                             .foregroundColor(.secondary)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(Color.gray.opacity(0.1))
-                            .cornerRadius(AppConfiguration.UI.smallCornerRadius)
+
+                        Text(
+                            "\(aggregatedSkill.athleteCount) of \(aggregatedSkill.athletes.count) athlete(s)"
+                        )
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
                     }
                 }
 
-                HStack(spacing: 8) {
-                    Text(aggregatedSkill.sectionName)
-                        .font(.subheadline)
-                        .foregroundColor(AppConfiguration.Colors.primary)
-
-                    Text("•")
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
-
-                    Text(
-                        "\(aggregatedSkill.athleteCount) of \(aggregatedSkill.athletes.count) athlete(s)"
-                    )
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
-                }
+                Spacer()
             }
-
-            Spacer()
+            .padding()
+            .background(
+                RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
+                    .fill(isSelected ? AppConfiguration.Colors.primary.opacity(0.1) : Color.secondary.opacity(0.05))
+            )
+            .contentShape(Rectangle())
         }
-        .padding()
-        .background(
-            RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
-                .fill(isSelected ? AppConfiguration.Colors.primary.opacity(0.1) : Color.secondary.opacity(0.05))
-        )
-        .contentShape(Rectangle())
-        .onTapGesture {
-            onToggle()
-        }
-        .accessibilityHint("Toggles skill selection")
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(aggregatedSkill.skill.name ?? "Unknown Skill")
+        .accessibilityHint(isSelected ? "Deselects skill" : "Selects skill")
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : [.isButton])
     }
 }
