@@ -26,9 +26,12 @@ struct AthleteAnalyticsCalculator {
         let hitRate = totalAttempts > 0 ? Double(hits) / Double(totalAttempts) : 0
         let averageDeduction = totalAttempts > 0 ? totalDeductions / Double(totalAttempts) : 0
 
+        // ⚡ Bolt: Extract Date() initialization outside the sorted closure to prevent
+        // O(N log N) system calls and ensure stable weak ordering for fallback dates.
+        let fallbackDate = Date()
         // Determine recent form based on last 5 sessions
         let recentPerformances = performances.sorted {
-            ($0.session?.date ?? Date()) > ($1.session?.date ?? Date())
+            ($0.session?.date ?? fallbackDate) > ($1.session?.date ?? fallbackDate)
         }.prefix(min(10, performances.count))
 
         // ⚡ Bolt: Use native for loop on array prefix to prevent intermediate Array allocation and abstraction overhead
