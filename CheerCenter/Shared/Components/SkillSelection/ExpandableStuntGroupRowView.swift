@@ -7,6 +7,7 @@
 
 import CoreData
 import SwiftUI
+import UIKit
 
 /// Expandable row showing a stunt group with its members
 struct ExpandableStuntGroupRowView: View {
@@ -36,32 +37,33 @@ struct ExpandableStuntGroupRowView: View {
                 .accessibilityLabel(isExpanded ? "Collapse \(stuntGroup.name ?? "group")" : "Expand \(stuntGroup.name ?? "group")")
 
                 // Group Selection Toggle
-                Button(action: onToggleSelection) {
-                    if isSelected {
-                        Image(systemName: "checkmark.square.fill")
-                            .foregroundColor(AppConfiguration.Colors.primary)
+                Button(action: {
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    onToggleSelection()
+                }) {
+                    HStack(spacing: 8) {
+                        Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                            .foregroundColor(isSelected ? AppConfiguration.Colors.primary : .gray)
                             .frame(minWidth: 44, minHeight: 44)
-                            .contentShape(Rectangle())
-                    } else {
-                        Image(systemName: "square")
-                            .foregroundColor(.gray)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .contentShape(Rectangle())
+                            .accessibilityHidden(true)
+
+                        Text(stuntGroup.name ?? "Unnamed Group")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+
+                        Spacer()
+
+                        Text("\(members.count) athletes")
+                            .font(.caption2)
+                            .foregroundColor(.secondary)
                     }
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(PlainButtonStyle())
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("\(stuntGroup.name ?? "Unnamed Group"), \(members.count) athletes")
+                .accessibilityHint(isSelected ? "Deselects group" : "Selects group")
                 .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : [.isButton])
-                .accessibilityLabel(isSelected ? "Deselect \(stuntGroup.name ?? "group")" : "Select \(stuntGroup.name ?? "group")")
-
-                Text(stuntGroup.name ?? "Unnamed Group")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-
-                Spacer()
-
-                Text("\(members.count) athletes")
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
             }
             .padding(.vertical, 6)
             .padding(.horizontal, 4)
