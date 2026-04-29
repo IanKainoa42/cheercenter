@@ -154,8 +154,8 @@
 			productRefGroup = 1F477C742E6BCF4700B116C1 /* Products */;
 			projectDirPath = "";
 			packageReferences = (
-				CC0000000000000000000003 /* XCLocalSwiftPackageReference "SwiftAppKit" */,
-				CC0000000000000000000004 /* XCLocalSwiftPackageReference "CheerRulesKit" */,
+				CC0000000000000000000003 /* XCRemoteSwiftPackageReference "SwiftAppKit" */,
+				CC0000000000000000000004 /* XCRemoteSwiftPackageReference "CheerRulesKit" */,
 			);
 			projectRoot = "";
 			targets = (
@@ -511,26 +511,34 @@
 		};
 /* End XCConfigurationList section */
 
-/* Begin XCLocalSwiftPackageReference section */
-		CC0000000000000000000003 /* XCLocalSwiftPackageReference "SwiftAppKit" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../SwiftAppKit;
+/* Begin XCRemoteSwiftPackageReference section */
+		CC0000000000000000000003 /* XCRemoteSwiftPackageReference "SwiftAppKit" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/IanKainoa42/SwiftAppKit.git";
+			requirement = {
+				branch = main;
+				kind = branch;
+			};
 		};
-		CC0000000000000000000004 /* XCLocalSwiftPackageReference "CheerRulesKit" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = ../CheerRulesKit;
+		CC0000000000000000000004 /* XCRemoteSwiftPackageReference "CheerRulesKit" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/IanKainoa42/CheerRulesKit.git";
+			requirement = {
+				branch = main;
+				kind = branch;
+			};
 		};
-/* End XCLocalSwiftPackageReference section */
+/* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
 		CC0000000000000000000001 /* SwiftIanKit */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = CC0000000000000000000003 /* XCLocalSwiftPackageReference "SwiftAppKit" */;
+			package = CC0000000000000000000003 /* XCRemoteSwiftPackageReference "SwiftAppKit" */;
 			productName = SwiftIanKit;
 		};
 		CC0000000000000000000002 /* CheerRulesKit */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = CC0000000000000000000004 /* XCLocalSwiftPackageReference "CheerRulesKit" */;
+			package = CC0000000000000000000004 /* XCRemoteSwiftPackageReference "CheerRulesKit" */;
 			productName = CheerRulesKit;
 		};
 /* End XCSwiftPackageProductDependency section */

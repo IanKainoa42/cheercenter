@@ -1,3 +1,4 @@
+import CheerRulesKit
 import SwiftUI
 
 struct RunThruSectionView: View {
@@ -57,11 +58,7 @@ private struct TargetChipView: View {
 
     private var chipLabel: String {
         guard let mistake else { return target.name }
-        switch mistake.type {
-        case .bobble:   return "\(target.name) · bobble"
-        case .fall:     return "\(target.name) · fall"
-        case .majorFall: return "\(target.name) · major"
-        }
+        return "\(target.name) · \(mistake.type.rawValue)"
     }
 
     var body: some View {

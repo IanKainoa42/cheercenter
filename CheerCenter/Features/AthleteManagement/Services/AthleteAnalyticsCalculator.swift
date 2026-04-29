@@ -8,7 +8,7 @@ struct AthleteAnalyticsCalculator {
     /// Get quick performance summary for an athlete
     static func getPerformanceSummary(for athlete: Athlete) -> AthleteQuickStats {
         guard let performances = athlete.performances as? Set<SkillPerformance> else {
-            return AthleteQuickStats(totalAttempts: 0, hitRate: 0, averageDeduction: 0, recentForm: "No Data")
+            return .empty
         }
 
         let totalAttempts = performances.count
