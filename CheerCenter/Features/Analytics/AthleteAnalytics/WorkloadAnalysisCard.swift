@@ -35,12 +35,15 @@ struct WorkloadAnalysisCard: View {
                         .frame(width: 200 * profile.workload.intensity, height: 20)
                 }
                 .frame(width: 200)
+                .accessibilityHidden(true)
                 
                 Text("\(Int(profile.workload.intensity * 100))%")
                     .font(.caption)
                     .fontWeight(.bold)
                     .foregroundColor(AppConfiguration.Colors.text)
             }
+            .accessibilityElement(children: .combine)
+            .accessibilityValue("\(Int(profile.workload.intensity * 100)) percent")
             
             // Category Breakdown
             LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: AppConfiguration.UI.mediumCornerRadius) {
@@ -111,6 +114,8 @@ private struct WorkloadItem: View {
             RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                 .fill(color.opacity(0.1))
         )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(title): \(count)")
     }
 }
 
@@ -136,5 +141,7 @@ private struct RoleChip: View {
             RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                 .fill(AppConfiguration.Colors.accent)
         )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(role) for \(skillName)")
     }
 }
