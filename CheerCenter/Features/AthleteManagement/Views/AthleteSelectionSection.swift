@@ -15,17 +15,19 @@ struct AthleteSelectionSection: View {
                     .font(.headline)
                     .foregroundColor(AppConfiguration.Colors.primary)
                 Spacer()
-                BulkSelectionButton(
-                    isSelectedAll: selectedAthletes.count == athletes.count,
-                    action: {
-                        if selectedAthletes.count == athletes.count {
-                            selectedAthletes.removeAll()
-                        } else {
-                            selectedAthletes = Set(athletes)
-                        }
-                    },
-                    foregroundColor: AppConfiguration.Colors.primary
-                )
+                if !athletes.isEmpty {
+                    BulkSelectionButton(
+                        isSelectedAll: selectedAthletes.count == athletes.count,
+                        action: {
+                            if selectedAthletes.count == athletes.count {
+                                selectedAthletes.removeAll()
+                            } else {
+                                selectedAthletes = Set(athletes)
+                            }
+                        },
+                        foregroundColor: AppConfiguration.Colors.primary
+                    )
+                }
             }
             .padding(.horizontal)
 

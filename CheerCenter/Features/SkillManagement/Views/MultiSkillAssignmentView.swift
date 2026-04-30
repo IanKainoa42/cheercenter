@@ -106,7 +106,7 @@ struct MultiSkillAssignmentView: View {
             }
             .safeAreaInset(edge: .bottom) {
                 ActionButtonView(
-                    title: "Assign Skills",
+                    title: selectedAthletes.isEmpty ? "Assign Skills" : "Assign to \(selectedAthletes.count) Athlete\(selectedAthletes.count == 1 ? "" : "s")",
                     action: performAssignment,
                     style: .primary,
                     isLoading: isAssigning,
