@@ -48,22 +48,11 @@ struct SkillRowView: View {
     @ViewBuilder
     private var selectionIndicator: some View {
         if selectionMode == .multi {
-            ZStack {
-                if isSelected {
-                    Circle()
-                        .fill(AppConfiguration.Colors.primary)
-                        .frame(width: 24, height: 24)
-
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundColor(.white)
-                } else {
-                    Circle()
-                        .strokeBorder(AppConfiguration.Colors.secondaryText.opacity(0.3), lineWidth: 2)
-                        .frame(width: 24, height: 24)
-                }
-            }
-            .frame(width: 24, height: 24)
+            Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                .foregroundColor(isSelected ? AppConfiguration.Colors.primary : AppConfiguration.Colors.secondaryText.opacity(0.3))
+                .font(.title2)
+                .accessibilityHidden(true)
+                .frame(width: 24, height: 24)
         }
     }
 
