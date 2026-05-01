@@ -38,13 +38,14 @@ struct OverallScoreCard: View {
             ProgressView(value: score.totalScore, total: score.maxPossibleScore)
                 .progressViewStyle(LinearProgressViewStyle())
                 .scaleEffect(x: 1, y: 2, anchor: .center)
-                .accessibilityLabel("Overall Routine Score")
-                .accessibilityValue("\(Int(score.overallPercentage)) percent")
+                .accessibilityHidden(true)
             
             Text("\(String(format: "%.1f", score.overallPercentage))% Complete")
                 .font(.headline)
                 .foregroundColor(score.overallPercentage >= 90 ? AppConfiguration.Colors.success : score.overallPercentage >= 70 ? AppConfiguration.Colors.warning : AppConfiguration.Colors.error)
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityValue("\(Int(score.overallPercentage)) percent")
         .padding()
         .background(AppConfiguration.Colors.secondaryBackground)
         .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
