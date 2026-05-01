@@ -23,13 +23,14 @@ struct CompactScoreSummary: View {
             ProgressView(value: score.totalScore, total: score.maxPossibleScore)
                 .progressViewStyle(LinearProgressViewStyle())
                 .scaleEffect(x: 1, y: 1.5, anchor: .center)
-                .accessibilityLabel("Overall Score Completion")
-                .accessibilityValue("\(Int(score.overallPercentage)) percent")
+                .accessibilityHidden(true)
             
             Text("\(String(format: "%.1f", score.overallPercentage))% Complete")
                 .font(.caption)
                 .foregroundColor(.secondary)
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityValue("\(Int(score.overallPercentage)) percent")
         .padding()
         .background(AppConfiguration.Colors.secondaryBackground)
         .cornerRadius(AppConfiguration.UI.smallCornerRadius)
