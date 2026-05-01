@@ -29,7 +29,14 @@ struct CompetitiveCalculator {
         var seasonHits = 0
         var seasonDeductions = 0.0
 
-        let sortedPerformances = Array(performances).sorted { ($0.session?.date ?? Date.distantPast) < ($1.session?.date ?? Date.distantPast) }
+        // ⚡ Bolt: Use Schwartzian transform to map Core Data relationships once (O(N))
+        // instead of repeatedly accessing them during the O(N log N) sort comparisons.
+        let fallback = Date.distantPast
+        let sortedPerformances = performances
+            .map { ($0, $0.session?.date ?? fallback) }
+            .sorted { $0.1 < $1.1 }
+            .map { $0.0 }
+
         let lastDate = sortedPerformances.last?.session?.date
 
         // ⚡ Bolt: Combine season-level metrics, session-level parsing, and hit streaks in a single O(N) pass
@@ -137,7 +144,13 @@ struct CompetitiveCalculator {
             var seasonHits = 0
             var seasonDeductions = 0.0
 
-            let sortedPerformances = Array(performances).sorted { ($0.session?.date ?? Date.distantPast) < ($1.session?.date ?? Date.distantPast) }
+            // ⚡ Bolt: Use Schwartzian transform to map Core Data relationships once
+            let fallback = Date.distantPast
+            let sortedPerformances = performances
+                .map { ($0, $0.session?.date ?? fallback) }
+                .sorted { $0.1 < $1.1 }
+                .map { $0.0 }
+
             let lastDate = sortedPerformances.last?.session?.date
 
             var bestSessionHitRate = 0.0
