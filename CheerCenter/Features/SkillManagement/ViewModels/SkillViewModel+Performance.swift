@@ -26,11 +26,11 @@ extension SkillViewModel {
         }
         guard !allPerformances.isEmpty else { return .empty }
 
-        let sortedPerformances = allPerformances.sorted { lhs, rhs in
-            let lhsDate = lhs.session?.date ?? .distantPast
-            let rhsDate = rhs.session?.date ?? .distantPast
-            return lhsDate > rhsDate
-        }
+        // ⚡ Bolt: Use Schwartzian transform to prevent O(N log N) core data faults during sort
+        let sortedPerformances = allPerformances
+            .map { ($0, $0.session?.date) }
+            .sorted { ($0.1 ?? .distantPast) > ($1.1 ?? .distantPast) }
+            .map { $0.0 }
 
         let records = sortedPerformances.map { $0.toRecord() }
         let totals = PracticeAnalytics.totals(for: records)
@@ -68,11 +68,11 @@ extension SkillViewModel {
         }
         guard !teamPerformances.isEmpty else { return .empty }
 
-        let sortedPerformances = teamPerformances.sorted { lhs, rhs in
-            let lhsDate = lhs.session?.date ?? .distantPast
-            let rhsDate = rhs.session?.date ?? .distantPast
-            return lhsDate > rhsDate
-        }
+        // ⚡ Bolt: Use Schwartzian transform to prevent O(N log N) core data faults during sort
+        let sortedPerformances = teamPerformances
+            .map { ($0, $0.session?.date) }
+            .sorted { ($0.1 ?? .distantPast) > ($1.1 ?? .distantPast) }
+            .map { $0.0 }
 
         let records = sortedPerformances.map { $0.toRecord() }
         let totals = PracticeAnalytics.totals(for: records)
@@ -105,11 +105,11 @@ extension SkillViewModel {
         }
         guard !athletePerformances.isEmpty else { return .empty }
         
-        let sortedPerformances = athletePerformances.sorted { lhs, rhs in
-            let lhsDate = lhs.session?.date ?? .distantPast
-            let rhsDate = rhs.session?.date ?? .distantPast
-            return lhsDate > rhsDate
-        }
+        // ⚡ Bolt: Use Schwartzian transform to prevent O(N log N) core data faults during sort
+        let sortedPerformances = athletePerformances
+            .map { ($0, $0.session?.date) }
+            .sorted { ($0.1 ?? .distantPast) > ($1.1 ?? .distantPast) }
+            .map { $0.0 }
         
         let records = sortedPerformances.map { $0.toRecord() }
         let totals = PracticeAnalytics.totals(for: records)
