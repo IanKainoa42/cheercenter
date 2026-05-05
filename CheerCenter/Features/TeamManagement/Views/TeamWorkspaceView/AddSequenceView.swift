@@ -24,76 +24,59 @@ struct AddSequenceView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            List {
-                SwiftUI.Section("Sequence Details") {
-                    TextField("Sequence Name (e.g., Coed Elite)", text: $sequenceName)
-                        .textInputAutocapitalization(.words)
-                        .autocorrectionDisabled()
+        ModalFormContainer(
+            title: "New Stunt Sequence",
+            primaryButtonTitle: "Create",
+            primaryButtonDisabled: sequenceName.isEmpty,
+            errorMessage: errorMessage,
+            primaryAction: createSequence
+        ) {
+            SwiftUI.Section("Sequence Details") {
+                TextField("Sequence Name (e.g., Coed Elite)", text: $sequenceName)
+                    .textInputAutocapitalization(.words)
+                    .autocorrectionDisabled()
 
-                    Picker("Assign to Section", selection: $selectedSectionName) {
-                        ForEach(sectionNames, id: \.self) { name in
-                            Text(name).tag(name)
-                        }
+                Picker("Assign to Section", selection: $selectedSectionName) {
+                    ForEach(sectionNames, id: \.self) { name in
+                        Text(name).tag(name)
                     }
                 }
+            }
 
-                SwiftUI.Section("Common Options") {
-                    ForEach(commonQuickOptions, id: \.self) { option in
-                        Button(action: {
-                            sequenceName = option
-                        }) {
-                            HStack {
-                                Text(option)
-                                    .foregroundColor(.primary)
-                                if sequenceName == option {
-                                    Spacer()
-                                    Image(systemName: "checkmark")
-                                        .foregroundColor(AppConfiguration.Colors.primary)
-                                }
+            SwiftUI.Section("Common Options") {
+                ForEach(commonQuickOptions, id: \.self) { option in
+                    Button(action: {
+                        sequenceName = option
+                    }) {
+                        HStack {
+                            Text(option)
+                                .foregroundColor(.primary)
+                            if sequenceName == option {
+                                Spacer()
+                                Image(systemName: "checkmark")
+                                    .foregroundColor(AppConfiguration.Colors.primary)
                             }
                         }
                     }
                 }
+            }
 
-                if isLoadingSkills {
-                    SwiftUI.Section {
-                        LoadingStateView(
-                            message: "Loading Level \(Int(routine.team?.level ?? 1)) Stunt Skills...")
-                    }
-                } else if !allStuntSkills.isEmpty {
-                    SwiftUI.Section("Level \(Int(routine.team?.level ?? 1)) Stunt Suggestions") {
-                        ForEach(allStuntSkills, id: \.id) { skill in
-                            skillRow(skill)
-                        }
-                    }
+            if isLoadingSkills {
+                SwiftUI.Section {
+                    LoadingStateView(
+                        message: "Loading Level \(Int(routine.team?.level ?? 1)) Stunt Skills...")
                 }
-
-                if let errorMessage {
-                    SwiftUI.Section {
-                        Text(errorMessage)
-                            .foregroundColor(.red)
+            } else if !allStuntSkills.isEmpty {
+                SwiftUI.Section("Level \(Int(routine.team?.level ?? 1)) Stunt Suggestions") {
+                    ForEach(allStuntSkills, id: \.id) { skill in
+                        skillRow(skill)
                     }
                 }
             }
-            .scrollDismissesKeyboard(.interactively)
-            .navigationTitle("New Stunt Sequence")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Create", action: createSequence)
-                        .fontWeight(.bold)
-                        .disabled(sequenceName.isEmpty)
-                }
-            }
-            .task {
-                await loadSectionNames()
-                await loadStuntSkillsForTeamLevel()
-            }
-            .interactiveDismissDisabled()
+        }
+        .task {
+            await loadSectionNames()
+            await loadStuntSkillsForTeamLevel()
         }
     }
 
