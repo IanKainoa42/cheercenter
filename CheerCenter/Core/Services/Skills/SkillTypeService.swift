@@ -5,35 +5,36 @@ import Foundation
 class SkillTypeService {
     static let shared = SkillTypeService()
     
+    // ⚡ Bolt: Pre-compiled regexes for O(1) complexity allocations to replace O(N) chained string comparisons
+    private static let stuntRegex = try! NSRegularExpression(pattern: "STUNT|LIB|EXTENSION|PREP", options: .caseInsensitive)
+    private static let tossRegex = try! NSRegularExpression(pattern: "TOSS|BASKET", options: .caseInsensitive)
+    private static let tumblingRegex = try! NSRegularExpression(pattern: "BHS|BACK|HANDSPRING|TUCK|LAYOUT|FULL|ROUND OFF|CARTWHEEL", options: .caseInsensitive)
+    private static let jumpRegex = try! NSRegularExpression(pattern: "JUMP|TOE TOUCH|PIKE|HURDLER", options: .caseInsensitive)
+
     private init() {}
     
     /// Check if a skill is a stunt skill
     func isStunt(_ skillName: String) -> Bool {
-        let upperName = skillName.uppercased()
-        return upperName.contains("STUNT") || upperName.contains("LIB") ||
-               upperName.contains("EXTENSION") || upperName.contains("PREP")
+        let range = NSRange(location: 0, length: skillName.utf16.count)
+        return Self.stuntRegex.firstMatch(in: skillName, range: range) != nil
     }
     
     /// Check if a skill is a toss skill
     func isToss(_ skillName: String) -> Bool {
-        let upperName = skillName.uppercased()
-        return upperName.contains("TOSS") || upperName.contains("BASKET")
+        let range = NSRange(location: 0, length: skillName.utf16.count)
+        return Self.tossRegex.firstMatch(in: skillName, range: range) != nil
     }
     
     /// Check if a skill is a tumbling skill
     func isTumbling(_ skillName: String) -> Bool {
-        let upperName = skillName.uppercased()
-        return upperName.contains("BHS") || upperName.contains("BACK") ||
-               upperName.contains("HANDSPRING") || upperName.contains("TUCK") ||
-               upperName.contains("LAYOUT") || upperName.contains("FULL") ||
-               upperName.contains("ROUND OFF") || upperName.contains("CARTWHEEL")
+        let range = NSRange(location: 0, length: skillName.utf16.count)
+        return Self.tumblingRegex.firstMatch(in: skillName, range: range) != nil
     }
     
     /// Check if a skill is a jump skill
     func isJump(_ skillName: String) -> Bool {
-        let upperName = skillName.uppercased()
-        return upperName.contains("JUMP") || upperName.contains("TOE TOUCH") ||
-               upperName.contains("PIKE") || upperName.contains("HURDLER")
+        let range = NSRange(location: 0, length: skillName.utf16.count)
+        return Self.jumpRegex.firstMatch(in: skillName, range: range) != nil
     }
     
     /// Determine the type of skill (stunt, toss, tumbling, jump, or other)
