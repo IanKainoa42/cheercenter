@@ -1,0 +1,7 @@
+💡 What: Added `.accessibilityElement(children: .ignore)` to the `SkillCountBadge` and `SkillDetailView` components within `SkillCountersView`.
+
+🎯 Why: VoiceOver was previously reading the children inside the `VStack` along with the container's `.accessibilityLabel`, leading to a disjointed reading experience (e.g., "12 ... Level Appropriate ... 12 level appropriate skill instances").
+
+📸 Before/After: Visuals remain unchanged. VoiceOver now reads exactly what is specified in the `.accessibilityLabel`.
+
+♿️ Accessibility: Enhances screen reader experience by eliminating redundant, unhelpful output in analytical grid components.
