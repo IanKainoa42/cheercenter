@@ -1,7 +1,7 @@
-💡 What: Added `.accessibilityElement(children: .ignore)` to the `SkillCountBadge` and `SkillDetailView` components within `SkillCountersView`.
+💡 **What:** Improved the VoiceOver experience in `LoadingStateView.swift` by aggregating elements into a combined representation with a synthesized accessibility label and explicitly hiding redundant visual sub-elements (the `ProgressView` loading spinner).
 
-🎯 Why: VoiceOver was previously reading the children inside the `VStack` along with the container's `.accessibilityLabel`, leading to a disjointed reading experience (e.g., "12 ... Level Appropriate ... 12 level appropriate skill instances").
+🎯 **Why:** Previously, VoiceOver read the spinning indicator and the descriptive text individually, which creates a disjointed user experience. Combining them and hiding the visual components presents the user with a single, clear, understandable statement.
 
-📸 Before/After: Visuals remain unchanged. VoiceOver now reads exactly what is specified in the `.accessibilityLabel`.
+📸 **Before/After:** No visual changes.
 
-♿️ Accessibility: Enhances screen reader experience by eliminating redundant, unhelpful output in analytical grid components.
+♿️ **Accessibility:** Applied `.accessibilityElement(children: .combine)`, synthesized `.accessibilityLabel` strings avoiding optional traps, and added `.accessibilityHidden(true)` to `ProgressView` instances.
