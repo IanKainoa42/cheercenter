@@ -56,7 +56,7 @@ struct StuntSectionsListView: View {
                     .padding(.top, AppConfiguration.UI.largePadding * 1.67)
                 } else {
                     // Main content: instructions and the list of section matrices
-                    Text("Tap a square to assign or unassign a stunt group to a skill.")
+                    Text("Tap a circle to assign or unassign a stunt group to a skill.")
                         .font(.caption)
                         .foregroundColor(.secondary)
                         .padding(.horizontal, AppConfiguration.UI.cardPadding)
