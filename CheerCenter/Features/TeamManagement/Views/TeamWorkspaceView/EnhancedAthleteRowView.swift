@@ -20,17 +20,11 @@ struct EnhancedAthleteRowView: View {
             HStack(spacing: 12) {
                 // Selection indicator
                 if isMultiSelectMode {
-                    Button(action: {
-                        onToggleSelection?()
-                    }) {
-                        Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                            .font(.title3)
-                            .foregroundColor(isSelected ? AppConfiguration.Colors.primary : .gray)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(isSelected ? "Deselect \(AthleteNameFormatter.shortName(for: athlete))" : "Select \(AthleteNameFormatter.shortName(for: athlete))")
+                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                        .font(.title3)
+                        .foregroundColor(isSelected ? AppConfiguration.Colors.primary : .gray)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .accessibilityHidden(true)
                 }
 
                 AthleteRowHeader(

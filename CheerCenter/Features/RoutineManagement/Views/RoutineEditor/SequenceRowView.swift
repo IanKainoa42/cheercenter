@@ -29,17 +29,11 @@ struct SequenceRowView: View {
             HStack(spacing: 12) {
                 // Selection indicator for multi-select mode
                 if isMultiSelectMode {
-                    Button(action: {
-                        onToggleSelection()
-                    }) {
-                        Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                            .font(.title3)
-                            .foregroundColor(isSelected ? .accentColor : .gray)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(isSelected ? "Deselect \(sequence.name ?? "Sequence")" : "Select \(sequence.name ?? "Sequence")")
+                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                        .font(.title3)
+                        .foregroundColor(isSelected ? .accentColor : .gray)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .accessibilityHidden(true)
                 }
                 
                 // Expand/collapse button
