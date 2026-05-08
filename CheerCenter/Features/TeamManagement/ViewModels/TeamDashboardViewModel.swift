@@ -385,11 +385,12 @@ class TeamDashboardViewModel: ObservableObject {
 
         let now = Date()
         // Find the next upcoming competition
+        // ⚡ Bolt: Replaced O(N log N) .filter.sorted.first with O(N) .lazy.filter.min to prevent intermediate array allocations and avoid unnecessary sorting
         let upcoming =
             competitions
+            .lazy
             .filter { ($0.date ?? Date.distantPast) >= now }
-            .sorted { ($0.date ?? Date.distantPast) < ($1.date ?? Date.distantPast) }
-            .first
+            .min(by: { ($0.date ?? Date.distantPast) < ($1.date ?? Date.distantPast) })
 
         upcomingCompetition = upcoming
 
