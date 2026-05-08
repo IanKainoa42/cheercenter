@@ -184,6 +184,7 @@ struct RunThruDetailEntryView: View {
                         .clipShape(Circle())
                 }
                 .accessibilityLabel("Delete issue")
+                .accessibilityHint("Removes this issue from the recording")
                 .padding(.trailing, AppConfiguration.UI.smallPadding)
 
                 VStack(spacing: 2) {
@@ -296,6 +297,7 @@ struct RunThruDetailEntryView: View {
                     .font(.subheadline)
                     .foregroundColor(.orange)
             }
+            .accessibilityHint("Skips detailing this skill and logs it as multiple issues")
 
             Spacer()
 
@@ -317,6 +319,7 @@ struct RunThruDetailEntryView: View {
                     .background(viewModel.currentSkillIssue?.isComplete == true ? AppConfiguration.Colors.primary : Color.gray)
                     .cornerRadius(AppConfiguration.UI.largeCornerRadius)
                 }
+                .accessibilityHint("Saves current details and moves to the next skill")
             } else {
                 Button(action: {
                     viewModel.proceedToSummary()
@@ -334,6 +337,7 @@ struct RunThruDetailEntryView: View {
                     .background(Color.green)
                     .cornerRadius(AppConfiguration.UI.largeCornerRadius)
                 }
+                .accessibilityHint("Saves details and proceeds to the run-through summary")
             }
         }
         .padding()
