@@ -1,7 +1,3 @@
-💡 **What:** Improved the VoiceOver experience in `LoadingStateView.swift` by aggregating elements into a combined representation with a synthesized accessibility label and explicitly hiding redundant visual sub-elements (the `ProgressView` loading spinner).
-
-🎯 **Why:** Previously, VoiceOver read the spinning indicator and the descriptive text individually, which creates a disjointed user experience. Combining them and hiding the visual components presents the user with a single, clear, understandable statement.
-
-📸 **Before/After:** No visual changes.
-
-♿️ **Accessibility:** Applied `.accessibilityElement(children: .combine)`, synthesized `.accessibilityLabel` strings avoiding optional traps, and added `.accessibilityHidden(true)` to `ProgressView` instances.
+💡 **What felt confusing/slow:** The `SkillReplacementConfirmationView` was presented as a full-screen or large default modal over the `SkillReplacementView`. Because it's merely a brief confirmation warning that you are replacing a skill, presenting it as a full tall sheet felt disjointed and visually heavy.
+🎯 **What changed:** Added `.presentationDetents([.medium, .large])` to the `.sheet` modifier.
+🧭 **Before -> After navigation behavior:** Before, tapping a replacement skill triggered a full-screen or large un-anchored modal sheet. After, tapping a skill opens a clean bottom-sheet confirmation, preserving context of the background list and aligning with modern iOS spatial awareness for quick confirmations.
