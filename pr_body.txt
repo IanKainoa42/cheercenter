@@ -1,7 +1,15 @@
-💡 **What:** Improved the VoiceOver experience in `LoadingStateView.swift` by aggregating elements into a combined representation with a synthesized accessibility label and explicitly hiding redundant visual sub-elements (the `ProgressView` loading spinner).
+💡 **What felt disconnected:**
+The `AthleteAnalyticsRowView` and `EnhancedAthleteRowView` components both used a nested `Button` inside an `.onTapGesture` area to handle their multi-select checkboxes. This is an anti-pattern in SwiftUI that causes touch-target conflicts and double-toggling issues when a parent row is also tappable. Furthermore, `AthleteAnalyticsRowView` inconsistently used `.info` color for selection instead of `.primary`.
 
-🎯 **Why:** Previously, VoiceOver read the spinning indicator and the descriptive text individually, which creates a disjointed user experience. Combining them and hiding the visual components presents the user with a single, clear, understandable statement.
+🔗 **What was unified:**
+Both rows now use a standard `Image` instead of a `Button` for the selection checkmark, relying exclusively on the parent view's existing `.onTapGesture` to trigger the toggle action. The selected checkmark color in `AthleteAnalyticsRowView` was also aligned to match the rest of the app's standard `.primary` color.
 
-📸 **Before/After:** No visual changes.
+🔄 **Before -> After:**
+- *Before:* Users could accidentally trigger multiple tap events, and checkmark indicators varied slightly in implementation and color.
+- *After:* Tap handlers are unified and stable. Colors adhere uniformly to app standards.
 
-♿️ **Accessibility:** Applied `.accessibilityElement(children: .combine)`, synthesized `.accessibilityLabel` strings avoiding optional traps, and added `.accessibilityHidden(true)` to `ProgressView` instances.
+🧠 **Coach mental model improved:**
+Coaches experience more responsive and reliable multi-selection feedback, reducing accidental deselects when trying to expand a row or vice versa.
+
+♿️ **Accessibility note:**
+The redundant inner buttons were removed. The new static `Image` views have `.accessibilityHidden(true)` applied, as the parent elements already act as accessible buttons for VoiceOver.
