@@ -57,7 +57,7 @@ struct RunThruSummaryView: View {
                 .accessibilityLabel("Back to Details")
                 .disabled(isSaving)
             }
-            ToolbarItem(placement: .cancellationAction) {
+            ToolbarItem(placement: .topBarTrailing) {
                 Button("Cancel") {
                     showingDiscardAlert = true
                 }
