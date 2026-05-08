@@ -179,7 +179,7 @@ struct SkillAssignmentView: View {
         }
         .sheet(isPresented: $showingAthleteSelection) {
             AthleteSelectionSheet(
-                title: !selectedAthletes.isEmpty ? "Manage Assigned Athletes" : "Assign Athletes",
+                title: "Assign Athletes",
                 athletes: Array(athletes),
                 selectedAthletes: selectedAthletes,
                 footerText: "Selected athletes will be assigned to \(skill.name ?? "this skill").",
@@ -202,7 +202,7 @@ struct SkillAssignmentView: View {
             if let stuntGroups = CoreDataSafetyUtils.safeGetObjects(
                 skill.stuntGroups, as: StuntGroup.self) {
                 StuntGroupSelectionSheet(
-                    title: !stuntGroups.isEmpty ? "Manage Assigned Groups" : "Assign Groups",
+                    title: "Assign Groups",
                     stuntGroups: stuntGroupViewModel.stuntGroups,
                     currentlyAssignedGroups: Set(stuntGroups),
                     targetName: skill.name ?? "this skill",
