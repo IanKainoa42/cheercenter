@@ -32,7 +32,14 @@ struct AthleteSummaryView: View {
             Image(systemName: "person.3.fill")
                 .font(.largeTitle)
                 .foregroundStyle(AppConfiguration.Colors.primary.opacity(0.2))
+                .accessibilityHidden(true)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            showsConfiguredSize
+                ? "Athlete Profiles: \(rosteredAthleteCount), Team size: \(teamSize)"
+                : "Total Athletes: \(rosteredAthleteCount)"
+        )
         .padding()
         .background(
             RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)

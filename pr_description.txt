@@ -1,0 +1,12 @@
+💡 What:
+Wrapped `AthleteSummaryView` content in an `.accessibilityElement(children: .ignore)` container and applied a synthesized `.accessibilityLabel`. Also added `.accessibilityHidden(true)` to the purely decorative `person.3.fill` icon.
+
+🎯 Why:
+To prevent disjointed and verbose VoiceOver reading. Without this, VoiceOver reads "Athlete Profiles... 8... Team size 24... person.3.fill, image" as separate, disconnected elements.
+
+📸 Before/After:
+Before: VoiceOver reads each text element individually and announces the raw icon name.
+After: VoiceOver reads a single cohesive sentence: "Athlete Profiles: 8, Team size: 24" or "Total Athletes: 8".
+
+♿️ Accessibility:
+Improves screen reader user experience by combining related text elements into a single logical statement and explicitly hiding decorative imagery, vastly reducing auditory clutter.
