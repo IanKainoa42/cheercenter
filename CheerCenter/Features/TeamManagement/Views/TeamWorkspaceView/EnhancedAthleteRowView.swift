@@ -16,21 +16,25 @@ struct EnhancedAthleteRowView: View {
     @EnvironmentObject var workspaceViewModel: TeamWorkspaceViewModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 12) {
+        Button(action: {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            if isMultiSelectMode {
+                onToggleSelection?()
+            } else if skillStats.hasSkills {
+                withAnimation(.easeInOut(duration: 0.3)) {
+                    isExpanded.toggle()
+                }
+            }
+        }) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 12) {
                 // Selection indicator
                 if isMultiSelectMode {
-                    Button(action: {
-                        onToggleSelection?()
-                    }) {
-                        Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                            .font(.title3)
-                            .foregroundColor(isSelected ? AppConfiguration.Colors.primary : .gray)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(isSelected ? "Deselect \(AthleteNameFormatter.shortName(for: athlete))" : "Select \(AthleteNameFormatter.shortName(for: athlete))")
+                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                        .font(.title3)
+                        .foregroundColor(isSelected ? AppConfiguration.Colors.primary : .gray)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .accessibilityHidden(true)
                 }
 
                 AthleteRowHeader(
@@ -60,15 +64,8 @@ struct EnhancedAthleteRowView: View {
         .contentShape(Rectangle())
         .background(isSelected && isMultiSelectMode ? AppConfiguration.Colors.primary.opacity(0.1) : Color.clear)
         .cornerRadius(AppConfiguration.UI.smallCornerRadius)
-        .onTapGesture {
-            if isMultiSelectMode {
-                onToggleSelection?()
-            } else if skillStats.hasSkills {
-                withAnimation(.easeInOut(duration: 0.3)) {
-                    isExpanded.toggle()
-                }
-            }
         }
+        .buttonStyle(.plain)
         .accessibilityHint(isMultiSelectMode ? "Toggles athlete selection" : (skillStats.hasSkills ? "Expands or collapses skill details" : ""))
         .accessibilityAddTraits(isSelected && isMultiSelectMode ? [.isButton, .isSelected] : [.isButton])
         .contextMenu {

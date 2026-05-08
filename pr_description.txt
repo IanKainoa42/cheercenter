@@ -1,0 +1,15 @@
+💡 **What felt disconnected:**
+In several selection rows (`EnhancedAthleteRowView`, `AthleteAnalyticsRowView`, `RoutineTreeView`, `SequenceRowView`), there was a confusing "split tap target" anti-pattern. A standalone `Button` existed for the selection checkmark alongside an `.onTapGesture` assigned to the entire row, which sometimes led to tap target conflicts or misfiring selection actions.
+
+🔗 **What was unified:**
+Wrapped the entire content of these rows in a single `Button` struct using `.buttonStyle(.plain)`. The multi-select toggling and row expansion logic are now cleanly handled in one unified tap action.
+
+🔄 **Before -> After:**
+*   **Before:** Tapping the checkmark and tapping the row text were handled by two distinct tap responders (`Button` and `.onTapGesture`), causing disjointed haptic feedback and VoiceOver issues.
+*   **After:** The entire row acts as one cohesive button with a unified hit area and standard `UIImpactFeedbackGenerator` haptic response.
+
+🧠 **Coach mental model improved:**
+Coaches now experience uniform tactile feedback and reliable selection behavior when modifying rosters or routine sequences.
+
+♿️ **Accessibility note:**
+The redundant `.accessibilityLabel` overrides on inner buttons were removed. The decorative checkmark icon now uses `.accessibilityHidden(true)`, and VoiceOver intelligently reads the full row's content as a single selectable item thanks to outer `.accessibilityAddTraits` application.

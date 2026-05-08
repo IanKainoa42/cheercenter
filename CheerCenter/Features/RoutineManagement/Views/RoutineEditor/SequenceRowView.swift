@@ -24,22 +24,24 @@ struct SequenceRowView: View {
     }
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // Sequence header row
+        Button(action: {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            if isMultiSelectMode {
+                onToggleSelection()
+            } else {
+                onTap()
+            }
+        }) {
+            VStack(alignment: .leading, spacing: 0) {
+                // Sequence header row
             HStack(spacing: 12) {
                 // Selection indicator for multi-select mode
                 if isMultiSelectMode {
-                    Button(action: {
-                        onToggleSelection()
-                    }) {
-                        Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                            .font(.title3)
-                            .foregroundColor(isSelected ? .accentColor : .gray)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(isSelected ? "Deselect \(sequence.name ?? "Sequence")" : "Select \(sequence.name ?? "Sequence")")
+                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                        .font(.title3)
+                        .foregroundColor(isSelected ? .accentColor : .gray)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .accessibilityHidden(true)
                 }
                 
                 // Expand/collapse button
@@ -93,9 +95,8 @@ struct SequenceRowView: View {
                     .fill(isSelected ? Color.accentColor.opacity(0.1) : Color.clear)
             )
             .contentShape(Rectangle())
-            .onTapGesture {
-                onTap()
             }
+            .buttonStyle(.plain)
             .accessibilityHint(isMultiSelectMode ? "Toggles selection" : "Views sequence details")
             .accessibilityAddTraits(isSelected && isMultiSelectMode ? [.isButton, .isSelected] : [.isButton])
 

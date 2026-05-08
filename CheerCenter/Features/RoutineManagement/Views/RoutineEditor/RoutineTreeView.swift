@@ -460,8 +460,16 @@ struct TreeSkillRowView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // Main skill row
+        Button(action: {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            if isMultiSelectMode {
+                onToggleSelection()
+            } else {
+                onTap()
+            }
+        }) {
+            VStack(alignment: .leading, spacing: 0) {
+                // Main skill row
             HStack(spacing: 10) {
                 // Tree connector line
                 HStack(spacing: 0) {
@@ -476,17 +484,11 @@ struct TreeSkillRowView: View {
 
                 // Multi-select checkbox
                 if isMultiSelectMode {
-                    Button(action: {
-                        onToggleSelection()
-                    }) {
-                        Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                            .font(.body)
-                            .foregroundColor(isSelected ? .accentColor : .gray)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(isSelected ? "Deselect \(skill.name ?? "Skill")" : "Select \(skill.name ?? "Skill")")
+                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                        .font(.body)
+                        .foregroundColor(isSelected ? .accentColor : .gray)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .accessibilityHidden(true)
                 }
 
                 // Sequence expand/collapse or skill icon
@@ -552,9 +554,8 @@ struct TreeSkillRowView: View {
                     .fill(isSelected ? Color.accentColor.opacity(0.1) : Color.clear)
             )
             .contentShape(Rectangle())
-            .onTapGesture {
-                onTap()
             }
+            .buttonStyle(.plain)
             .accessibilityAddTraits(isSelected && isMultiSelectMode ? [.isButton, .isSelected] : [.isButton])
             .contextMenu {
                 skillContextMenu

@@ -37,8 +37,18 @@ struct AthleteAnalyticsRowView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // Main athlete info row with analytics preview
+        Button(action: {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            if isMultiSelectMode {
+                onToggleSelection?()
+            } else {
+                withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+                    isExpanded.toggle()
+                }
+            }
+        }) {
+            VStack(alignment: .leading, spacing: 0) {
+                // Main athlete info row with analytics preview
             mainAthleteRow
 
             // Expanded analytics details
@@ -56,15 +66,8 @@ struct AthleteAnalyticsRowView: View {
                 .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius))
                 .shadow(color: AppConfiguration.UI.Shadow.color, radius: AppConfiguration.UI.Shadow.radius, x: AppConfiguration.UI.Shadow.x, y: AppConfiguration.UI.Shadow.y)
         )
-        .onTapGesture {
-            if isMultiSelectMode {
-                onToggleSelection?()
-            } else {
-                withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
-                    isExpanded.toggle()
-                }
-            }
         }
+        .buttonStyle(.plain)
         .accessibilityHint(isMultiSelectMode ? "Toggles selection" : "Expands analytics details")
         .accessibilityAddTraits(isSelected && isMultiSelectMode ? [.isButton, .isSelected] : [.isButton])
         .contextMenu {
@@ -106,17 +109,11 @@ struct AthleteAnalyticsRowView: View {
         HStack(spacing: AppConfiguration.UI.mediumCornerRadius) {
             // Selection indicator
             if isMultiSelectMode {
-                Button(action: {
-                    onToggleSelection?()
-                }) {
-                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                        .font(.title3)
-                        .foregroundColor(isSelected ? AppConfiguration.Colors.info : AppConfiguration.Colors.tertiaryText)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(isSelected ? "Deselect \(athleteName)" : "Select \(athleteName)")
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(.title3)
+                    .foregroundColor(isSelected ? AppConfiguration.Colors.info : AppConfiguration.Colors.tertiaryText)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .accessibilityHidden(true)
             }
 
             // Athlete avatar with performance indicator
