@@ -23,16 +23,28 @@ struct SkillsListPanel: View {
 
     @State private var showingMoveMenu = false
     @State private var targetSectionForMove: Int16?
-    @State private var showingAddSkill = false
-    @State private var showingBulkAdd = false
+
+    enum ActiveSheet: Identifiable {
+        case addSkill
+        case bulkAdd
+        case editSkill(Skill)
+        case assignSkill(Skill)
+        case replaceSkill(Skill)
+
+        var id: String {
+            switch self {
+            case .addSkill: return "addSkill"
+            case .bulkAdd: return "bulkAdd"
+            case .editSkill(let skill): return "editSkill-\(skill.objectID)"
+            case .assignSkill(let skill): return "assignSkill-\(skill.objectID)"
+            case .replaceSkill(let skill): return "replaceSkill-\(skill.objectID)"
+            }
+        }
+    }
+
+    @State private var activeSheet: ActiveSheet?
 
     // Skill action sheet states
-    @State private var skillToEdit: Skill?
-    @State private var showingEditSkill = false
-    @State private var skillToAssign: Skill?
-    @State private var showingAssignSkill = false
-    @State private var skillToReplace: Skill?
-    @State private var showingReplaceSkill = false
     @State private var skillToDelete: Skill?
     @State private var showingDeleteConfirmation = false
 
@@ -164,36 +176,34 @@ struct SkillsListPanel: View {
                 }
             }
         }
-        .sheet(isPresented: $showingAddSkill) {
-            if let section = selectedSection {
-                UnifiedSkillPickerView(
-                    routine: routine,
-                    sectionName: "Section \(section)",
-                    sectionNumber: section,
-                    selectionMode: .single
-                )
-                .environmentObject(skillViewModel)
-                .environmentObject(stuntGroupViewModel)
-            }
-        }
-        .sheet(isPresented: $showingBulkAdd) {
-            if let section = selectedSection {
-                UnifiedSkillPickerView(
-                    routine: routine,
-                    sectionName: "Section \(section)",
-                    sectionNumber: section,
-                    selectionMode: .multi
-                )
-                .environmentObject(skillViewModel)
-                .environmentObject(stuntGroupViewModel)
-            }
-        }
-        .sheet(isPresented: $showingEditSkill) {
-            if let skill = skillToEdit {
+        .sheet(item: $activeSheet) { sheet in
+            switch sheet {
+            case .addSkill:
+                if let section = selectedSection {
+                    UnifiedSkillPickerView(
+                        routine: routine,
+                        sectionName: "Section \(section)",
+                        sectionNumber: section,
+                        selectionMode: .single
+                    )
+                    .environmentObject(skillViewModel)
+                    .environmentObject(stuntGroupViewModel)
+                }
+            case .bulkAdd:
+                if let section = selectedSection {
+                    UnifiedSkillPickerView(
+                        routine: routine,
+                        sectionName: "Section \(section)",
+                        sectionNumber: section,
+                        selectionMode: .multi
+                    )
+                    .environmentObject(skillViewModel)
+                    .environmentObject(stuntGroupViewModel)
+                }
+            case .editSkill(let skill):
                 NavigationStack {
                     EditSkillView(skill: skill) {
-                        skillToEdit = nil
-                        showingEditSkill = false
+                        activeSheet = nil
                     }
                     .environmentObject(skillViewModel)
                     .navigationTitle("Edit Skill")
@@ -201,27 +211,20 @@ struct SkillsListPanel: View {
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {
                             Button("Done") {
-                                skillToEdit = nil
-                                showingEditSkill = false
+                                activeSheet = nil
                             }
                             .fontWeight(.bold)
                         }
                     }
                 }
-            }
-        }
-        .sheet(isPresented: $showingAssignSkill) {
-            if let skill = skillToAssign {
+            case .assignSkill(let skill):
                 SkillAssignmentView(
                     skill: skill,
                     forceStuntGroupAssignment: skillViewModel.isStuntOrTossSkill(skill)
                 )
                 .environmentObject(skillViewModel)
                 .environmentObject(stuntGroupViewModel)
-            }
-        }
-        .sheet(isPresented: $showingReplaceSkill) {
-            if let skill = skillToReplace {
+            case .replaceSkill(let skill):
                 SkillReplacementView(skill: skill)
                     .environmentObject(skillViewModel)
             }
@@ -320,7 +323,7 @@ struct SkillsListPanel: View {
         ) {
             VStack(spacing: AppConfiguration.UI.smallPadding) {
                 Button {
-                    showingAddSkill = true
+                    activeSheet = .addSkill
                 } label: {
                     Label("Add First Skill", systemImage: "plus")
                         .font(.headline)
@@ -331,7 +334,7 @@ struct SkillsListPanel: View {
                 .controlSize(.large)
 
                 Button("Bulk Add Skills") {
-                    showingBulkAdd = true
+                    activeSheet = .bulkAdd
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.regular)
@@ -374,20 +377,17 @@ struct SkillsListPanel: View {
                                 toggleSkillSelection(skill)
                             },
                             onEdit: { skill in
-                                skillToEdit = skill
-                                showingEditSkill = true
+                                activeSheet = .editSkill(skill)
                             },
                             onDelete: { skill in
                                 skillToDelete = skill
                                 showingDeleteConfirmation = true
                             },
                             onReplace: { skill in
-                                skillToReplace = skill
-                                showingReplaceSkill = true
+                                activeSheet = .replaceSkill(skill)
                             },
                             onAssign: { skill in
-                                skillToAssign = skill
-                                showingAssignSkill = true
+                                activeSheet = .assignSkill(skill)
                             },
                             onDuplicate: { skill in
                                 duplicateSkill(skill)
