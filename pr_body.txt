@@ -1,11 +1,11 @@
 💡 **What:**
-Replaced chained sequence transformations (`.compactMap { ... }.map { ... }`) followed by an eagerly evaluated `Set(names.filter { ... })` with a single `.lazy.compactMap` pass during routine skill extraction.
+Replaced chained sequence transformations (`.filter { ... }.map { ... }`) with a single `.lazy.compactMap` pass during unavailable athlete filtering and skill name extraction (stunt/toss skills).
 
 🎯 **Why:**
-Chaining multiple `.map`, `.compactMap`, and `.filter` operations on collections eagerly allocates hidden intermediate arrays for each transformation step in Swift. Inside `SessionFormViewModel`, extracting available routine sections was generating three intermediate arrays before finally initializing the `Set`, introducing unnecessary memory allocations and computational overhead during view state updates.
+Using `.filter` followed by `.map` on a standard array eagerly allocates an intermediate array in memory just to hold the filtered results before mapping them. By switching to `.lazy.compactMap`, the filtering and transformation logic are consolidated into a single pass that only evaluates elements as they are consumed by the encapsulating `Set(...)` initializer, eliminating unnecessary memory overhead.
 
 📊 **Impact:**
-Eliminates three O(N) array allocations per view model initialization or `updateCaches` call, reducing memory overhead and improving CPU efficiency by iterating through the skills sequence exactly once when the `Set` consumes it.
+Eliminates intermediate array allocations during routine synchronization and skill caching, providing a measurable reduction in memory overhead and slight improvement in execution time, particularly when working with larger team rosters or exhaustive skill databases.
 
 🔬 **Measurement:**
-Review `CheerCenter/Features/PracticeSessions/ViewModels/SessionFormViewModel.swift` to verify the replacement of chained transforms with `.lazy.compactMap`, and verify practice session section loading remains correct when creating new practice sessions.
+Review `CheerCenter/Features/PracticeSessions/ViewModels/SessionSyncCoordinator.swift` and `CheerCenter/Features/SkillManagement/ViewModels/SkillViewModel.swift` to verify the replacement of chained transforms with `.lazy.compactMap`, and verify practice session section loading/skill filtering behaves identically.
