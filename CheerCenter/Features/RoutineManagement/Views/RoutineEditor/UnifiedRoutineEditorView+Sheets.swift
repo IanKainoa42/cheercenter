@@ -14,10 +14,10 @@ import SwiftIanKit
 
 /// Encapsulates sheet presentation logic to reduce type-checker complexity
 struct SheetModifiers: ViewModifier {
-    @Binding var showingAddSkill: Bool
-    @Binding var showingBulkAdd: Bool
-    @Binding var showingRoutineScoring: Bool
-    @Binding var showingSectionManagement: Bool
+    @Binding var activeSheet: UnifiedRoutineEditorView.ActiveSheet?
+    @Binding var inspectorMode: InspectorMode
+    @Binding var selectedSkill: Skill?
+    @Binding var selectedSkills: Set<Skill>
     @Binding var selectedSection: Int16?
     let sectionOrder: [Int16]
     let groupedSkills: [Int16: [Skill]]
@@ -27,55 +27,73 @@ struct SheetModifiers: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .sheet(isPresented: $showingAddSkill) {
-                if let section = selectedSection {
-                    UnifiedSkillPickerView(
-                        routine: routine,
-                        sectionName: "Section \(section)",
-                        sectionNumber: section,
-                        selectionMode: .single
-                    )
-                    .environmentObject(skillViewModel)
-                    .environmentObject(stuntGroupViewModel)
-                }
-            }
-            .sheet(isPresented: $showingBulkAdd) {
-                if let section = selectedSection {
-                    UnifiedSkillPickerView(
-                        routine: routine,
-                        sectionName: "Section \(section)",
-                        sectionNumber: section,
-                        selectionMode: .multi
-                    )
-                    .environmentObject(skillViewModel)
-                    .environmentObject(stuntGroupViewModel)
-                }
-            }
-            .sheet(isPresented: $showingRoutineScoring) {
-                if let team = routine.team {
-                    NavigationStack {
-                        RoutineScoringView(team: team, isPresentedAsSheet: true)
-                            .environmentObject(skillViewModel)
+            .sheet(item: $activeSheet) { sheet in
+                switch sheet {
+                case .addSkill:
+                    if let section = selectedSection {
+                        UnifiedSkillPickerView(
+                            routine: routine,
+                            sectionName: "Section \(section)",
+                            sectionNumber: section,
+                            selectionMode: .single
+                        )
+                        .environmentObject(skillViewModel)
+                        .environmentObject(stuntGroupViewModel)
                     }
-                }
-            }
-            .sheet(isPresented: $showingSectionManagement) {
-                NavigationStack {
-                    SectionsSidebarView(
-                        routine: routine,
-                        sectionOrder: sectionOrder,
-                        groupedSkills: groupedSkills,
-                        selectedSection: $selectedSection
-                    ) { section in
-                        selectedSection = section
-                        showingSectionManagement = false
+                case .bulkAdd:
+                    if let section = selectedSection {
+                        UnifiedSkillPickerView(
+                            routine: routine,
+                            sectionName: "Section \(section)",
+                            sectionNumber: section,
+                            selectionMode: .multi
+                        )
+                        .environmentObject(skillViewModel)
+                        .environmentObject(stuntGroupViewModel)
                     }
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Done") { showingSectionManagement = false }
-                                .fontWeight(.bold)
+                case .routineScoring:
+                    if let team = routine.team {
+                        NavigationStack {
+                            RoutineScoringView(team: team, isPresentedAsSheet: true)
+                                .environmentObject(skillViewModel)
                         }
                     }
+                case .sectionManagement:
+                    NavigationStack {
+                        SectionsSidebarView(
+                            routine: routine,
+                            sectionOrder: sectionOrder,
+                            groupedSkills: groupedSkills,
+                            selectedSection: $selectedSection
+                        ) { section in
+                            selectedSection = section
+                            activeSheet = nil
+                        }
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button("Done") { activeSheet = nil }
+                                    .fontWeight(.bold)
+                            }
+                        }
+                    }
+                case .legend:
+                    RoutineVisualLegendView()
+                case .inspector:
+                    SkillInspectorPanel(
+                        mode: inspectorMode,
+                        selectedSkill: selectedSkill,
+                        selectedSkills: Array(selectedSkills),
+                        skillViewModel: skillViewModel,
+                        onModeChanged: { newMode in inspectorMode = newMode },
+                        onSkillUpdated: { activeSheet = nil },
+                        onDismiss: {
+                            // Clear selection state and dismiss inspector
+                            selectedSkill = nil
+                            selectedSkills.removeAll()
+                            inspectorMode = .none
+                            activeSheet = nil
+                        }
+                    )
                 }
             }
     }
