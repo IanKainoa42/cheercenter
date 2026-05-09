@@ -8,6 +8,7 @@ public struct ModalFormContainer<Content: View>: View {
     var leadingAction: (() -> Void)?
     var errorMessage: String?
     var isProcessing: Bool = false
+    var embedInNavigationStack: Bool = true
     let primaryAction: () -> Void
     private let content: Content
 
@@ -21,6 +22,7 @@ public struct ModalFormContainer<Content: View>: View {
         leadingAction: (() -> Void)? = nil,
         errorMessage: String? = nil,
         isProcessing: Bool = false,
+        embedInNavigationStack: Bool = true,
         primaryAction: @escaping () -> Void,
         @ViewBuilder content: () -> Content
     ) {
@@ -31,14 +33,15 @@ public struct ModalFormContainer<Content: View>: View {
         self.leadingAction = leadingAction
         self.errorMessage = errorMessage
         self.isProcessing = isProcessing
+        self.embedInNavigationStack = embedInNavigationStack
         self.primaryAction = primaryAction
         self.content = content()
     }
 
-    public var body: some View {
-        NavigationStack {
-            Form {
-                if isProcessing {
+    @ViewBuilder
+    private var formContent: some View {
+        Form {
+            if isProcessing {
                     SwiftUI.Section {
                         LoadingStateView()
                     }
@@ -81,6 +84,16 @@ public struct ModalFormContainer<Content: View>: View {
             }
         }
         .interactiveDismissDisabled() // Prevent accidental swipe-to-dismiss data loss
+    }
+
+    public var body: some View {
+        if embedInNavigationStack {
+            NavigationStack {
+                formContent
+            }
+        } else {
+            formContent
+        }
     }
 }
 
