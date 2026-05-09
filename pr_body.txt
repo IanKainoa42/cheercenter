@@ -1,11 +1,11 @@
-🔎 Drift detected: Multiple localized boolean `@State` variables were being used in `RoutineTreeView.swift` to handle different sheet presentations (edit, assign, replace), violating the architectural standard and creating state ambiguity where multiple sheets could theoretically be triggered simultaneously.
+💡 What felt confusing/slow
+The skill replacement confirmation sheet was taking up the full screen (or large default modal size on iPhone), which felt like an unnecessary context switch for a simple confirmation step.
 
-🧱 Standard chosen: Architecture Standard (SwiftUI Sheets) - "Avoid using multiple separate boolean `@State` variables to manage different sheets within a single view. Instead, consolidate sheet presentation logic by using a locally scoped `ActiveSheet: Identifiable` enum and a single `.sheet(item: $activeSheet)` modifier."
+🎯 What changed
+- Added `.presentationDetents([.medium, .large])` to the `SkillReplacementConfirmationView` sheet presentation inside `SkillReplacementView`.
 
-🖼️ Before → After:
-*   Before: `RoutineTreeView` maintained `showingEditSkill`, `showingAssignSkill`, `showingReplaceSkill` booleans alongside corresponding optional skill variables. Three separate `.sheet(isPresented:)` modifiers were attached to the List.
-*   After: A single `ActiveSheet` enum with `edit(Skill)`, `assign(Skill)`, and `replace(Skill)` cases manages all sheet state via a single `@State private var activeSheet: ActiveSheet?` variable, driving a single unified `.sheet(item: $activeSheet)` modifier.
+🧭 Before → After navigation behavior
+The confirmation now appears as a contextual bottom-sheet over the skill list, maintaining spatial awareness of the underlying selection list rather than completely covering it.
 
-♿ Accessibility note: No accessibility changes. The underlying sheet content and trigger buttons remain identical.
-
-📌 Follow-up: Additional views like `EditSkillView` still use multiple sheet booleans and could be refactored in future UX stewardship sweeps.
+♿ Accessibility note
+Standard VoiceOver modal presentation behavior is seamlessly maintained with partial screen detents.

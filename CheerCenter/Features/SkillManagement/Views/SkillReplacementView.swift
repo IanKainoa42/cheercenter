@@ -118,6 +118,7 @@ struct SkillReplacementView: View {
                 }
                 .environmentObject(skillViewModel)
             }
+            .presentationDetents([.medium, .large])
         }
         .task {
             await loadSkills()
