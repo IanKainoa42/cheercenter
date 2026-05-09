@@ -1,11 +1,5 @@
-💡 **What:**
-Replaced chained sequence transformations (`.compactMap { ... }.map { ... }`) followed by an eagerly evaluated `Set(names.filter { ... })` with a single `.lazy.compactMap` pass during routine skill extraction.
-
-🎯 **Why:**
-Chaining multiple `.map`, `.compactMap`, and `.filter` operations on collections eagerly allocates hidden intermediate arrays for each transformation step in Swift. Inside `SessionFormViewModel`, extracting available routine sections was generating three intermediate arrays before finally initializing the `Set`, introducing unnecessary memory allocations and computational overhead during view state updates.
-
-📊 **Impact:**
-Eliminates three O(N) array allocations per view model initialization or `updateCaches` call, reducing memory overhead and improving CPU efficiency by iterating through the skills sequence exactly once when the `Set` consumes it.
-
-🔬 **Measurement:**
-Review `CheerCenter/Features/PracticeSessions/ViewModels/SessionFormViewModel.swift` to verify the replacement of chained transforms with `.lazy.compactMap`, and verify practice session section loading remains correct when creating new practice sessions.
+- 💡 What felt disconnected or confusing: Action buttons dynamically changed between "Assign [X]" and "Manage Assigned [X]" depending on whether an item already had assignments, leading to inconsistent UI states and an ambiguous user mental model.
+- 🔗 What was unified or clarified: Action buttons for all assignment flows (Athletes, Groups, Skills) have been unified to use static, predictable terminology ("Assign Groups", "Assign Athletes", "Assign Skills").
+- 🔄 Before → After selection behavior: Before: Button toggled to "Manage Assigned X" after the first assignment. After: Button remains predictably as "Assign X".
+- 🧠 Coach mental model improved: Coaches now have a single, reliable action word to interact with assignments, eliminating confusion over whether they are "managing" or "assigning".
+- ♿ Accessibility note: Standardized labels provide simpler, more predictable interactions for VoiceOver users without dynamic context switches.
