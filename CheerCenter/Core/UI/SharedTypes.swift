@@ -16,6 +16,14 @@ public enum SelectionMode {
     case multi
 }
 
+/// Standardized input style for editors and forms
+public enum InputStyle {
+    /// detailed editing with dropdown pickers
+    case pickers
+    /// rapid entry with selection chips
+    case chips
+}
+
 /// Represents the type of skill for quantity management
 enum SkillQuantityType {
     case individual

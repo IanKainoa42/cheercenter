@@ -13,14 +13,6 @@ import SwiftUI
 import UIKit
 #endif
 
-/// Defines the input style for the deduction editor.
-enum DeductionInputStyle {
-    /// detailed editing with dropdown pickers (default)
-    case pickers
-    /// rapid entry with selection chips
-    case chips
-}
-
 struct DeductionEditorView: View {
     // MARK: - Bindings
     @Binding var type: PerformanceStatus?
@@ -44,7 +36,7 @@ struct DeductionEditorView: View {
     var showHeader: Bool = true
     var title: String = "Deduction Details"
 
-    var inputStyle: DeductionInputStyle = .pickers
+    var inputStyle: InputStyle = .pickers
 
     // MARK: - Actions
     var onDelete: () -> Void
