@@ -159,7 +159,7 @@ struct CollapsibleDeductionCard: View {
                         .rotationEffect(.degrees(isExpanded ? 90 : 0))
                         .font(.caption)
                         .foregroundColor(.secondary)
-                        .accessibilityHidden(true)
+                    .accessibilityHidden(true)
 
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 6) {
@@ -171,7 +171,7 @@ struct CollapsibleDeductionCard: View {
                                 Image(systemName: "checkmark.circle.fill")
                                     .foregroundColor(.green)
                                     .font(.caption)
-                                    .accessibilityHidden(true)
+                                .accessibilityHidden(true)
                             }
                         }
 
@@ -190,7 +190,7 @@ struct CollapsibleDeductionCard: View {
                 }
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("\(title), \(isExpanded ? "expanded" : "collapsed")")
+            .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
             .accessibilityHint("Toggles deduction details")
 
             Spacer()
@@ -252,6 +252,7 @@ struct CollapsibleDeductionCard: View {
                     Text("•")
                         .foregroundColor(.secondary)
                         .font(.caption2)
+                    .accessibilityHidden(true)
                 }
 
                 Text(type.rawValue)
@@ -263,6 +264,7 @@ struct CollapsibleDeductionCard: View {
                 Text("•")
                     .foregroundColor(.secondary)
                     .font(.caption2)
+                    .accessibilityHidden(true)
                 Text(skillName)
                     .font(.caption)
                     .foregroundColor(.secondary)

@@ -1,0 +1,3 @@
+## 2025-04-28 - VoiceOver hiding child text in complex buttons
+**Learning:** Using `.accessibilityLabel` to report state (e.g. expanded/collapsed) on complex buttons overrides the naturally synthesized label in SwiftUI, hiding important child text (like summaries or warnings) from VoiceOver.
+**Action:** Use `.accessibilityValue` to report state changes instead, allowing SwiftUI to read the full context generated from child components while still announcing the state. Also apply `.accessibilityHidden(true)` to decorative separators (like "•") inside these complex buttons to prevent disjointed reading.
