@@ -30,12 +30,21 @@ struct RoutineTreeView: View {
     @Environment(\.managedObjectContext) private var viewContext
 
     // Skill action sheet states
-    @State private var skillToEdit: Skill?
-    @State private var showingEditSkill = false
-    @State private var skillToAssign: Skill?
-    @State private var showingAssignSkill = false
-    @State private var skillToReplace: Skill?
-    @State private var showingReplaceSkill = false
+    enum ActiveSheet: Identifiable {
+        case edit(Skill)
+        case assign(Skill)
+        case replace(Skill)
+
+        var id: String {
+            switch self {
+            case .edit(let skill): return "edit-\(skill.id ?? UUID())"
+            case .assign(let skill): return "assign-\(skill.id ?? UUID())"
+            case .replace(let skill): return "replace-\(skill.id ?? UUID())"
+            }
+        }
+    }
+
+    @State private var activeSheet: ActiveSheet?
     @State private var skillToDelete: Skill?
     @State private var showingDeleteConfirmation = false
 
@@ -55,20 +64,17 @@ struct RoutineTreeView: View {
                     },
                     onSkillSelected: onSkillSelected,
                     onSkillEdit: { skill in
-                        skillToEdit = skill
-                        showingEditSkill = true
+                        activeSheet = .edit(skill)
                     },
                     onSkillDelete: { skill in
                         skillToDelete = skill
                         showingDeleteConfirmation = true
                     },
                     onSkillReplace: { skill in
-                        skillToReplace = skill
-                        showingReplaceSkill = true
+                        activeSheet = .replace(skill)
                     },
                     onSkillAssign: { skill in
-                        skillToAssign = skill
-                        showingAssignSkill = true
+                        activeSheet = .assign(skill)
                     },
                     onSkillDuplicate: { skill in
                         duplicateSkill(skill)
@@ -100,12 +106,12 @@ struct RoutineTreeView: View {
             .accessibilityLabel("Add New Section")
         }
         .listStyle(.insetGrouped)
-        .sheet(isPresented: $showingEditSkill) {
-            if let skill = skillToEdit {
+        .sheet(item: $activeSheet) { sheet in
+            switch sheet {
+            case .edit(let skill):
                 NavigationStack {
                     EditSkillView(skill: skill) {
-                        skillToEdit = nil
-                        showingEditSkill = false
+                        activeSheet = nil
                     }
                     .environmentObject(skillViewModel)
                     .navigationTitle("Edit Skill")
@@ -113,27 +119,20 @@ struct RoutineTreeView: View {
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {
                             Button("Done") {
-                                skillToEdit = nil
-                                showingEditSkill = false
+                                activeSheet = nil
                             }
                             .fontWeight(.bold)
                         }
                     }
                 }
-            }
-        }
-        .sheet(isPresented: $showingAssignSkill) {
-            if let skill = skillToAssign {
+            case .assign(let skill):
                 SkillAssignmentView(
                     skill: skill,
                     forceStuntGroupAssignment: skillViewModel.isStuntOrTossSkill(skill)
                 )
                 .environmentObject(skillViewModel)
                 .environmentObject(stuntGroupViewModel)
-            }
-        }
-        .sheet(isPresented: $showingReplaceSkill) {
-            if let skill = skillToReplace {
+            case .replace(let skill):
                 SkillReplacementView(skill: skill)
                     .environmentObject(skillViewModel)
             }
