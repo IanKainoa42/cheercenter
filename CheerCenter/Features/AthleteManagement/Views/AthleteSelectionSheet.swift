@@ -107,7 +107,9 @@ struct AthleteSelectionSheet: View {
         HStack {
             Text("\(localSelectedAthletes.count) Selected")
             Spacer()
-            BulkSelectionButton(isSelectedAll: areAllSelected, action: toggleSelectAll)
+            if !filteredAthletes.isEmpty {
+                BulkSelectionButton(isSelectedAll: areAllSelected, action: toggleSelectAll)
+            }
         }
     }
 
