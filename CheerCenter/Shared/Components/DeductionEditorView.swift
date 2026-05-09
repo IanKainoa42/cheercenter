@@ -180,7 +180,7 @@ struct DeductionEditorView: View {
                 .font(.caption)
                 .foregroundColor(.secondary)
 
-            MistakeTypeSelector(
+            PerformanceStatusSelector(
                 selection: $type,
                 availableTypes: availableTypes,
                 style: inputStyle == .chips ? .card : .capsule,
