@@ -1,11 +1,15 @@
-💡 **What:**
-Replaced chained sequence transformations (`.compactMap { ... }.map { ... }`) followed by an eagerly evaluated `Set(names.filter { ... })` with a single `.lazy.compactMap` pass during routine skill extraction.
+💡 **What felt disconnected or confusing:**
+Assignment action buttons across the application (e.g., in Practice Sessions, Routine Management, and Skill Management) previously exhibited dynamic label swapping. Buttons would change from "Assign [X]" to "Manage Assigned [X]" based on whether assignments already existed. This created an inconsistent UI state and disrupted the user's mental model, as the underlying action (opening an assignment sheet) remained identical.
 
-🎯 **Why:**
-Chaining multiple `.map`, `.compactMap`, and `.filter` operations on collections eagerly allocates hidden intermediate arrays for each transformation step in Swift. Inside `SessionFormViewModel`, extracting available routine sections was generating three intermediate arrays before finally initializing the `Set`, introducing unnecessary memory allocations and computational overhead during view state updates.
+🔗 **What was unified or clarified:**
+The dynamic label swapping logic has been removed entirely. Action buttons for assignment flows now use consistent, static, action-oriented terminology: "Assign Athletes", "Assign Groups", or "Assign Skills" universally.
 
-📊 **Impact:**
-Eliminates three O(N) array allocations per view model initialization or `updateCaches` call, reducing memory overhead and improving CPU efficiency by iterating through the skills sequence exactly once when the `Set` consumes it.
+🔄 **Before -> After selection behavior:**
+- *Before:* A skill with no assignments showed "Assign Athletes", but changing the assignment state would swap the label to "Manage Assigned Athletes".
+- *After:* The button consistently shows "Assign Athletes" regardless of the current assignment state.
 
-🔬 **Measurement:**
-Review `CheerCenter/Features/PracticeSessions/ViewModels/SessionFormViewModel.swift` to verify the replacement of chained transforms with `.lazy.compactMap`, and verify practice session section loading remains correct when creating new practice sessions.
+🧠 **Coach mental model improved:**
+Coaches now have a reliable, static UI touchpoint. The action of opening the assignment panel is predictably labeled across all app features, reinforcing muscle memory without requiring them to parse varying label strings.
+
+♿ **Accessibility note:**
+Removing dynamic button labels provides a more stable experience for VoiceOver users, preventing unexpected auditory changes for standard navigation controls.
