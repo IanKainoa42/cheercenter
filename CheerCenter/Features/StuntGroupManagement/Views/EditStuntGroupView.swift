@@ -24,18 +24,20 @@ struct EditStuntGroupView: View {
     }
 
     var body: some View {
-        ModalFormContainer(
-            title: viewModel.stuntGroupState.groupName.isEmpty
-                ? NSLocalizedString("Edit Stunt Group", comment: "Navigation title for editing stunt group")
-                : viewModel.stuntGroupState.groupName,
-            primaryButtonTitle: "Save",
-            primaryButtonDisabled: !stuntGroupState.isFormValid || !viewModel.hasChanges || viewModel.viewState.isLoading,
-            leadingButtonTitle: "Cancel",
-            leadingAction: { dismiss() },
-            errorMessage: stuntGroupState.criticalValidationMessage,
-            isProcessing: viewModel.viewState.isLoading,
-            primaryAction: saveStuntGroup
-        ) {
+        Form {
+            if viewModel.viewState.isLoading {
+                SwiftUI.Section {
+                    LoadingStateView()
+                }
+            }
+            if let errorMessage = stuntGroupState.criticalValidationMessage, !errorMessage.isEmpty {
+                SwiftUI.Section {
+                    Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
+                        .font(.footnote)
+                        .foregroundColor(.red)
+                }
+                .listRowBackground(Color.red.opacity(0.08))
+            }
             StuntGroupFormContent(
                 athletes: viewModel.availableAthletes,
                 stuntGroupState: viewModel.stuntGroupState,
@@ -53,6 +55,16 @@ struct EditStuntGroupView: View {
                 .listRowInsets(EdgeInsets())
                 .padding(.horizontal)
                 .padding(.top, 8)
+            }
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .navigationTitle(viewModel.stuntGroupState.groupName.isEmpty ? NSLocalizedString("Edit Stunt Group", comment: "") : viewModel.stuntGroupState.groupName)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Save", action: saveStuntGroup)
+                    .fontWeight(.bold)
+                    .disabled(!stuntGroupState.isFormValid || !viewModel.hasChanges || viewModel.viewState.isLoading)
             }
         }
         .onChange(of: viewModel.shouldDismiss) { _, shouldDismiss in
