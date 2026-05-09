@@ -14,10 +14,7 @@ import SwiftIanKit
 
 /// Encapsulates sheet presentation logic to reduce type-checker complexity
 struct SheetModifiers: ViewModifier {
-    @Binding var showingAddSkill: Bool
-    @Binding var showingBulkAdd: Bool
-    @Binding var showingRoutineScoring: Bool
-    @Binding var showingSectionManagement: Bool
+    @Binding var activeSheet: UnifiedRoutineEditorView.ActiveSheet?
     @Binding var selectedSection: Int16?
     let sectionOrder: [Int16]
     let groupedSkills: [Int16: [Skill]]
@@ -27,53 +24,53 @@ struct SheetModifiers: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .sheet(isPresented: $showingAddSkill) {
-                if let section = selectedSection {
-                    UnifiedSkillPickerView(
-                        routine: routine,
-                        sectionName: "Section \(section)",
-                        sectionNumber: section,
-                        selectionMode: .single
-                    )
-                    .environmentObject(skillViewModel)
-                    .environmentObject(stuntGroupViewModel)
-                }
-            }
-            .sheet(isPresented: $showingBulkAdd) {
-                if let section = selectedSection {
-                    UnifiedSkillPickerView(
-                        routine: routine,
-                        sectionName: "Section \(section)",
-                        sectionNumber: section,
-                        selectionMode: .multi
-                    )
-                    .environmentObject(skillViewModel)
-                    .environmentObject(stuntGroupViewModel)
-                }
-            }
-            .sheet(isPresented: $showingRoutineScoring) {
-                if let team = routine.team {
+            .sheet(item: $activeSheet) { sheet in
+                switch sheet {
+                case .addSkill:
+                    if let section = selectedSection {
+                        UnifiedSkillPickerView(
+                            routine: routine,
+                            sectionName: "Section \(section)",
+                            sectionNumber: section,
+                            selectionMode: .single
+                        )
+                        .environmentObject(skillViewModel)
+                        .environmentObject(stuntGroupViewModel)
+                    }
+                case .bulkAdd:
+                    if let section = selectedSection {
+                        UnifiedSkillPickerView(
+                            routine: routine,
+                            sectionName: "Section \(section)",
+                            sectionNumber: section,
+                            selectionMode: .multi
+                        )
+                        .environmentObject(skillViewModel)
+                        .environmentObject(stuntGroupViewModel)
+                    }
+                case .routineScoring:
+                    if let team = routine.team {
+                        NavigationStack {
+                            RoutineScoringView(team: team, isPresentedAsSheet: true)
+                                .environmentObject(skillViewModel)
+                        }
+                    }
+                case .sectionManagement:
                     NavigationStack {
-                        RoutineScoringView(team: team, isPresentedAsSheet: true)
-                            .environmentObject(skillViewModel)
-                    }
-                }
-            }
-            .sheet(isPresented: $showingSectionManagement) {
-                NavigationStack {
-                    SectionsSidebarView(
-                        routine: routine,
-                        sectionOrder: sectionOrder,
-                        groupedSkills: groupedSkills,
-                        selectedSection: $selectedSection
-                    ) { section in
-                        selectedSection = section
-                        showingSectionManagement = false
-                    }
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Done") { showingSectionManagement = false }
-                                .fontWeight(.bold)
+                        SectionsSidebarView(
+                            routine: routine,
+                            sectionOrder: sectionOrder,
+                            groupedSkills: groupedSkills,
+                            selectedSection: $selectedSection
+                        ) { section in
+                            selectedSection = section
+                            activeSheet = nil
+                        }
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button("Done") { activeSheet = nil }
+                                    .fontWeight(.bold)
+                            }
                         }
                     }
                 }
