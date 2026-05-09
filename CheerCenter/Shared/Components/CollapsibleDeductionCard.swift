@@ -59,7 +59,7 @@ struct CollapsibleDeductionCard: View {
     let availableSkills: [Skill]
 
     /// Input style (pickers or chips)
-    var inputStyle: DeductionInputStyle = .pickers
+    var inputStyle: InputStyle = .pickers
 
     /// Whether to show the amount field
     var showAmount: Bool = true

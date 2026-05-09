@@ -1,5 +1,5 @@
 //
-//  MistakeTypeSelector.swift
+//  PerformanceStatusSelector.swift
 //  CheerCenter
 //
 //  Created for architectural standardization.
@@ -14,7 +14,7 @@ import UIKit
 #endif
 
 /// Reusable selector for mistake types (PerformanceStatus).
-struct MistakeTypeSelector: View {
+struct PerformanceStatusSelector: View {
     @Binding var selection: PerformanceStatus?
     let availableTypes: [PerformanceStatus]
 

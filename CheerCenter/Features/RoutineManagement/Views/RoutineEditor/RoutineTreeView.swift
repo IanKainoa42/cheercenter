@@ -462,100 +462,101 @@ struct TreeSkillRowView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             // Main skill row
-            HStack(spacing: 10) {
-                // Tree connector line
-                HStack(spacing: 0) {
-                    Rectangle()
-                        .fill(Color.secondary.opacity(0.3))
-                        .frame(width: 1, height: 20)
-                    Rectangle()
-                        .fill(Color.secondary.opacity(0.3))
-                        .frame(width: 12, height: 1)
-                }
-                .frame(width: 20)
-
-                // Multi-select checkbox
+            Button(action: {
                 if isMultiSelectMode {
-                    Button(action: {
-                        onToggleSelection()
-                    }) {
+                    onToggleSelection()
+                } else {
+                    onTap()
+                }
+            }) {
+                HStack(spacing: 10) {
+                    // Tree connector line
+                    HStack(spacing: 0) {
+                        Rectangle()
+                            .fill(Color.secondary.opacity(0.3))
+                            .frame(width: 1, height: 20)
+                        Rectangle()
+                            .fill(Color.secondary.opacity(0.3))
+                            .frame(width: 12, height: 1)
+                    }
+                    .frame(width: 20)
+
+                    // Multi-select checkbox
+                    if isMultiSelectMode {
                         Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                             .font(.body)
                             .foregroundColor(isSelected ? .accentColor : .gray)
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(isSelected ? "Deselect \(skill.name ?? "Skill")" : "Select \(skill.name ?? "Skill")")
-                }
 
-                // Sequence expand/collapse or skill icon
-                if skill.isSequence {
-                    Button(action: {
-                        withAnimation {
-                            isSequenceExpanded.toggle()
-                        }
-                    }) {
+                    // Sequence expand/collapse or skill icon
+                    if skill.isSequence {
                         Image(systemName: isSequenceExpanded ? "chevron.down" : "chevron.right")
                             .font(.caption2)
                             .foregroundColor(.secondary)
                             .frame(width: 16)
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
+
+                        Image(systemName: "square.stack.3d.up.fill")
+                            .font(.caption)
+                            .foregroundColor(AppConfiguration.Colors.primary)
+                    } else {
+                        // Document/file icon for regular skills
+                        Image(systemName: "doc.fill")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                            .padding(.leading, 16)  // Offset to align with sequence chevrons
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(isSequenceExpanded ? "Collapse \(skill.name ?? "sequence")" : "Expand \(skill.name ?? "sequence")")
 
-                    Image(systemName: "square.stack.3d.up.fill")
-                        .font(.caption)
-                        .foregroundColor(AppConfiguration.Colors.primary)
-                } else {
-                    // Document/file icon for regular skills
-                    Image(systemName: "doc.fill")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                        .padding(.leading, 16)  // Offset to align with sequence chevrons
-                }
+                    // Skill info
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 6) {
+                            Text(skill.name ?? "Unnamed Skill")
+                                .font(.subheadline)
+                                .foregroundColor(.primary)
+                                .lineLimit(1)
 
-                // Skill info
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 6) {
-                        Text(skill.name ?? "Unnamed Skill")
-                            .font(.subheadline)
-                            .foregroundColor(.primary)
-                            .lineLimit(1)
+                            if let type = skillType {
+                                Text(type)
+                                    .font(.caption2)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(Capsule().fill(Color.secondary.opacity(0.2)))
+                                    .foregroundColor(.secondary)
+                            }
+                        }
 
-                        if let type = skillType {
-                            Text(type)
+                        HStack(spacing: 6) {
+                            DifficultyBadge(difficulty: skill.difficulty ?? "Unknown")
+
+                            Text(assignmentText)
                                 .font(.caption2)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background(Capsule().fill(Color.secondary.opacity(0.2)))
                                 .foregroundColor(.secondary)
                         }
                     }
 
-                    HStack(spacing: 6) {
-                        DifficultyBadge(difficulty: skill.difficulty ?? "Unknown")
-
-                        Text(assignmentText)
-                            .font(.caption2)
-                            .foregroundColor(.secondary)
+                    Spacer()
+                }
+                .padding(.vertical, 6)
+                .background(
+                    RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
+                        .fill(isSelected ? Color.accentColor.opacity(0.1) : Color.clear)
+                )
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            // No .accessibilityElement(children: .combine) so VoiceOver can still navigate children
+            // naturally, preserving access to custom inner actions or separate data elements if needed.
+            .accessibilityAddTraits(isMultiSelectMode ? (isSelected ? [.isButton, .isSelected] : [.isButton]) : [.isButton])
+            .accessibilityAction(named: isSequenceExpanded ? "Collapse \(skill.name ?? "sequence")" : "Expand \(skill.name ?? "sequence")") {
+                if skill.isSequence {
+                    withAnimation {
+                        isSequenceExpanded.toggle()
                     }
                 }
-
-                Spacer()
             }
-            .padding(.vertical, 6)
-            .background(
-                RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
-                    .fill(isSelected ? Color.accentColor.opacity(0.1) : Color.clear)
-            )
-            .contentShape(Rectangle())
-            .onTapGesture {
-                onTap()
-            }
-            .accessibilityAddTraits(isSelected && isMultiSelectMode ? [.isButton, .isSelected] : [.isButton])
             .contextMenu {
                 skillContextMenu
             }

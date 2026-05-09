@@ -1,3 +1,7 @@
 ## 2024-05-01 - Decoupled Number/Label VoiceOver Issues in Grids
 **Learning:** In analytical grid components (like `WorkloadItem` or `RoleChip` which contain a title, count/value, and sometimes color codes stacked vertically or decoupled), screen readers read them disjointedly (e.g. "15" ... "Stunts" instead of "Stunts, 15"). The visual representation of progress bars/shapes is also read aloud confusingly unless hidden.
 **Action:** When implementing analytical grid components, ALWAYS wrap the parent view with `.accessibilityElement(children: .ignore)` and synthesize a clear `.accessibilityLabel("\(title): \(value)")`. For progress meters with decorative text alongside, wrap the container with `.accessibilityElement(children: .combine)`, hide visual shapes with `.accessibilityHidden(true)`, and explicitly set an `.accessibilityValue`.
+
+## 2024-05-02 - LoadingStateView VoiceOver Fix
+**Learning:** In shared UI components like `LoadingStateView`, if we don't hide the progress view and combine the accessibility elements, VoiceOver reads the spinner and the message separately, which is disjointed. Also, the `LoadingStateView` contains decorative text alongside the progress view, but it does not wrap it correctly for accessibility.
+**Action:** Update `LoadingStateView.swift` to combine children for accessibility and hide the `ProgressView`. The `ProgressView` needs `.accessibilityHidden(true)`.

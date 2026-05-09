@@ -45,12 +45,19 @@ struct RunThruSummaryView: View {
         .navigationBarBackButtonHidden(true)
         .toolbar {
             ToolbarItem(placement: .navigation) {
-                Button("Edit") {
+                Button(action: {
                     viewModel.goBack()
+                }) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "chevron.left")
+                            .accessibilityHidden(true)
+                        Text("Details")
+                    }
                 }
+                .accessibilityLabel("Back to Details")
                 .disabled(isSaving)
             }
-            ToolbarItem(placement: .cancellationAction) {
+            ToolbarItem(placement: .topBarTrailing) {
                 Button("Cancel") {
                     showingDiscardAlert = true
                 }

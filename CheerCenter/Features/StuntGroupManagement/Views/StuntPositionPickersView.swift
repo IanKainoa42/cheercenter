@@ -40,7 +40,7 @@ struct StuntPositionPickersContent: View {
 
             SwiftUI.Section(
                 header: Text("Required Positions (\(requiredFilled)/3)"),
-                footer: sectionFooter(isRequired: true, filledCount: requiredFilled, showReassignmentHint: false)
+                footer: sectionFooter(isRequired: true, filledCount: requiredFilled, showReassignmentHint: !assignments.isEmpty)
             ) {
                 positionPicker(
                     role: .flyer,
@@ -61,7 +61,7 @@ struct StuntPositionPickersContent: View {
 
             SwiftUI.Section(
                 header: Text("Optional Positions (\(optionalFilled)/2)"),
-                footer: sectionFooter(isRequired: false, filledCount: optionalFilled, showReassignmentHint: false)
+                footer: sectionFooter(isRequired: false, filledCount: optionalFilled, showReassignmentHint: !assignments.isEmpty)
             ) {
                 positionPicker(
                     role: .sideBase,
@@ -143,7 +143,7 @@ struct StuntPositionPickersContent: View {
                     .tag(athlete as Athlete?)
                 } else if let otherGroup = otherGroupName {
                     Label {
-                        Text("\(name) (In \(otherGroup))")
+                        Text("\(name) (Busy in \(otherGroup))")
                     } icon: {
                         Image(systemName: "person.2.fill")
                             .foregroundStyle(.secondary)
