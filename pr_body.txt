@@ -1,11 +1,11 @@
-💡 What felt confusing/slow
-The skill replacement confirmation sheet was taking up the full screen (or large default modal size on iPhone), which felt like an unnecessary context switch for a simple confirmation step.
+💡 **What:**
+Replaced chained collection operations (`compactMap { ... }.map { ... }.filter { ... }`) with a single `.lazy.compactMap` pass in both `NewRunThruViewModel` and `RoutineViewModel`.
 
-🎯 What changed
-- Added `.presentationDetents([.medium, .large])` to the `SkillReplacementConfirmationView` sheet presentation inside `SkillReplacementView`.
+🎯 **Why:**
+The previous implementation eagerly allocated multiple intermediate arrays in memory every time routine section names were calculated. This happens frequently during view updates and list rendering.
 
-🧭 Before → After navigation behavior
-The confirmation now appears as a contextual bottom-sheet over the skill list, maintaining spatial awareness of the underlying selection list rather than completely covering it.
+📊 **Impact:**
+Eliminates $O(N)$ intermediate array allocations for `allRoutineSkills` entirely, evaluating transformations strictly when iterating to construct the final `Set`. Reduces memory thrashing and CPU overhead during routine list processing.
 
-♿ Accessibility note
-Standard VoiceOver modal presentation behavior is seamlessly maintained with partial screen detents.
+🔬 **Measurement:**
+Review `RoutineViewModel.getRoutineSections()` and `NewRunThruViewModel.availableSections`. The returned set of section names remains identical, but standard allocation profiling in Instruments will show fewer temporary Array objects created during render cycles.

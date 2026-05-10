@@ -241,9 +241,13 @@ final class NewRunThruViewModel: ObservableObject {
     /// Available sections in the routine
     var availableSections: [String] {
         if let cached = _cachedAvailableSections { return cached }
-        let names = allRoutineSkills.compactMap { $0.sectionName }
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-        let sections = Set(names.filter { !$0.isEmpty }).sorted()
+        // ⚡ Bolt: Use .lazy.compactMap to consolidate filtering and trimming into a single pass,
+        // eliminating intermediate array allocations.
+        let names = allRoutineSkills.lazy.compactMap { skill -> String? in
+            let trimmed = skill.sectionName?.trimmingCharacters(in: .whitespacesAndNewlines)
+            return (trimmed?.isEmpty == false) ? trimmed : nil
+        }
+        let sections = Set(names).sorted()
         _cachedAvailableSections = sections
         return sections
     }
