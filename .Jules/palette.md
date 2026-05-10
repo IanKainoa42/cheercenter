@@ -5,3 +5,7 @@
 ## 2024-05-02 - LoadingStateView VoiceOver Fix
 **Learning:** In shared UI components like `LoadingStateView`, if we don't hide the progress view and combine the accessibility elements, VoiceOver reads the spinner and the message separately, which is disjointed. Also, the `LoadingStateView` contains decorative text alongside the progress view, but it does not wrap it correctly for accessibility.
 **Action:** Update `LoadingStateView.swift` to combine children for accessibility and hide the `ProgressView`. The `ProgressView` needs `.accessibilityHidden(true)`.
+
+## 2024-05-10 - Hiding decorative bullet points from screen readers
+**Learning:** In summary views, `Text("•")` elements are frequently used as visual separators between items (like a date, location, or name). When not hidden, VoiceOver treats these as standalone elements and reads them sequentially, causing disjointed auditory experiences for visually impaired users.
+**Action:** When using simple `Text("•")` elements purely for visual spacing in HStack or grid layouts, ALWAYS append `.accessibilityHidden(true)` to prevent VoiceOver from reading them as disconnected punctuation.

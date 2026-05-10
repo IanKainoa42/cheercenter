@@ -252,6 +252,7 @@ struct CollapsibleDeductionCard: View {
                     Text("•")
                         .foregroundColor(.secondary)
                         .font(.caption2)
+                        .accessibilityHidden(true)
                 }
 
                 Text(type.rawValue)
@@ -263,6 +264,7 @@ struct CollapsibleDeductionCard: View {
                 Text("•")
                     .foregroundColor(.secondary)
                     .font(.caption2)
+                        .accessibilityHidden(true)
                 Text(skillName)
                     .font(.caption)
                     .foregroundColor(.secondary)
