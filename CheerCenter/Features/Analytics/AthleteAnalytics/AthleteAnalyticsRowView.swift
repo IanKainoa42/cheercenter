@@ -60,7 +60,7 @@ struct AthleteAnalyticsRowView: View {
                 RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                     .fill(
                         isSelected && isMultiSelectMode
-                            ? AppConfiguration.Colors.info.opacity(0.1) : .clear
+                            ? AppConfiguration.Colors.primary.opacity(0.1) : .clear
                     )
                     .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius))
                     .shadow(color: AppConfiguration.UI.Shadow.color, radius: AppConfiguration.UI.Shadow.radius, x: AppConfiguration.UI.Shadow.x, y: AppConfiguration.UI.Shadow.y)
@@ -110,7 +110,7 @@ struct AthleteAnalyticsRowView: View {
             if isMultiSelectMode {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
-                    .foregroundColor(isSelected ? AppConfiguration.Colors.info : AppConfiguration.Colors.tertiaryText)
+                    .foregroundColor(isSelected ? AppConfiguration.Colors.primary : AppConfiguration.Colors.tertiaryText)
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
