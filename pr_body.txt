@@ -1,11 +1,15 @@
-💡 What felt confusing/slow
-The skill replacement confirmation sheet was taking up the full screen (or large default modal size on iPhone), which felt like an unnecessary context switch for a simple confirmation step.
+💡 What felt disconnected or confusing
+Assignment buttons dynamically swapped labels (e.g., "Assign Groups" to "Manage Assigned Groups") depending on whether assignments already existed. This created a shifting UI that disrupted muscle memory and forced the user to constantly parse different button texts for the same underlying action.
 
-🎯 What changed
-- Added `.presentationDetents([.medium, .large])` to the `SkillReplacementConfirmationView` sheet presentation inside `SkillReplacementView`.
+🔗 What was unified or clarified
+Standardized all assignment buttons to use consistent, action-oriented terminology ("Assign Groups", "Assign Athletes", "Assign Skills") across all views and contexts, regardless of current assignment state.
 
-🧭 Before → After navigation behavior
-The confirmation now appears as a contextual bottom-sheet over the skill list, maintaining spatial awareness of the underlying selection list rather than completely covering it.
+🔄 Before -> After selection behavior
+Before: Buttons toggled text dynamically based on assignment state.
+After: Buttons use a single, static label for the action, while the state is communicated through accompanying icons or secondary badges.
+
+🧠 Coach mental model improved
+Coaches can now rely on a consistent entry point for assignment actions without second-guessing terminology changes.
 
 ♿ Accessibility note
-Standard VoiceOver modal presentation behavior is seamlessly maintained with partial screen detents.
+VoiceOver now reads a consistent label for these buttons, preventing confusion from changing button labels for the identical sheet presentation action.

@@ -79,7 +79,7 @@ struct EnhancedAthleteRowView: View {
                 workspaceViewModel.activeSheet = .assignSkills(athlete)
             }) {
                 Label(
-                    skillStats.hasSkills ? "Manage Assigned Skills" : "Assign Skills",
+                    "Assign Skills",
                     systemImage: skillStats.hasSkills ? "pencil" : "plus.circle"
                 )
             }
