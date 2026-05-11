@@ -1,15 +1,17 @@
-💡 What felt disconnected or confusing
-Assignment buttons dynamically swapped labels (e.g., "Assign Groups" to "Manage Assigned Groups") depending on whether assignments already existed. This created a shifting UI that disrupted muscle memory and forced the user to constantly parse different button texts for the same underlying action.
+💡 What
+Added `.accessibilityElement(children: .ignore)` and combined `.accessibilityLabel("\(title): \(value)")` overrides to `CompetitiveStatCard` and `SeasonTotal` components inside `CompetitiveMetricsCard`.
 
-🔗 What was unified or clarified
-Standardized all assignment buttons to use consistent, action-oriented terminology ("Assign Groups", "Assign Athletes", "Assign Skills") across all views and contexts, regardless of current assignment state.
+🎯 Why
+VoiceOver was reading the title, value, and subtitle as disjointed, independent elements instead of a cohesive stat. This makes the data hard to quickly understand for screen reader users. This change aligns with the `.accessibilityElement(children: .ignore)` standard documented in the UX journal.
 
-🔄 Before -> After selection behavior
-Before: Buttons toggled text dynamically based on assignment state.
-After: Buttons use a single, static label for the action, while the state is communicated through accompanying icons or secondary badges.
+📸 Before/After
+*Before:*
+VoiceOver: "Attempts" ... "250"
+VoiceOver: "VALOR Rating" ... "88" ... "Overall performance score"
 
-🧠 Coach mental model improved
-Coaches can now rely on a consistent entry point for assignment actions without second-guessing terminology changes.
+*After:*
+VoiceOver: "Attempts: 250"
+VoiceOver: "VALOR Rating: 88, Overall performance score"
 
-♿ Accessibility note
-VoiceOver now reads a consistent label for these buttons, preventing confusion from changing button labels for the identical sheet presentation action.
+♿ Accessibility
+Ensures screen readers synthesize analytical metrics intelligently.

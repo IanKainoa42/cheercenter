@@ -9,3 +9,7 @@
 ## 2024-05-10 - Hiding decorative bullet points from screen readers
 **Learning:** In summary views, `Text("•")` elements are frequently used as visual separators between items (like a date, location, or name). When not hidden, VoiceOver treats these as standalone elements and reads them sequentially, causing disjointed auditory experiences for visually impaired users.
 **Action:** When using simple `Text("•")` elements purely for visual spacing in HStack or grid layouts, ALWAYS append `.accessibilityHidden(true)` to prevent VoiceOver from reading them as disconnected punctuation.
+
+## 2024-05-11 - Disjointed Reading in Decoupled Titles and Values
+**Learning:** Found more instances where titles and string/numeric values are decoupled in analytical cards like `CompetitiveStatCard` and `SeasonTotal` in `CompetitiveMetricsCard.swift`. VoiceOver reads them separately (e.g. "Attempts" then "10"), which is not helpful to users.
+**Action:** Used the previously learned pattern `.accessibilityElement(children: .ignore)` alongside `.accessibilityLabel("\(title): \(value)")` to ensure screen readers provide clear, unified context.
