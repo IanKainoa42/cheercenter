@@ -73,9 +73,7 @@ struct SeasonalInsightsView: View {
             // Average Score
             VStack(alignment: .leading, spacing: 4) {
                 Text("Avg Score")
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
-                    .textCase(.uppercase)
+                    .overlineStyle()
                 Text(String(format: "%.1f", analytics.averageTotalScore))
                     .font(.title2)
                     .fontWeight(.bold)
@@ -86,9 +84,7 @@ struct SeasonalInsightsView: View {
             if let best = analytics.bestCompetition {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Best")
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
-                        .textCase(.uppercase)
+                        .overlineStyle()
                     Text(String(format: "%.1f", best.totalScore))
                         .font(.title2)
                         .fontWeight(.bold)

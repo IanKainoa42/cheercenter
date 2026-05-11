@@ -194,9 +194,7 @@ struct PriorityTargetRow: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.group.rawValue)
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
-                    .textCase(.uppercase)
+                    .overlineStyle()
                 Text(item.category.rawValue)
                     .font(.subheadline)
                     .fontWeight(.semibold)

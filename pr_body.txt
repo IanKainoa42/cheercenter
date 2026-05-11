@@ -1,15 +1,9 @@
-💡 What felt disconnected or confusing
-Assignment buttons dynamically swapped labels (e.g., "Assign Groups" to "Manage Assigned Groups") depending on whether assignments already existed. This created a shifting UI that disrupted muscle memory and forced the user to constantly parse different button texts for the same underlying action.
+🔎 **Drift detected:** Several UI elements across different files (`SeasonalInsightsView`, `AnalyticsComponents`) were manually applying an identical "overline" style (using `.font(.caption2)`, `.foregroundColor(.secondary)`, and `.textCase(.uppercase)`). Reusing structural components like `SectionHeader` for these inline labels was creating semantic issues.
 
-🔗 What was unified or clarified
-Standardized all assignment buttons to use consistent, action-oriented terminology ("Assign Groups", "Assign Athletes", "Assign Skills") across all views and contexts, regardless of current assignment state.
+🧱 **Standard chosen:** Extracted the styling pattern into a reusable `ViewModifier` (`OverlineTextModifier`) accessible via an `.overlineStyle()` `View` extension. This standardizes the presentation without compromising the semantics of the underlying views.
 
-🔄 Before -> After selection behavior
-Before: Buttons toggled text dynamically based on assignment state.
-After: Buttons use a single, static label for the action, while the state is communicated through accompanying icons or secondary badges.
+🖼️ **Before → After:** Inline label styles are no longer hard-coded across multiple files, making future design system changes easier to apply globally. The visual output remains completely unchanged.
 
-🧠 Coach mental model improved
-Coaches can now rely on a consistent entry point for assignment actions without second-guessing terminology changes.
+♿ **Accessibility note:** Unchanged. The styling is purely decorative and does not affect the accessibility hierarchy.
 
-♿ Accessibility note
-VoiceOver now reads a consistent label for these buttons, preventing confusion from changing button labels for the identical sheet presentation action.
+📌 **Follow-up:** Check for other instances of this manual `.textCase(.uppercase)` styling across the app (e.g., `RoutineScorecardView`, `TeamRosterView`) to see if they should also use this new modifier.
