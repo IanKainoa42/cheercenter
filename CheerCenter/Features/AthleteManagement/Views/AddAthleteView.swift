@@ -736,7 +736,7 @@ private struct AthleteSkillAssignmentRow: View {
             Button(action: onToggle) {
                 HStack {
                     Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                        .foregroundColor(isSelected ? .accentColor : .secondary)
+                        .foregroundColor(isSelected ? AppConfiguration.Colors.primary : .secondary)
                         .font(.title3)
                         .accessibilityHidden(true)
 
@@ -865,7 +865,7 @@ private struct RoleChip: View {
                 RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                     .fill(
                         isSelected
-                            ? Color.accentColor
+                            ? AppConfiguration.Colors.primary
                             : (isOccupied
                                 ? Color.orange.opacity(0.2)
                                 : AppConfiguration.Colors.tertiaryBackground))

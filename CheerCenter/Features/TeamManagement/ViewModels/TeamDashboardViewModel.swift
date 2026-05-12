@@ -113,9 +113,10 @@ class TeamDashboardViewModel: ObservableObject {
             return
         }
 
-        let sortedSessions = sessions.sorted {
-            ($0.date ?? Date.distantPast) < ($1.date ?? Date.distantPast)
-        }
+        let sortedSessions = sessions
+            .map { ($0, $0.date ?? Date.distantPast) }
+            .sorted { $0.1 < $1.1 }
+            .map { $0.0 }
         let now = Date()
         let sevenDaysAgo = Calendar.current.date(byAdding: .day, value: -7, to: now) ?? now
 
@@ -385,11 +386,9 @@ class TeamDashboardViewModel: ObservableObject {
 
         let now = Date()
         // Find the next upcoming competition
-        let upcoming =
-            competitions
+        let upcoming = competitions
             .filter { ($0.date ?? Date.distantPast) >= now }
-            .sorted { ($0.date ?? Date.distantPast) < ($1.date ?? Date.distantPast) }
-            .first
+            .min(by: { ($0.date ?? Date.distantPast) < ($1.date ?? Date.distantPast) })
 
         upcomingCompetition = upcoming
 

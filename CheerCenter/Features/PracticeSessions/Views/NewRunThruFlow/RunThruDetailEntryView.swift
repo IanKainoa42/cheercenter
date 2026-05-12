@@ -38,21 +38,17 @@ struct RunThruDetailEntryView: View {
         .toolbar {
             ToolbarItem(placement: .navigation) {
                 Button(action: {
-                    if viewModel.currentSkillIndex > 0 {
-                        viewModel.previousSkill()
-                    } else {
-                        viewModel.goBack()
-                    }
+                    viewModel.goBack()
                 }) {
                     HStack(spacing: 4) {
                         Image(systemName: "chevron.left")
                             .accessibilityHidden(true)
-                        Text(viewModel.currentSkillIndex > 0 ? "Previous" : "Recording")
+                        Text("Recording")
                     }
                 }
-                .accessibilityLabel(viewModel.currentSkillIndex > 0 ? "Previous Skill" : "Back to Recording")
+                .accessibilityLabel("Back to Recording")
             }
-            ToolbarItem(placement: .cancellationAction) {
+            ToolbarItem(placement: .topBarTrailing) {
                 Button("Cancel") {
                     showingDiscardAlert = true
                 }
@@ -296,6 +292,7 @@ struct RunThruDetailEntryView: View {
                     .font(.subheadline)
                     .foregroundColor(.orange)
             }
+            .accessibilityHint("Skips detailing this skill")
 
             Spacer()
 
@@ -334,6 +331,7 @@ struct RunThruDetailEntryView: View {
                     .background(Color.green)
                     .cornerRadius(AppConfiguration.UI.largeCornerRadius)
                 }
+                .accessibilityHint("Proceeds to session summary")
             }
         }
         .padding()
