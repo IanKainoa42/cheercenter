@@ -1,11 +1,17 @@
-💡 **What:**
-Replaced chained sequence transformations (`.filter { ... }.map { ... }`) with a single `.lazy.compactMap` pass during unavailable athlete filtering and skill name extraction (stunt/toss skills).
+💡 What
+Added `.accessibilityElement(children: .ignore)` and combined `.accessibilityLabel("\(title): \(value)")` overrides to `CompetitiveStatCard` and `SeasonTotal` components inside `CompetitiveMetricsCard`.
 
-🎯 **Why:**
-Using `.filter` followed by `.map` on a standard array eagerly allocates an intermediate array in memory just to hold the filtered results before mapping them. By switching to `.lazy.compactMap`, the filtering and transformation logic are consolidated into a single pass that only evaluates elements as they are consumed by the encapsulating `Set(...)` initializer, eliminating unnecessary memory overhead.
+🎯 Why
+VoiceOver was reading the title, value, and subtitle as disjointed, independent elements instead of a cohesive stat. This makes the data hard to quickly understand for screen reader users. This change aligns with the `.accessibilityElement(children: .ignore)` standard documented in the UX journal.
 
-📊 **Impact:**
-Eliminates intermediate array allocations during routine synchronization and skill caching, providing a measurable reduction in memory overhead and slight improvement in execution time, particularly when working with larger team rosters or exhaustive skill databases.
+📸 Before/After
+*Before:*
+VoiceOver: "Attempts" ... "250"
+VoiceOver: "VALOR Rating" ... "88" ... "Overall performance score"
 
-🔬 **Measurement:**
-Review `CheerCenter/Features/PracticeSessions/ViewModels/SessionSyncCoordinator.swift` and `CheerCenter/Features/SkillManagement/ViewModels/SkillViewModel.swift` to verify the replacement of chained transforms with `.lazy.compactMap`, and verify practice session section loading/skill filtering behaves identically.
+*After:*
+VoiceOver: "Attempts: 250"
+VoiceOver: "VALOR Rating: 88, Overall performance score"
+
+♿ Accessibility
+Ensures screen readers synthesize analytical metrics intelligently.

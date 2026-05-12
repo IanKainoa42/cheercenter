@@ -253,6 +253,7 @@ struct RunThruSummaryView: View {
 
                             Text("•")
                                 .foregroundColor(.secondary)
+                                .accessibilityHidden(true)
 
                             Text(problem.mistakeType.rawValue)
                                 .font(.caption)
