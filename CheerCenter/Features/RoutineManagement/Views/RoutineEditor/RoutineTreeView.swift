@@ -484,7 +484,7 @@ struct TreeSkillRowView: View {
                     if isMultiSelectMode {
                         Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                             .font(.body)
-                            .foregroundColor(isSelected ? .accentColor : .gray)
+                            .foregroundColor(isSelected ? AppConfiguration.Colors.primary : .gray)
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                     }
@@ -541,7 +541,7 @@ struct TreeSkillRowView: View {
                 .padding(.vertical, 6)
                 .background(
                     RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
-                        .fill(isSelected ? Color.accentColor.opacity(0.1) : Color.clear)
+                        .fill(isSelected ? AppConfiguration.Colors.primary.opacity(0.1) : Color.clear)
                 )
                 .contentShape(Rectangle())
             }

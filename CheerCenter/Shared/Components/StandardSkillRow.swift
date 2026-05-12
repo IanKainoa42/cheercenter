@@ -68,15 +68,11 @@ struct StandardSkillRow: View {
 
             // 2. Selection Indicator (Leading)
             if selectionMode != .none {
-                Button(action: { onToggleSelection?() }) {
-                    selectionIcon
-                        .font(.title3)
-                        .foregroundColor(selectionColor)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(isSelected ? "Deselect \(skill.name ?? "skill")" : "Select \(skill.name ?? "skill")")
+                selectionIcon
+                    .font(.title3)
+                    .foregroundColor(selectionColor)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .accessibilityHidden(true)
             }
 
             // 3. Content
