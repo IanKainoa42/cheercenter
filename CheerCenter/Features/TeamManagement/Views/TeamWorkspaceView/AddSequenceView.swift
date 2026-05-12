@@ -51,11 +51,10 @@ struct AddSequenceView: View {
                         HStack {
                             Text(option)
                                 .foregroundColor(.primary)
-                            if sequenceName == option {
-                                Spacer()
-                                Image(systemName: "checkmark")
-                                    .foregroundColor(AppConfiguration.Colors.primary)
-                            }
+                            Spacer()
+                            Image(systemName: sequenceName == option ? "checkmark.circle.fill" : "circle")
+                                .foregroundColor(sequenceName == option ? AppConfiguration.Colors.primary : .gray)
+                                .accessibilityHidden(true)
                         }
                     }
                 }
@@ -96,10 +95,9 @@ struct AddSequenceView: View {
                     }
                 }
                 Spacer()
-                if sequenceName == skill.name {
-                    Image(systemName: "checkmark")
-                        .foregroundColor(AppConfiguration.Colors.primary)
-                }
+                Image(systemName: sequenceName == skill.name ? "checkmark.circle.fill" : "circle")
+                    .foregroundColor(sequenceName == skill.name ? AppConfiguration.Colors.primary : .gray)
+                    .accessibilityHidden(true)
             }
         }
     }

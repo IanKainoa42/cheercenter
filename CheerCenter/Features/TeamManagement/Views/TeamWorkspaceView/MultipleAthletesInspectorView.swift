@@ -344,6 +344,7 @@ struct AggregatedSkillRowView: View {
                         Text("•")
                             .font(.subheadline)
                             .foregroundColor(.secondary)
+                            .accessibilityHidden(true)
 
                         Text(
                             "\(aggregatedSkill.athleteCount) of \(aggregatedSkill.athletes.count) athlete(s)"

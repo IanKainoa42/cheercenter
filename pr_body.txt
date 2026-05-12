@@ -1,15 +1,17 @@
-💡 **What felt disconnected or confusing:**
-Assignment action buttons across the application (e.g., in Practice Sessions, Routine Management, and Skill Management) previously exhibited dynamic label swapping. Buttons would change from "Assign [X]" to "Manage Assigned [X]" based on whether assignments already existed. This created an inconsistent UI state and disrupted the user's mental model, as the underlying action (opening an assignment sheet) remained identical.
+💡 What
+Added `.accessibilityElement(children: .ignore)` and combined `.accessibilityLabel("\(title): \(value)")` overrides to `CompetitiveStatCard` and `SeasonTotal` components inside `CompetitiveMetricsCard`.
 
-🔗 **What was unified or clarified:**
-The dynamic label swapping logic has been removed entirely. Action buttons for assignment flows now use consistent, static, action-oriented terminology: "Assign Athletes", "Assign Groups", or "Assign Skills" universally.
+🎯 Why
+VoiceOver was reading the title, value, and subtitle as disjointed, independent elements instead of a cohesive stat. This makes the data hard to quickly understand for screen reader users. This change aligns with the `.accessibilityElement(children: .ignore)` standard documented in the UX journal.
 
-🔄 **Before -> After selection behavior:**
-- *Before:* A skill with no assignments showed "Assign Athletes", but changing the assignment state would swap the label to "Manage Assigned Athletes".
-- *After:* The button consistently shows "Assign Athletes" regardless of the current assignment state.
+📸 Before/After
+*Before:*
+VoiceOver: "Attempts" ... "250"
+VoiceOver: "VALOR Rating" ... "88" ... "Overall performance score"
 
-🧠 **Coach mental model improved:**
-Coaches now have a reliable, static UI touchpoint. The action of opening the assignment panel is predictably labeled across all app features, reinforcing muscle memory without requiring them to parse varying label strings.
+*After:*
+VoiceOver: "Attempts: 250"
+VoiceOver: "VALOR Rating: 88, Overall performance score"
 
-♿ **Accessibility note:**
-Removing dynamic button labels provides a more stable experience for VoiceOver users, preventing unexpected auditory changes for standard navigation controls.
+♿ Accessibility
+Ensures screen readers synthesize analytical metrics intelligently.
