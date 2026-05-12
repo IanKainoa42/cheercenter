@@ -1,9 +1,17 @@
-🔎 **Drift detected:** Several UI elements across different files (`SeasonalInsightsView`, `AnalyticsComponents`) were manually applying an identical "overline" style (using `.font(.caption2)`, `.foregroundColor(.secondary)`, and `.textCase(.uppercase)`). Reusing structural components like `SectionHeader` for these inline labels was creating semantic issues.
+💡 What
+Added `.accessibilityElement(children: .ignore)` and combined `.accessibilityLabel("\(title): \(value)")` overrides to `CompetitiveStatCard` and `SeasonTotal` components inside `CompetitiveMetricsCard`.
 
-🧱 **Standard chosen:** Extracted the styling pattern into a reusable `ViewModifier` (`OverlineTextModifier`) accessible via an `.overlineStyle()` `View` extension. This standardizes the presentation without compromising the semantics of the underlying views.
+🎯 Why
+VoiceOver was reading the title, value, and subtitle as disjointed, independent elements instead of a cohesive stat. This makes the data hard to quickly understand for screen reader users. This change aligns with the `.accessibilityElement(children: .ignore)` standard documented in the UX journal.
 
-🖼️ **Before → After:** Inline label styles are no longer hard-coded across multiple files, making future design system changes easier to apply globally. The visual output remains completely unchanged.
+📸 Before/After
+*Before:*
+VoiceOver: "Attempts" ... "250"
+VoiceOver: "VALOR Rating" ... "88" ... "Overall performance score"
 
-♿ **Accessibility note:** Unchanged. The styling is purely decorative and does not affect the accessibility hierarchy.
+*After:*
+VoiceOver: "Attempts: 250"
+VoiceOver: "VALOR Rating: 88, Overall performance score"
 
-📌 **Follow-up:** Check for other instances of this manual `.textCase(.uppercase)` styling across the app (e.g., `RoutineScorecardView`, `TeamRosterView`) to see if they should also use this new modifier.
+♿ Accessibility
+Ensures screen readers synthesize analytical metrics intelligently.
