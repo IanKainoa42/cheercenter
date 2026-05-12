@@ -24,11 +24,10 @@ struct StuntGroupManagementView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if isPresented {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") {
                         dismiss()
                     }
-                    .fontWeight(.bold)
                 }
             }
 
@@ -209,8 +208,7 @@ struct StuntGroupSummaryView: View {
                     LinearProgressViewStyle(tint: completionPercentage == 1.0 ? AppConfiguration.Colors.success : AppConfiguration.Colors.warning)
                 )
                 .scaleEffect(x: 1, y: 2, anchor: .center)
-                .accessibilityLabel("Stunt group completion")
-                .accessibilityValue("\(Int(completionPercentage * 100)) percent")
+                .accessibilityHidden(true)
 
             // Missing positions indicator
             if missingPositions > 0 {
@@ -243,6 +241,8 @@ struct StuntGroupSummaryView: View {
                 .cornerRadius(AppConfiguration.UI.smallCornerRadius)
             }
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityValue("\(Int(completionPercentage * 100)) percent")
         .padding()
         .background(AppConfiguration.Colors.secondaryBackground)
         .cornerRadius(AppConfiguration.UI.mediumCornerRadius)

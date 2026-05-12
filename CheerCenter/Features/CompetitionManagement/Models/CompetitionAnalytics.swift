@@ -190,35 +190,41 @@ struct SeasonalAnalytics {
             ($0.date ?? .distantPast) < ($1.date ?? .distantPast)
         }
 
-        // Calculate average scores by category
+        // ⚡ Bolt: Consolidate multiple O(N) Core Data array traversals into a single pass
         var categoryTotals: [ScoreCategory: (sum: Double, count: Int)] = [:]
+        var deductionTotals: [PerformanceStatus: Double] = [:]
+        var totalScoreSum: Double = 0
+        var bestComp: Competition?
+        var worstComp: Competition?
+
         for competition in competitions {
+            let score = competition.totalScore
+            totalScoreSum += score
+
+            if bestComp == nil || score > (bestComp?.totalScore ?? 0) {
+                bestComp = competition
+            }
+            if worstComp == nil || score < (worstComp?.totalScore ?? 0) {
+                worstComp = competition
+            }
+
             for sheet in competition.scoreSheetsArray {
                 let category = sheet.categoryEnum
                 let existing = categoryTotals[category] ?? (0, 0)
                 categoryTotals[category] = (existing.sum + sheet.finalScore, existing.count + 1)
             }
-        }
-        self.averageScoreByCategory = categoryTotals.mapValues { $0.sum / Double($0.count) }
 
-        // Calculate total deductions by type
-        var deductionTotals: [PerformanceStatus: Double] = [:]
-        for competition in competitions {
             for deduction in competition.deductionsArray {
                 let status = deduction.performanceStatus
                 deductionTotals[status] = (deductionTotals[status] ?? 0) + deduction.amount
             }
         }
+
+        self.averageScoreByCategory = categoryTotals.mapValues { $0.sum / Double($0.count) }
         self.totalDeductionsByType = deductionTotals
-
-        // Calculate best/worst competitions
-        let sortedByScore = competitions.sorted { $0.totalScore > $1.totalScore }
-        self.bestCompetition = sortedByScore.first
-        self.worstCompetition = sortedByScore.last
-
-        // Calculate average total score
-        self.averageTotalScore = competitions.isEmpty
-            ? 0 : competitions.reduce(0) { $0 + $1.totalScore } / Double(competitions.count)
+        self.bestCompetition = bestComp
+        self.worstCompetition = worstComp
+        self.averageTotalScore = competitions.isEmpty ? 0 : totalScoreSum / Double(competitions.count)
 
         // Calculate trends (comparing latest to average)
         var trends: [CategoryTrend] = []

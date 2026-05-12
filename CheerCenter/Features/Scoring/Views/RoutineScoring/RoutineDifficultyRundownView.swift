@@ -245,6 +245,7 @@ private struct RoutineDifficultySnapshotCard: View {
 
                 ProgressView(value: snapshot.completionProgress, total: 1.0)
                     .progressViewStyle(.linear)
+                    .accessibilityHidden(true)
 
                 if let participation = snapshot.participationSummary {
                     HStack(spacing: 6) {

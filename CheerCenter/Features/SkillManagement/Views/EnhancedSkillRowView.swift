@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 struct EnhancedSkillRowView: View {
     let skill: Skill
@@ -29,6 +30,26 @@ struct EnhancedSkillRowView: View {
     }
 
     var body: some View {
+        Group {
+            if isMultiSelectMode {
+                Button(action: {
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    onToggleSelection()
+                }) {
+                    rowContent
+                }
+                .buttonStyle(.plain)
+            } else {
+                rowContent
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(skill.name ?? "Unnamed Skill"), \(isSelected ? "selected" : "not selected")")
+        .accessibilityHint(isMultiSelectMode ? "Toggles selection" : "")
+        .accessibilityAddTraits(isSelected && isMultiSelectMode ? [.isButton, .isSelected] : [.isButton])
+    }
+
+    private var rowContent: some View {
         HStack(spacing: 12) {
             selectionIndicator
             skillIcon
@@ -43,29 +64,16 @@ struct EnhancedSkillRowView: View {
                 .fill(isSelected ? AppConfiguration.Colors.primary.opacity(0.1) : Color.clear)
         )
         .contentShape(Rectangle())
-        .accessibilityLabel("\(skill.name ?? "Unnamed Skill"), \(isSelected ? "selected" : "not selected")")
-        .accessibilityHint(isMultiSelectMode ? "Toggles selection" : "")
-        // Tap gesture only active in multi-select mode to avoid conflicts with button actions
-        .accessibilityAddTraits(isSelected && isMultiSelectMode ? [.isButton, .isSelected] : [.isButton])
-        .onTapGesture {
-            if isMultiSelectMode {
-                onToggleSelection()
-            }
-        }
     }
 
     private var selectionIndicator: some View {
         Group {
             if isMultiSelectMode {
-                Button(action: onToggleSelection) {
-                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                        .font(.title3)
-                        .foregroundColor(isSelected ? AppConfiguration.Colors.primary : AppConfiguration.Colors.secondaryText)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(isSelected ? "Deselect \(skill.name ?? "Skill")" : "Select \(skill.name ?? "Skill")")
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(.title3)
+                    .foregroundColor(isSelected ? AppConfiguration.Colors.primary : AppConfiguration.Colors.secondaryText)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .accessibilityHidden(true)
             }
         }
     }
