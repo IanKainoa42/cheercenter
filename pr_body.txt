@@ -1,3 +1,17 @@
-💡 **What felt confusing/slow:** The `SkillReplacementConfirmationView` was presented as a full-screen or large default modal over the `SkillReplacementView`. Because it's merely a brief confirmation warning that you are replacing a skill, presenting it as a full tall sheet felt disjointed and visually heavy.
-🎯 **What changed:** Added `.presentationDetents([.medium, .large])` to the `.sheet` modifier.
-🧭 **Before -> After navigation behavior:** Before, tapping a replacement skill triggered a full-screen or large un-anchored modal sheet. After, tapping a skill opens a clean bottom-sheet confirmation, preserving context of the background list and aligning with modern iOS spatial awareness for quick confirmations.
+💡 What
+Added `.accessibilityElement(children: .ignore)` and combined `.accessibilityLabel("\(title): \(value)")` overrides to `CompetitiveStatCard` and `SeasonTotal` components inside `CompetitiveMetricsCard`.
+
+🎯 Why
+VoiceOver was reading the title, value, and subtitle as disjointed, independent elements instead of a cohesive stat. This makes the data hard to quickly understand for screen reader users. This change aligns with the `.accessibilityElement(children: .ignore)` standard documented in the UX journal.
+
+📸 Before/After
+*Before:*
+VoiceOver: "Attempts" ... "250"
+VoiceOver: "VALOR Rating" ... "88" ... "Overall performance score"
+
+*After:*
+VoiceOver: "Attempts: 250"
+VoiceOver: "VALOR Rating: 88, Overall performance score"
+
+♿ Accessibility
+Ensures screen readers synthesize analytical metrics intelligently.

@@ -79,6 +79,9 @@ struct PracticeTrackerView: View {
             }
         }
         .modifier(PracticeTrackerAlerts())
+        .navigationDestination(for: PracticeSession.self) { session in
+            PracticeSessionDetailView(session: session)
+        }
     }
 
     @Environment(\.managedObjectContext) private var viewContext

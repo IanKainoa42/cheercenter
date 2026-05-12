@@ -214,6 +214,7 @@ struct CompetitionRowView: View {
                     if let location = competition.location, !location.isEmpty {
                         Text("•")
                             .foregroundColor(.secondary)
+                            .accessibilityHidden(true)
                         Text(location)
                             .font(.caption)
                             .foregroundColor(.secondary)

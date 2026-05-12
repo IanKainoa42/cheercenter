@@ -61,7 +61,7 @@ struct StuntPositionPickersContent: View {
 
             SwiftUI.Section(
                 header: Text("Optional Positions (\(optionalFilled)/2)"),
-                footer: sectionFooter(isRequired: false, filledCount: optionalFilled, showReassignmentHint: !assignments.isEmpty)
+                footer: sectionFooter(isRequired: false, filledCount: optionalFilled, showReassignmentHint: false)
             ) {
                 positionPicker(
                     role: .sideBase,

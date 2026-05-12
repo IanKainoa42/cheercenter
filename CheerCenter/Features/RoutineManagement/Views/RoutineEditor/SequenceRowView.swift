@@ -26,78 +26,75 @@ struct SequenceRowView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             // Sequence header row
-            HStack(spacing: 12) {
-                // Selection indicator for multi-select mode
+            Button(action: {
                 if isMultiSelectMode {
-                    Button(action: {
-                        onToggleSelection()
-                    }) {
+                    onToggleSelection()
+                } else {
+                    onTap()
+                }
+            }) {
+                HStack(spacing: 12) {
+                    // Selection indicator for multi-select mode
+                    if isMultiSelectMode {
                         Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                             .font(.title3)
-                            .foregroundColor(isSelected ? .accentColor : .gray)
+                            .foregroundColor(isSelected ? AppConfiguration.Colors.primary : .gray)
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(isSelected ? "Deselect \(sequence.name ?? "Sequence")" : "Select \(sequence.name ?? "Sequence")")
-                }
-                
-                // Expand/collapse button
-                Button(action: {
-                    withAnimation {
-                        isExpanded.toggle()
-                    }
-                }) {
+
+                    // Expand/collapse button
                     Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
                         .font(.caption)
                         .foregroundColor(.secondary)
                         .frame(width: 20)
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(isExpanded ? "Collapse \(sequence.name ?? "sequence")" : "Expand \(sequence.name ?? "sequence")")
-                
-                // Sequence icon
-                Image(systemName: "square.stack.3d.up.fill")
-                    .font(.caption)
-                    .foregroundColor(AppConfiguration.Colors.primary)
-                
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(sequence.name ?? "Unnamed Sequence")
-                        .font(.headline)
-                        .foregroundColor(.primary)
                     
-                    HStack(spacing: 8) {
-                        Text("Sequence")
-                            .font(.caption)
-                            .fontWeight(.medium)
-                            .foregroundColor(.white)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 3)
-                            .background(AppConfiguration.Colors.primary)
-                            .cornerRadius(AppConfiguration.UI.smallCornerRadius)
+                    // Sequence icon
+                    Image(systemName: "square.stack.3d.up.fill")
+                        .font(.caption)
+                        .foregroundColor(AppConfiguration.Colors.primary)
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(sequence.name ?? "Unnamed Sequence")
+                            .font(.headline)
+                            .foregroundColor(.primary)
                         
-                        Text("\(childSkills.count) skill\(childSkills.count == 1 ? "" : "s")")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
+                        HStack(spacing: 8) {
+                            Text("Sequence")
+                                .font(.caption)
+                                .fontWeight(.medium)
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3)
+                                .background(AppConfiguration.Colors.primary)
+                                .cornerRadius(AppConfiguration.UI.smallCornerRadius)
+
+                            Text("\(childSkills.count) skill\(childSkills.count == 1 ? "" : "s")")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
                     }
+
+                    Spacer()
                 }
-                
-                Spacer()
+                .padding(.vertical, 8)
+                .padding(.horizontal, 4)
+                .background(
+                    RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
+                        .fill(isSelected ? AppConfiguration.Colors.primary.opacity(0.1) : Color.clear)
+                )
+                .contentShape(Rectangle())
             }
-            .padding(.vertical, 8)
-            .padding(.horizontal, 4)
-            .background(
-                RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
-                    .fill(isSelected ? Color.accentColor.opacity(0.1) : Color.clear)
-            )
-            .contentShape(Rectangle())
-            .onTapGesture {
-                onTap()
-            }
+            .buttonStyle(.plain)
             .accessibilityHint(isMultiSelectMode ? "Toggles selection" : "Views sequence details")
-            .accessibilityAddTraits(isSelected && isMultiSelectMode ? [.isButton, .isSelected] : [.isButton])
+            .accessibilityAddTraits(isMultiSelectMode ? (isSelected ? [.isButton, .isSelected] : [.isButton]) : [.isButton])
+            .accessibilityAction(named: isExpanded ? "Collapse \(sequence.name ?? "sequence")" : "Expand \(sequence.name ?? "sequence")") {
+                withAnimation {
+                    isExpanded.toggle()
+                }
+            }
 
             // Child skills (nested)
             if isExpanded && !childSkills.isEmpty {
