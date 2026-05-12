@@ -54,7 +54,7 @@ struct AddPracticeSessionViewSimpleMistakes: View {
             }
 
             // Simple Mistake Type Selector
-            MistakeTypeSelector(
+            PerformanceStatusSelector(
                 selection: .constant(nil),
                 availableTypes: commonMistakeTypes,
                 style: .card,
