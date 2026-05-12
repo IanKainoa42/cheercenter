@@ -38,9 +38,25 @@ extension View {
     func appDestructiveButtonStyle() -> some View {
         self.buttonStyle(CheerCenter.DestructiveButtonStyle())
     }
+
+    /// Adds standard overline styling (uppercase, secondary, caption2) for inline labels
+    func overlineStyle() -> some View {
+        self.modifier(OverlineTextModifier())
+    }
     
 #if canImport(UIKit)
 #endif
+}
+
+// MARK: - Text Modifiers
+
+struct OverlineTextModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .font(.caption2)
+            .foregroundColor(.secondary)
+            .textCase(.uppercase)
+    }
 }
 
 // MARK: - Button Styles
