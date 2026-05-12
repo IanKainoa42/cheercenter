@@ -178,8 +178,9 @@ final class SessionSyncCoordinator: ObservableObject {
         formViewModel.attemptedStuntGroups = updatedAttemptedGroups
 
         // Sync skills: remove skills assigned to absent/injured athletes
+         // ⚡ Bolt: Use .lazy.compactMap to avoid intermediate array allocations
         let unavailableAthletes = Set(
-            formViewModel.attendanceStatuses.filter { $0.value != .present }.map { $0.key }
+            formViewModel.attendanceStatuses.lazy.compactMap { $0.value != .present ? $0.key : nil }
         )
 
         if !unavailableAthletes.isEmpty {

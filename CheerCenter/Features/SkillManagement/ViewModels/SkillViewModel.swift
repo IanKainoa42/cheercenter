@@ -241,13 +241,15 @@ public final class SkillViewModel: ObservableObject, BaseViewModel, SkillViewMod
                 let allSkills = try await OfficialSkillsData.shared.getAllSkills()
 
                 // Process on background thread, then update on main actor
+                // ⚡ Bolt: Use .lazy.compactMap to consolidate filtering and extraction into a single O(N) pass,
+                // avoiding intermediate array allocations.
                 let stuntSkills = Set(
-                    allSkills.filter { OfficialSkillsData.shared.isStuntSkill($0) }.map {
-                        $0.name
+                    allSkills.lazy.compactMap { OfficialSkillsData.shared.isStuntSkill($0) ?
+                         $0.name : nil
                     })
                 let tossSkills = Set(
-                    allSkills.filter { OfficialSkillsData.shared.isTossSkill($0) }.map {
-                        $0.name
+                    allSkills.lazy.compactMap { OfficialSkillsData.shared.isTossSkill($0) ?
+                         $0.name : nil
                     })
 
                 await MainActor.run {
