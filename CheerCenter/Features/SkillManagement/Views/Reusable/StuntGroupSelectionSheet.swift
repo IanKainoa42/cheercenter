@@ -101,7 +101,14 @@ struct StuntGroupSelectionSheet: View {
                     let hasChanges = selectedGroups != initialSelectedGroups
                     let isClearing = selectedGroups.isEmpty && !initialSelectedGroups.isEmpty
                     let actionWord = "Assign"
-                    let buttonTitle = isClearing ? "Clear Assignments" : "\(actionWord) \(selectedGroups.count) Group\(selectedGroups.count == 1 ? "" : "s")"
+                    let buttonTitle: String
+                    if isClearing {
+                        buttonTitle = "Clear Assignments"
+                    } else if selectedGroups.isEmpty {
+                        buttonTitle = actionWord
+                    } else {
+                        buttonTitle = "\(actionWord) \(selectedGroups.count) Group\(selectedGroups.count == 1 ? "" : "s")"
+                    }
 
                     Button(buttonTitle) {
                         onSelect(Array(selectedGroups))
@@ -122,6 +129,8 @@ struct StuntGroupSelectionSheet: View {
                 BulkSelectionButton(isSelectedAll: areAllSelected, action: toggleSelectAll)
             }
         }
+        .textCase(nil)
+        .font(.subheadline)
     }
 
     private var footerView: some View {
