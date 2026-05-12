@@ -90,7 +90,7 @@ class SkillSectionService: BaseCoreDataService {
         var tempStatsMap: [String: TempStats] = [:]
 
         for skill in skills {
-            let sectionName = (CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName }) ?? "Unassigned"
+            let sectionName = CoreDataSafetyUtils.safeAccessRelationship { skill.sectionName ?? "Unassigned" } ?? "Unassigned"
             var current = tempStatsMap[sectionName] ?? TempStats()
 
             current.skillCount += 1

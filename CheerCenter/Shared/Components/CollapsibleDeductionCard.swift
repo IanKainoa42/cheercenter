@@ -59,7 +59,7 @@ struct CollapsibleDeductionCard: View {
     let availableSkills: [Skill]
 
     /// Input style (pickers or chips)
-    var inputStyle: DeductionInputStyle = .pickers
+    var inputStyle: InputStyle = .pickers
 
     /// Whether to show the amount field
     var showAmount: Bool = true
@@ -252,7 +252,7 @@ struct CollapsibleDeductionCard: View {
                     Text("•")
                         .foregroundColor(.secondary)
                         .font(.caption2)
-                    .accessibilityHidden(true)
+                        .accessibilityHidden(true)
                 }
 
                 Text(type.rawValue)
@@ -264,7 +264,7 @@ struct CollapsibleDeductionCard: View {
                 Text("•")
                     .foregroundColor(.secondary)
                     .font(.caption2)
-                    .accessibilityHidden(true)
+                        .accessibilityHidden(true)
                 Text(skillName)
                     .font(.caption)
                     .foregroundColor(.secondary)

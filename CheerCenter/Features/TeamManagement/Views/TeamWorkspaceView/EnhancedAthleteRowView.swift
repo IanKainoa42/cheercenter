@@ -16,51 +16,7 @@ struct EnhancedAthleteRowView: View {
     @EnvironmentObject var workspaceViewModel: TeamWorkspaceViewModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 12) {
-                // Selection indicator
-                if isMultiSelectMode {
-                    Button(action: {
-                        onToggleSelection?()
-                    }) {
-                        Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                            .font(.title3)
-                            .foregroundColor(isSelected ? AppConfiguration.Colors.primary : .gray)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(isSelected ? "Deselect \(AthleteNameFormatter.shortName(for: athlete))" : "Select \(AthleteNameFormatter.shortName(for: athlete))")
-                }
-
-                AthleteRowHeader(
-                    index: index,
-                    athlete: athlete,
-                    skillStats: skillStats,
-                    isExpanded: $isExpanded,
-                    onEdit: {
-                        if let onEdit { onEdit(athlete) }
-                    },
-                    onAddSkill: {
-                        workspaceViewModel.activeSheet = .assignSkills(athlete)
-                    },
-                    onViewAnalytics: {
-                        workspaceViewModel.activeSheet = .athleteAnalytics(athlete)
-                    }
-                )
-            }
-
-            // Expanded skill details
-            if isExpanded && skillStats.hasSkills {
-                SkillDetailsSection(
-                    groupedSkills: groupedSkills
-                )
-            }
-        }
-        .contentShape(Rectangle())
-        .background(isSelected && isMultiSelectMode ? AppConfiguration.Colors.primary.opacity(0.1) : Color.clear)
-        .cornerRadius(AppConfiguration.UI.smallCornerRadius)
-        .onTapGesture {
+        Button(action: {
             if isMultiSelectMode {
                 onToggleSelection?()
             } else if skillStats.hasSkills {
@@ -68,9 +24,50 @@ struct EnhancedAthleteRowView: View {
                     isExpanded.toggle()
                 }
             }
+        }) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 12) {
+                    // Selection indicator
+                    if isMultiSelectMode {
+                        Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                            .font(.title3)
+                            .foregroundColor(isSelected ? AppConfiguration.Colors.primary : .gray)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+
+                    AthleteRowHeader(
+                        index: index,
+                        athlete: athlete,
+                        skillStats: skillStats,
+                        isExpanded: $isExpanded,
+                        onEdit: {
+                            if let onEdit { onEdit(athlete) }
+                        },
+                        onAddSkill: {
+                            workspaceViewModel.activeSheet = .assignSkills(athlete)
+                        },
+                        onViewAnalytics: {
+                            workspaceViewModel.activeSheet = .athleteAnalytics(athlete)
+                        }
+                    )
+                }
+
+                // Expanded skill details
+                if isExpanded && skillStats.hasSkills {
+                    SkillDetailsSection(
+                        groupedSkills: groupedSkills
+                    )
+                }
+            }
+            .contentShape(Rectangle())
+            .background(isSelected && isMultiSelectMode ? AppConfiguration.Colors.primary.opacity(0.1) : Color.clear)
+            .cornerRadius(AppConfiguration.UI.smallCornerRadius)
         }
+        .buttonStyle(.plain)
+        .disabled(!isMultiSelectMode && !skillStats.hasSkills)
         .accessibilityHint(isMultiSelectMode ? "Toggles athlete selection" : (skillStats.hasSkills ? "Expands or collapses skill details" : ""))
-        .accessibilityAddTraits(isSelected && isMultiSelectMode ? [.isButton, .isSelected] : [.isButton])
+        .accessibilityAddTraits((isMultiSelectMode || skillStats.hasSkills) ? (isSelected && isMultiSelectMode ? [.isButton, .isSelected] : [.isButton]) : [])
         .contextMenu {
             Button(action: {
                 if let onEdit { onEdit(athlete) }
@@ -81,7 +78,10 @@ struct EnhancedAthleteRowView: View {
             Button(action: {
                 workspaceViewModel.activeSheet = .assignSkills(athlete)
             }) {
-                Label("Assign Skills", systemImage: "plus.circle")
+                Label(
+                    "Assign Skills",
+                    systemImage: skillStats.hasSkills ? "pencil" : "plus.circle"
+                )
             }
 
             Divider()
@@ -152,8 +152,8 @@ struct AthleteRowHeader: View {
                 )
 
                 AthleteRowActionButton(
-                    title: "Assign",
-                    systemImage: "plus.circle.fill",
+                    title: skillStats.hasSkills ? "Manage" : "Assign",
+                    systemImage: skillStats.hasSkills ? "pencil.circle.fill" : "plus.circle.fill",
                     tint: AppConfiguration.Colors.primary,
                     iconFont: .title3,
                     action: onAddSkill

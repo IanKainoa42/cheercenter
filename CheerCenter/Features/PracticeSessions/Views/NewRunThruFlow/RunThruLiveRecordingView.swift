@@ -57,7 +57,7 @@ struct RunThruLiveRecordingView: View {
                     }
                 }
             }
-            ToolbarItem(placement: .cancellationAction) {
+            ToolbarItem(placement: .topBarTrailing) {
                 Button("Cancel") {
                     showingDiscardAlert = true
                 }

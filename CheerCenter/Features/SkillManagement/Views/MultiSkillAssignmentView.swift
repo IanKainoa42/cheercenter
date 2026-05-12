@@ -46,10 +46,9 @@ struct MultiSkillAssignmentView: View {
 
     private var assignmentDescriptionText: String {
         if hasStuntSkills && hasIndividualSkills {
-            return
-                "Mixed skills: stunt/toss skills need stunt groups, individual skills need athletes"
+            return "Mixed skills: stunt/toss skills will be ignored, individual skills will be assigned to athletes"
         } else if hasStuntSkills {
-            return "Stunt/toss skills will be assigned to stunt groups"
+            return "Group skills selected"
         } else {
             return "Individual skills will be assigned to athletes"
         }
@@ -72,16 +71,22 @@ struct MultiSkillAssignmentView: View {
                 .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
 
                 // Athlete Selection Section
-                if hasSkills {
+                if hasIndividualSkills {
                     AthleteSelectionSection(
                         skills: skills,
                         athletes: Array(athletes),
                         selectedAthletes: $selectedAthletes
                     )
+                } else if hasStuntSkills {
+                    CompactEmptyStateView(
+                        message: "Group skills must be assigned individually. They cannot be bulk-assigned athletes.",
+                        systemImage: "person.3.fill",
+                        style: .card
+                    )
                 }
 
                 // Validation message
-                if selectedAthletes.isEmpty {
+                if hasIndividualSkills && selectedAthletes.isEmpty {
                     HStack(spacing: 8) {
                         Image(systemName: "exclamationmark.circle.fill")
                             .foregroundColor(.orange)
@@ -106,11 +111,11 @@ struct MultiSkillAssignmentView: View {
             }
             .safeAreaInset(edge: .bottom) {
                 ActionButtonView(
-                    title: "Assign Skills",
+                    title: hasIndividualSkills ? (selectedAthletes.isEmpty ? "Assign Skills" : "Assign to \(selectedAthletes.count) Athlete\(selectedAthletes.count == 1 ? "" : "s")") : "Done",
                     action: performAssignment,
                     style: .primary,
                     isLoading: isAssigning,
-                    isDisabled: selectedAthletes.isEmpty || isAssigning
+                    isDisabled: (hasIndividualSkills && selectedAthletes.isEmpty) || isAssigning
                 )
                 .padding(.horizontal)
                 .padding(.bottom, AppConfiguration.UI.smallPadding)
@@ -120,6 +125,11 @@ struct MultiSkillAssignmentView: View {
     }
 
     private func performAssignment() {
+        if !hasIndividualSkills {
+            dismiss()
+            return
+        }
+
         isAssigning = true
 
         Task {

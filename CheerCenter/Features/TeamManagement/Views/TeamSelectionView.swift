@@ -76,8 +76,8 @@ struct TeamSelectionView: View {
                 }
             }
         }
-        .sheet(item: $activeSheet) { activeSheet in
-            switch activeSheet {
+        .sheet(item: $activeSheet) { sheet in
+            switch sheet {
             case .addTeam:
                 AddTeamView.addTeam {
                     activeSheet = nil

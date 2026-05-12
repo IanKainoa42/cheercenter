@@ -96,6 +96,8 @@ private struct CompetitiveStatCard: View {
             RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
                 .fill(AppConfiguration.Colors.secondaryBackground)
         )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(title): \(value), \(subtitle)")
     }
 }
 
@@ -114,5 +116,7 @@ private struct SeasonTotal: View {
                 .font(.caption)
                 .foregroundColor(AppConfiguration.Colors.secondaryText)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(title): \(value)")
     }
 }

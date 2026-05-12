@@ -75,7 +75,12 @@ struct PerformanceCalculator {
         let hitRate = totalAttempts > 0 ? Double(hits) / Double(totalAttempts) : 0
         let avgDeduction = totalAttempts > 0 ? totalDeductions / Double(totalAttempts) : 0
 
-        let sortedPerformances = Array(performances).sorted { ($0.session?.date ?? Date.distantPast) < ($1.session?.date ?? Date.distantPast) }
+        // ⚡ Bolt: Use Schwartzian transform to map Core Data relationships once (O(N))
+        let fallback = Date.distantPast
+        let sortedPerformances = performances
+            .map { ($0, $0.session?.date ?? fallback) }
+            .sorted { $0.1 < $1.1 }
+            .map { $0.0 }
 
         let consistency = calculateConsistency(from: performances)
         let clutchFactor = calculateClutchFactor(from: sortedPerformances)
@@ -178,7 +183,13 @@ struct PerformanceCalculator {
     /// - Parameter performances: Set of all performances to analyze
     /// - Returns: Consistency score between 0 and 1, where 1 is perfectly consistent
     static func calculateConsistency(from performances: Set<SkillPerformance>) -> Double {
-        let sortedPerformances = Array(performances).sorted { ($0.session?.date ?? Date.distantPast) < ($1.session?.date ?? Date.distantPast) }
+        // ⚡ Bolt: Use Schwartzian transform to map Core Data relationships once
+        let fallback = Date.distantPast
+        let sortedPerformances = performances
+            .map { ($0, $0.session?.date ?? fallback) }
+            .sorted { $0.1 < $1.1 }
+            .map { $0.0 }
+
         let hitRates = extractSessionHitRates(from: sortedPerformances)
         return calculateConsistencyScore(yValues: hitRates)
     }

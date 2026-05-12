@@ -1,3 +1,4 @@
+import CheerRulesKit
 import CoreData
 import SwiftUI
 #if canImport(UIKit)

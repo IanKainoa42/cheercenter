@@ -107,11 +107,14 @@ final class OfficialSkillPickerViewModel: ObservableObject, BaseViewModel {
 
         // Apply search text filter
         if !searchText.isEmpty {
-            let query = searchText.lowercased()
             skills = skills.filter { skill in
-                skill.name.lowercased().contains(query)
-                    || skill.category.lowercased().contains(query)
-                    || skill.difficulty.lowercased().contains(query)
+                // ⚡ Bolt Performance Optimization:
+                // Replaced multiple `.lowercased().contains(query)` calls with `.localizedCaseInsensitiveContains()`.
+                // This prevents the allocation of multiple intermediate Strings on every keystroke
+                // while typing, significantly reducing memory overhead during the filter pass.
+                skill.name.localizedCaseInsensitiveContains(searchText)
+                    || skill.category.localizedCaseInsensitiveContains(searchText)
+                    || skill.difficulty.localizedCaseInsensitiveContains(searchText)
             }
         }
 

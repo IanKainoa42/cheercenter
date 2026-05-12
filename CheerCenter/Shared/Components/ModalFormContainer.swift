@@ -8,6 +8,7 @@ public struct ModalFormContainer<Content: View>: View {
     var leadingAction: (() -> Void)?
     var errorMessage: String?
     var isProcessing: Bool = false
+    var isPushed: Bool = false
     let primaryAction: () -> Void
     private let content: Content
 
@@ -21,6 +22,7 @@ public struct ModalFormContainer<Content: View>: View {
         leadingAction: (() -> Void)? = nil,
         errorMessage: String? = nil,
         isProcessing: Bool = false,
+        isPushed: Bool = false,
         primaryAction: @escaping () -> Void,
         @ViewBuilder content: () -> Content
     ) {
@@ -31,38 +33,40 @@ public struct ModalFormContainer<Content: View>: View {
         self.leadingAction = leadingAction
         self.errorMessage = errorMessage
         self.isProcessing = isProcessing
+        self.isPushed = isPushed
         self.primaryAction = primaryAction
         self.content = content()
     }
 
-    public var body: some View {
-        NavigationStack {
-            Form {
-                if isProcessing {
-                    SwiftUI.Section {
-                        LoadingStateView()
-                    }
+    @ViewBuilder
+    private var formContent: some View {
+        Form {
+            if isProcessing {
+                SwiftUI.Section {
+                    LoadingStateView()
                 }
-
-                if let errorMessage, !errorMessage.isEmpty {
-                    SwiftUI.Section {
-                        Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
-                            .font(.footnote)
-                            .foregroundColor(.red)
-                            .multilineTextAlignment(.leading)
-                            .accessibilityLabel("Error: \(errorMessage)")
-                    }
-                    .listRowBackground(Color.red.opacity(0.08))
-                }
-
-                content
             }
-            .scrollDismissesKeyboard(.interactively)
-            .navigationTitle(title)
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
-            .toolbar {
+
+            if let errorMessage, !errorMessage.isEmpty {
+                SwiftUI.Section {
+                    Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
+                        .font(.footnote)
+                        .foregroundColor(.red)
+                        .multilineTextAlignment(.leading)
+                        .accessibilityLabel("Error: \(errorMessage)")
+                }
+                .listRowBackground(Color.red.opacity(0.08))
+            }
+
+            content
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .navigationTitle(title)
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+        .toolbar {
+            if !isPushed {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(leadingButtonTitle) {
                         if let leadingAction {
@@ -72,15 +76,27 @@ public struct ModalFormContainer<Content: View>: View {
                         }
                     }
                 }
+            }
 
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(primaryButtonTitle, action: primaryAction)
-                        .fontWeight(.bold)
-                        .disabled(primaryButtonDisabled || isProcessing)
-                }
+            ToolbarItem(placement: .confirmationAction) {
+                Button(primaryButtonTitle, action: primaryAction)
+                    .fontWeight(.bold)
+                    .disabled(primaryButtonDisabled || isProcessing)
             }
         }
-        .interactiveDismissDisabled() // Prevent accidental swipe-to-dismiss data loss
+    }
+
+    public var body: some View {
+        Group {
+            if isPushed {
+                formContent
+            } else {
+                NavigationStack {
+                    formContent
+                }
+                .interactiveDismissDisabled() // Prevent accidental swipe-to-dismiss data loss
+            }
+        }
     }
 }
 
