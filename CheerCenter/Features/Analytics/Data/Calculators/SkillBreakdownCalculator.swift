@@ -29,10 +29,13 @@ struct SkillBreakdownCalculator {
 
         // Optimization: Sort all performances once by date upfront
         // This avoids O(N log N) sorting for each skill group in trend calculation
+        // ⚡ Bolt: Use Schwartzian transform to map Core Data relationships once (O(N))
+        // instead of repeatedly accessing them during the O(N log N) sort comparisons.
         let now = Date()
-        let sortedPerformances = Array(performances).sorted {
-            ($0.session?.date ?? now) < ($1.session?.date ?? now)
-        }
+        let sortedPerformances = performances
+            .map { ($0, $0.session?.date ?? now) }
+            .sorted { $0.1 < $1.1 }
+            .map { $0.0 }
 
         // ⚡ Bolt: Single pass aggregation instead of Dictionary(grouping:) + array mapping
         var groupedPerformances: [String: [SkillPerformance]] = [:]

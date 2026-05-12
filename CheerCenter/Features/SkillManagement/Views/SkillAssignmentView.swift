@@ -20,18 +20,31 @@ struct SkillAssignmentView: View {
 
     @State private var selectedAthletes: Set<Athlete> = []
     @State private var isAssigning = false
-    @State private var showingStuntGroupAssignment = false
-    @State private var showingAthleteSelection = false
+    @State private var activeSheet: ActiveSheet?
     @State private var pendingStuntGroupAssignment: StuntGroupAssignment?
     @State private var editingStuntGroup: StuntGroup?
-    @State private var showingExistingGroupSelection = false
-    @State private var showingQuickGroupCountSheet = false
     @State private var hasChanges = false
     @State private var showingClearAllConfirmation = false
     @State private var athletePendingRemoval: Athlete?
     @State private var stuntGroupPendingRemoval: StuntGroup?
 
     @FetchRequest private var athletes: FetchedResults<Athlete>
+
+    private enum ActiveSheet: Identifiable {
+        case stuntGroupAssignment
+        case athleteSelection
+        case existingGroupSelection
+        case quickGroupCount
+
+        var id: String {
+            switch self {
+            case .stuntGroupAssignment: return "stuntGroupAssignment"
+            case .athleteSelection: return "athleteSelection"
+            case .existingGroupSelection: return "existingGroupSelection"
+            case .quickGroupCount: return "quickGroupCount"
+            }
+        }
+    }
 
     init(skill: Skill, forceStuntGroupAssignment: Bool = false) {
         self.skill = skill
@@ -113,13 +126,13 @@ struct SkillAssignmentView: View {
                     isAssigning: isAssigning,
                     canQuickAssignGroups: maxQuickAssignGroupCount > 0,
                     onQuickAssignGroups: {
-                        showingQuickGroupCountSheet = true
+                        activeSheet = .quickGroupCount
                     },
                     onCreateStuntGroup: {
                         openStuntGroupAssignment()
                     },
                     onAssignExistingGroup: {
-                        showingExistingGroupSelection = true
+                        activeSheet = .existingGroupSelection
                     },
                     onConvertAthleteAssignment: {
                         if let suggestion = suggestionFromIndividualAssignments() {
@@ -129,7 +142,7 @@ struct SkillAssignmentView: View {
                         }
                     },
                     onModifyAthletes: {
-                        showingAthleteSelection = true
+                        activeSheet = .athleteSelection
                     },
                     onClearAll: { showingClearAllConfirmation = true }
                 )
@@ -140,11 +153,17 @@ struct SkillAssignmentView: View {
             .navigationTitle("Assign \(skill.name ?? "Skill")")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") {
+                        dismiss()
+                    }
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {
                         dismiss()
                     }
                     .fontWeight(.bold)
+                    .disabled(!hasChanges)
                 }
             }
         }
@@ -154,113 +173,116 @@ struct SkillAssignmentView: View {
                 stuntGroupViewModel.setTeam(team)
             }
         }
-        .sheet(isPresented: $showingStuntGroupAssignment) {
-            NavigationStack {
-                UnifiedStuntPositionView(
-                    skill: skill,
-                    attemptNumber: nil as Int?,
-                    athletes: sortedAthletes,
-                    initialAssignment: pendingStuntGroupAssignment ?? defaultStuntGroupAssignment(),
-                    isEditing: editingStuntGroup != nil,
-                    onSave: { assignment in
+        .sheet(item: $activeSheet) { sheet in
+            switch sheet {
+            case .stuntGroupAssignment:
+                NavigationStack {
+                    UnifiedStuntPositionView(
+                        skill: skill,
+                        attemptNumber: nil as Int?,
+                        athletes: sortedAthletes,
+                        initialAssignment: pendingStuntGroupAssignment ?? defaultStuntGroupAssignment(),
+                        isEditing: editingStuntGroup != nil,
+                        onSave: { assignment in
+                            Task {
+                                await saveStuntGroupAssignment(assignment)
+                            }
+                        },
+                        onCancel: {
+                            editingStuntGroup = nil
+                            pendingStuntGroupAssignment = nil
+                            activeSheet = nil
+                        }
+                    )
+                }
+                .environmentObject(skillViewModel)
+                .environmentObject(stuntGroupViewModel)
+
+            case .athleteSelection:
+                AthleteSelectionSheet(
+                    title: "Assign Athletes",
+                    athletes: Array(athletes),
+                    selectedAthletes: selectedAthletes,
+                    footerText: "Selected athletes will be assigned to \(skill.name ?? "this skill").",
+                    onSelect: { newSelection in
+                        selectedAthletes = Set(newSelection)
+                        hasChanges = true
+
                         Task {
-                            await saveStuntGroupAssignment(assignment)
+                            skillViewModel.syncSkillAthletes(
+                                newSelection, for: skill, context: viewContext)
                         }
+                        activeSheet = nil
                     },
                     onCancel: {
-                        editingStuntGroup = nil
-                        pendingStuntGroupAssignment = nil
-                        showingStuntGroupAssignment = false
+                        activeSheet = nil
+                    }
+                )
+
+            case .existingGroupSelection:
+                if let stuntGroups = CoreDataSafetyUtils.safeGetObjects(
+                    skill.stuntGroups, as: StuntGroup.self) {
+                    StuntGroupSelectionSheet(
+                        title: "Assign Groups",
+                        stuntGroups: stuntGroupViewModel.stuntGroups,
+                        currentlyAssignedGroups: Set(stuntGroups),
+                        targetName: skill.name ?? "this skill",
+                        onSelect: { selectedGroups in
+                            activeSheet = nil
+
+                            let currentSet = Set(stuntGroups)
+                            let newSet = Set(selectedGroups)
+
+                            let toRemove = currentSet.subtracting(newSet)
+                            let toAdd = newSet.subtracting(currentSet)
+
+                            for group in toRemove {
+                                skillViewModel.unassignStuntGroup(
+                                    group, from: skill, context: viewContext)
+                            }
+
+                            for group in toAdd {
+                                skillViewModel.assignStuntGroup(group, to: skill, context: viewContext)
+                            }
+
+                            hasChanges = true
+                        },
+                        onCancel: {
+                            activeSheet = nil
+                        }
+                    )
+                } else {
+                    StuntGroupSelectionSheet(
+                        title: "Assign Groups",
+                        stuntGroups: stuntGroupViewModel.stuntGroups,
+                        currentlyAssignedGroups: [],
+                        targetName: skill.name ?? "this skill",
+                        onSelect: { groups in
+                            activeSheet = nil
+                            // Initial assignment - just add all
+                            for group in groups {
+                                skillViewModel.assignStuntGroup(group, to: skill, context: viewContext)
+                            }
+                            hasChanges = true
+                        },
+                        onCancel: {
+                            activeSheet = nil
+                        }
+                    )
+                }
+
+            case .quickGroupCount:
+                QuickStuntGroupCountSheet(
+                    skillName: skill.name ?? "Skill",
+                    currentCount: assignmentCount,
+                    maximumCount: maxQuickAssignGroupCount,
+                    onApply: { newCount in
+                        Task {
+                            await applyQuickGroupCount(newCount)
+                        }
                     }
                 )
             }
-            .environmentObject(skillViewModel)
-            .environmentObject(stuntGroupViewModel)
-        }
-        .sheet(isPresented: $showingAthleteSelection) {
-            AthleteSelectionSheet(
-                title: "Assign Athletes",
-                athletes: Array(athletes),
-                selectedAthletes: selectedAthletes,
-                footerText: "Selected athletes will be assigned to \(skill.name ?? "this skill").",
-                onSelect: { newSelection in
-                    selectedAthletes = Set(newSelection)
-                    hasChanges = true
-
-                    Task {
-                        skillViewModel.syncSkillAthletes(
-                            newSelection, for: skill, context: viewContext)
-                    }
-                    showingAthleteSelection = false
-                },
-                onCancel: {
-                    showingAthleteSelection = false
-                }
-            )
-        }
-        .sheet(isPresented: $showingExistingGroupSelection) {
-            if let stuntGroups = CoreDataSafetyUtils.safeGetObjects(
-                skill.stuntGroups, as: StuntGroup.self) {
-                StuntGroupSelectionSheet(
-                    title: "Assign Groups",
-                    stuntGroups: stuntGroupViewModel.stuntGroups,
-                    currentlyAssignedGroups: Set(stuntGroups),
-                    targetName: skill.name ?? "this skill",
-                    onSelect: { selectedGroups in
-                        showingExistingGroupSelection = false
-
-                        let currentSet = Set(stuntGroups)
-                        let newSet = Set(selectedGroups)
-
-                        let toRemove = currentSet.subtracting(newSet)
-                        let toAdd = newSet.subtracting(currentSet)
-
-                        for group in toRemove {
-                            skillViewModel.unassignStuntGroup(
-                                group, from: skill, context: viewContext)
-                        }
-
-                        for group in toAdd {
-                            skillViewModel.assignStuntGroup(group, to: skill, context: viewContext)
-                        }
-
-                        hasChanges = true
-                    },
-                    onCancel: {
-                        showingExistingGroupSelection = false
-                    }
-                )
-            } else {
-                StuntGroupSelectionSheet(
-                    title: "Assign Groups",
-                    stuntGroups: stuntGroupViewModel.stuntGroups,
-                    currentlyAssignedGroups: [],
-                    targetName: skill.name ?? "this skill",
-                    onSelect: { groups in
-                        showingExistingGroupSelection = false
-                        // Initial assignment - just add all
-                        for group in groups {
-                            skillViewModel.assignStuntGroup(group, to: skill, context: viewContext)
-                        }
-                        hasChanges = true
-                    },
-                    onCancel: {
-                        showingExistingGroupSelection = false
-                    }
-                )
-            }
-        }
-        .sheet(isPresented: $showingQuickGroupCountSheet) {
-            QuickStuntGroupCountSheet(
-                skillName: skill.name ?? "Skill",
-                currentCount: assignmentCount,
-                maximumCount: maxQuickAssignGroupCount,
-                onApply: { newCount in
-                    Task {
-                        await applyQuickGroupCount(newCount)
-                    }
-                }
-            )
         }
         .alert("Clear All Assignments", isPresented: $showingClearAllConfirmation) {
             Button("Cancel", role: .cancel) {}
@@ -384,7 +406,7 @@ struct SkillAssignmentView: View {
     ) {
         pendingStuntGroupAssignment = assignment ?? defaultStuntGroupAssignment()
         editingStuntGroup = editingGroup
-        showingStuntGroupAssignment = true
+        activeSheet = .stuntGroupAssignment
     }
 
     private func suggestionFromIndividualAssignments() -> StuntGroupAssignment? {
@@ -443,7 +465,7 @@ struct SkillAssignmentView: View {
         removeIndividualAssignmentsForStuntSkill()
         pendingStuntGroupAssignment = nil
         editingStuntGroup = nil
-        showingStuntGroupAssignment = false
+        activeSheet = nil
         loadExistingAssignments()
         hasChanges = true
     }
@@ -479,7 +501,7 @@ struct SkillAssignmentView: View {
             skillViewModel.notifyAssignmentChange()
             loadExistingAssignments()
             hasChanges = true
-            showingQuickGroupCountSheet = false
+            activeSheet = nil
         } catch {
             AppLogger.error(
                 "Failed to update stunt group count: \(error.localizedDescription)",

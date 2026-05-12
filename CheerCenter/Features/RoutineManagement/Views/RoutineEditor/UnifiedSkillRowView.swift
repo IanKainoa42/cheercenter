@@ -115,7 +115,9 @@ struct UnifiedSkillRowView: View {
                 let isStunt = skillViewModel.isStuntOrTossSkill(skill)
 
                 Label(
-                    isStunt ? "Assign Groups" : "Assign Athletes",
+                    isStunt
+                        ? "Assign Groups"
+                        : "Assign Athletes",
                     systemImage: isStunt ? "person.3.fill" : "person.fill"
                 )
             }

@@ -1,7 +1,17 @@
-💡 **What:** Improved the VoiceOver experience in `LoadingStateView.swift` by aggregating elements into a combined representation with a synthesized accessibility label and explicitly hiding redundant visual sub-elements (the `ProgressView` loading spinner).
+💡 What
+Added `.accessibilityElement(children: .ignore)` and combined `.accessibilityLabel("\(title): \(value)")` overrides to `CompetitiveStatCard` and `SeasonTotal` components inside `CompetitiveMetricsCard`.
 
-🎯 **Why:** Previously, VoiceOver read the spinning indicator and the descriptive text individually, which creates a disjointed user experience. Combining them and hiding the visual components presents the user with a single, clear, understandable statement.
+🎯 Why
+VoiceOver was reading the title, value, and subtitle as disjointed, independent elements instead of a cohesive stat. This makes the data hard to quickly understand for screen reader users. This change aligns with the `.accessibilityElement(children: .ignore)` standard documented in the UX journal.
 
-📸 **Before/After:** No visual changes.
+📸 Before/After
+*Before:*
+VoiceOver: "Attempts" ... "250"
+VoiceOver: "VALOR Rating" ... "88" ... "Overall performance score"
 
-♿️ **Accessibility:** Applied `.accessibilityElement(children: .combine)`, synthesized `.accessibilityLabel` strings avoiding optional traps, and added `.accessibilityHidden(true)` to `ProgressView` instances.
+*After:*
+VoiceOver: "Attempts: 250"
+VoiceOver: "VALOR Rating: 88, Overall performance score"
+
+♿ Accessibility
+Ensures screen readers synthesize analytical metrics intelligently.
