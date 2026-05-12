@@ -163,6 +163,7 @@ struct SkillAssignmentView: View {
                         dismiss()
                     }
                     .fontWeight(.bold)
+                    .disabled(!hasChanges)
                 }
             }
         }
