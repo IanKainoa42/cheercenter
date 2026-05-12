@@ -100,17 +100,21 @@ struct StuntGroupSelectionSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     let hasChanges = selectedGroups != initialSelectedGroups
                     let isClearing = selectedGroups.isEmpty && !initialSelectedGroups.isEmpty
-                    let actionWord = initialSelectedGroups.isEmpty ? "Assign to" : "Update to"
-                    let countString = "\(selectedGroups.count) Group\(selectedGroups.count == 1 ? "" : "s")"
-                    let buttonTitle = isClearing ? "Clear Assignments" : "\(actionWord) \(countString)"
-                    let accessibility = isClearing ? "Clear all assignments" : "\(actionWord) \(selectedGroups.count) stunt group\(selectedGroups.count == 1 ? "" : "s")"
+                    let actionWord = "Assign"
+                    let buttonTitle: String
+                    if isClearing {
+                        buttonTitle = "Clear Assignments"
+                    } else if selectedGroups.isEmpty {
+                        buttonTitle = actionWord
+                    } else {
+                        buttonTitle = "\(actionWord) \(selectedGroups.count) Group\(selectedGroups.count == 1 ? "" : "s")"
+                    }
 
                     Button(buttonTitle) {
                         onSelect(Array(selectedGroups))
                     }
                     .fontWeight(.bold)
                     .disabled(!hasChanges)
-                    .accessibilityLabel(accessibility)
                 }
             }
         }
@@ -121,8 +125,12 @@ struct StuntGroupSelectionSheet: View {
         HStack {
             Text("\(selectedGroups.count) Selected")
             Spacer()
-            BulkSelectionButton(isSelectedAll: areAllSelected, action: toggleSelectAll)
+            if !filteredGroups.isEmpty {
+                BulkSelectionButton(isSelectedAll: areAllSelected, action: toggleSelectAll)
+            }
         }
+        .textCase(nil)
+        .font(.subheadline)
     }
 
     private var footerView: some View {

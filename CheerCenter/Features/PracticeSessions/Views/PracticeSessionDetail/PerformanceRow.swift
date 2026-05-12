@@ -166,7 +166,7 @@ struct PerformanceRow: View {
             }
 
             // Status selector
-            MistakeTypeSelector(
+            PerformanceStatusSelector(
                 selection: Binding(
                     get: { statusBinding.wrappedValue },
                     set: { if let val = $0 { statusBinding.wrappedValue = val } }

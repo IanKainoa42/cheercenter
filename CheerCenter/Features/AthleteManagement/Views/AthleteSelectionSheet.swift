@@ -107,8 +107,12 @@ struct AthleteSelectionSheet: View {
         HStack {
             Text("\(localSelectedAthletes.count) Selected")
             Spacer()
-            BulkSelectionButton(isSelectedAll: areAllSelected, action: toggleSelectAll)
+            if !filteredAthletes.isEmpty {
+                BulkSelectionButton(isSelectedAll: areAllSelected, action: toggleSelectAll)
+            }
         }
+        .textCase(nil)
+        .font(.subheadline)
     }
 
     private var hasChanges: Bool {
@@ -117,17 +121,21 @@ struct AthleteSelectionSheet: View {
 
     private var assignButton: some View {
         let isClearing = localSelectedAthletes.isEmpty && !initialSelectedAthletes.isEmpty
-        let actionWord = initialSelectedAthletes.isEmpty ? "Assign to" : "Update to"
-        let countString = "\(localSelectedAthletes.count) Athlete\(localSelectedAthletes.count == 1 ? "" : "s")"
-        let title = isClearing ? "Clear Assignments" : "\(actionWord) \(countString)"
-        let accessibility = isClearing ? "Clear all assignments" : "\(actionWord) \(countString)"
+        let actionWord = "Assign"
+        let title: String
+        if isClearing {
+            title = "Clear Assignments"
+        } else if localSelectedAthletes.isEmpty {
+            title = actionWord
+        } else {
+            title = "\(actionWord) \(localSelectedAthletes.count) Athlete\(localSelectedAthletes.count == 1 ? "" : "s")"
+        }
 
         return Button(title) {
             onSelect(Array(localSelectedAthletes))
         }
         .fontWeight(.bold)
         .disabled(!hasChanges)
-        .accessibilityLabel(accessibility)
     }
 
     private var areAllSelected: Bool {

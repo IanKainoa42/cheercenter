@@ -13,56 +13,35 @@ struct CreateSectionView: View {
     private let commonSectionNames = ["Elite", "Max", "Coed", "2-man", "Baskets"]
 
     var body: some View {
-        NavigationStack {
-            List {
-                SwiftUI.Section("Section Name") {
-                    TextField("Enter section name", text: $sectionName)
-                        .autocapitalization(.sentences)
-                        .autocorrectionDisabled()
-                }
+        ModalFormContainer(
+            title: navTitle,
+            primaryButtonTitle: "Create",
+            primaryButtonDisabled: sectionName.isEmpty,
+            errorMessage: errorMessage,
+            primaryAction: createSection
+        ) {
+            SwiftUI.Section("Section Name") {
+                TextField("Enter section name", text: $sectionName)
+                    .autocapitalization(.sentences)
+                    .autocorrectionDisabled()
+            }
 
-                SwiftUI.Section("Common Sections") {
-                    ForEach(commonSectionNames, id: \.self) { name in
-                        Button(action: {
-                            sectionName = name
-                        }) {
-                            HStack {
-                                Text(name)
-                                    .foregroundColor(.primary)
-                                if sectionName == name {
-                                    Spacer()
-                                    Image(systemName: "checkmark")
-                                        .foregroundColor(AppConfiguration.Colors.primary)
-                                }
-                            }
+            SwiftUI.Section("Common Sections") {
+                ForEach(commonSectionNames, id: \.self) { name in
+                    Button(action: {
+                        sectionName = name
+                    }) {
+                        HStack {
+                            Text(name)
+                                .foregroundColor(.primary)
+                            Spacer()
+                            Image(systemName: sectionName == name ? "checkmark.circle.fill" : "circle")
+                                .foregroundColor(sectionName == name ? AppConfiguration.Colors.primary : .gray)
+                                .accessibilityHidden(true)
                         }
                     }
                 }
-
-                if let errorMessage {
-                    SwiftUI.Section {
-                        Text(errorMessage)
-                            .foregroundColor(.red)
-                    }
-                }
             }
-            .navigationTitle(navTitle)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
-                        dismiss()
-                    }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Create") {
-                        createSection()
-                    }
-                    .fontWeight(.bold)
-                    .disabled(sectionName.isEmpty)
-                }
-            }
-            .interactiveDismissDisabled()
         }
     }
 

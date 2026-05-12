@@ -27,7 +27,7 @@ class ListManagerViewModel<T: NSManagedObject>: ObservableObject, BaseViewModel 
 
     // MARK: - Cache Management
     private var lastTeamID: UUID?
-    private var cacheTimestamp: Date?
+    private var cacheTimestamp: CFAbsoluteTime?
     private let cacheValidityDuration: TimeInterval
     private var loadingTask: Task<Void, Never>?
 
@@ -72,7 +72,8 @@ class ListManagerViewModel<T: NSManagedObject>: ObservableObject, BaseViewModel 
 
     private func shouldRefreshCache() -> Bool {
         guard let timestamp = cacheTimestamp else { return true }
-        return Date().timeIntervalSince(timestamp) > cacheValidityDuration
+        // ⚡ Bolt: Use CFAbsoluteTimeGetCurrent() instead of Date() to avoid object allocation overhead
+        return CFAbsoluteTimeGetCurrent() - timestamp > cacheValidityDuration
     }
 
     private func loadDataForTeam(_ team: Team) {
@@ -95,7 +96,7 @@ class ListManagerViewModel<T: NSManagedObject>: ObservableObject, BaseViewModel 
                     self.items = fetchedItems
                     self.isDataLoaded = true
                     self.lastTeamID = team.id
-                    self.cacheTimestamp = Date()
+                    self.cacheTimestamp = CFAbsoluteTimeGetCurrent()
                 },
                 onError: { error in
                     guard !Task.isCancelled else { return }

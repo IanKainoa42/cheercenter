@@ -105,7 +105,7 @@ extension UnifiedRoutineEditorView {
                 Button(
                     action: {
                         selectedSection = 1
-                        showingAddSkill = true
+                        activeSheet = .addSkill
                     },
                     label: {
                         Label("Add First Skill", systemImage: "plus.square.on.square")
@@ -120,7 +120,7 @@ extension UnifiedRoutineEditorView {
                 Button(
                     action: {
                         selectedSection = 1
-                        showingBulkAdd = true
+                        activeSheet = .bulkAdd
                     },
                     label: {
                         Label("Bulk Add Skills", systemImage: "plus.rectangle.on.rectangle")
