@@ -82,8 +82,12 @@ public final class RoutineViewModel: ObservableObject, BaseViewModel {
         guard let skills = routine.skills as? Set<Skill>, !skills.isEmpty else {
             return []
         }
-        let uniqueSections = Set(
-            skills.compactMap { $0.sectionName }.filter { !$0.isEmpty })
+        // ⚡ Bolt: Use .lazy.compactMap to consolidate filtering and trimming into a single pass,
+        // eliminating intermediate array allocations.
+        let uniqueSections = Set(skills.lazy.compactMap { skill -> String? in
+            let trimmed = skill.sectionName?.trimmingCharacters(in: .whitespacesAndNewlines)
+            return (trimmed?.isEmpty == false) ? trimmed : nil
+        })
         return uniqueSections.sorted()
     }
 
