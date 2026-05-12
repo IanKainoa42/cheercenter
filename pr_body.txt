@@ -1,15 +1,17 @@
-💡 **What felt disconnected:**
-The `AthleteAnalyticsRowView` and `EnhancedAthleteRowView` components both used a nested `Button` inside an `.onTapGesture` area to handle their multi-select checkboxes. This is an anti-pattern in SwiftUI that causes touch-target conflicts and double-toggling issues when a parent row is also tappable. Furthermore, `AthleteAnalyticsRowView` inconsistently used `.info` color for selection instead of `.primary`.
+💡 What
+Added `.accessibilityElement(children: .ignore)` and combined `.accessibilityLabel("\(title): \(value)")` overrides to `CompetitiveStatCard` and `SeasonTotal` components inside `CompetitiveMetricsCard`.
 
-🔗 **What was unified:**
-Both rows now use a standard `Image` instead of a `Button` for the selection checkmark, relying exclusively on the parent view's existing `.onTapGesture` to trigger the toggle action. The selected checkmark color in `AthleteAnalyticsRowView` was also aligned to match the rest of the app's standard `.primary` color.
+🎯 Why
+VoiceOver was reading the title, value, and subtitle as disjointed, independent elements instead of a cohesive stat. This makes the data hard to quickly understand for screen reader users. This change aligns with the `.accessibilityElement(children: .ignore)` standard documented in the UX journal.
 
-🔄 **Before -> After:**
-- *Before:* Users could accidentally trigger multiple tap events, and checkmark indicators varied slightly in implementation and color.
-- *After:* Tap handlers are unified and stable. Colors adhere uniformly to app standards.
+📸 Before/After
+*Before:*
+VoiceOver: "Attempts" ... "250"
+VoiceOver: "VALOR Rating" ... "88" ... "Overall performance score"
 
-🧠 **Coach mental model improved:**
-Coaches experience more responsive and reliable multi-selection feedback, reducing accidental deselects when trying to expand a row or vice versa.
+*After:*
+VoiceOver: "Attempts: 250"
+VoiceOver: "VALOR Rating: 88, Overall performance score"
 
-♿️ **Accessibility note:**
-The redundant inner buttons were removed. The new static `Image` views have `.accessibilityHidden(true)` applied, as the parent elements already act as accessible buttons for VoiceOver.
+♿ Accessibility
+Ensures screen readers synthesize analytical metrics intelligently.

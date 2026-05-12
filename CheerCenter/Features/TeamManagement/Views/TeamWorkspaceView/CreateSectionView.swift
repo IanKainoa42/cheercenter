@@ -34,11 +34,10 @@ struct CreateSectionView: View {
                         HStack {
                             Text(name)
                                 .foregroundColor(.primary)
-                            if sectionName == name {
-                                Spacer()
-                                Image(systemName: "checkmark")
-                                    .foregroundColor(AppConfiguration.Colors.primary)
-                            }
+                            Spacer()
+                            Image(systemName: sectionName == name ? "checkmark.circle.fill" : "circle")
+                                .foregroundColor(sectionName == name ? AppConfiguration.Colors.primary : .gray)
+                                .accessibilityHidden(true)
                         }
                     }
                 }

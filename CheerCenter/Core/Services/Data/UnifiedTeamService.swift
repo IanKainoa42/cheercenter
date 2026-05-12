@@ -22,7 +22,7 @@ final class TeamService: @preconcurrency TeamServiceProtocol, ObservableObject {
     // MARK: - Private Properties
 
     private var currentTeam: Team?
-    private var cacheTimestamp: Date?
+    private var cacheTimestamp: CFAbsoluteTime?
     private let cacheValidityDuration: TimeInterval
 
     // MARK: - Initialization
@@ -225,7 +225,7 @@ final class TeamService: @preconcurrency TeamServiceProtocol, ObservableObject {
         athleteCount = team.effectiveAthleteCount
         sessionCount = team.practiceSessions?.count ?? 0
         skillCount = team.routine?.skills?.count ?? 0
-        cacheTimestamp = Date()
+        cacheTimestamp = CFAbsoluteTimeGetCurrent()
     }
 
     /// Refresh counts for the current team
@@ -262,7 +262,8 @@ final class TeamService: @preconcurrency TeamServiceProtocol, ObservableObject {
     /// Get time remaining until cache expires
     var cacheTimeRemaining: TimeInterval? {
         guard let timestamp = cacheTimestamp else { return nil }
-        let elapsed = Date().timeIntervalSince(timestamp)
+        // ⚡ Bolt: Use CFAbsoluteTimeGetCurrent() instead of Date() to avoid object allocation overhead
+        let elapsed = CFAbsoluteTimeGetCurrent() - timestamp
         let remaining = cacheValidityDuration - elapsed
         return max(0, remaining)
     }
@@ -294,6 +295,7 @@ final class TeamService: @preconcurrency TeamServiceProtocol, ObservableObject {
 
     private func shouldRefreshCache() -> Bool {
         guard let timestamp = cacheTimestamp else { return true }
-        return Date().timeIntervalSince(timestamp) > cacheValidityDuration
+        // ⚡ Bolt: Use CFAbsoluteTimeGetCurrent() instead of Date() to avoid object allocation overhead
+        return CFAbsoluteTimeGetCurrent() - timestamp > cacheValidityDuration
     }
 }

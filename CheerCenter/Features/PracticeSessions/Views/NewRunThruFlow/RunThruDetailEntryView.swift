@@ -48,7 +48,7 @@ struct RunThruDetailEntryView: View {
                 }
                 .accessibilityLabel("Back to Recording")
             }
-            ToolbarItem(placement: .cancellationAction) {
+            ToolbarItem(placement: .topBarTrailing) {
                 Button("Cancel") {
                     showingDiscardAlert = true
                 }
@@ -292,6 +292,7 @@ struct RunThruDetailEntryView: View {
                     .font(.subheadline)
                     .foregroundColor(.orange)
             }
+            .accessibilityHint("Skips detailing this skill")
 
             Spacer()
 
@@ -330,6 +331,7 @@ struct RunThruDetailEntryView: View {
                     .background(Color.green)
                     .cornerRadius(AppConfiguration.UI.largeCornerRadius)
                 }
+                .accessibilityHint("Proceeds to session summary")
             }
         }
         .padding()
