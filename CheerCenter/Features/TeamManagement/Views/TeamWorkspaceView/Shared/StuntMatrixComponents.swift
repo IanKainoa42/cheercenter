@@ -101,34 +101,23 @@ struct StuntMatrixAssignmentToggle: View {
             },
             label: {
                 ZStack {
-                    RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
-                        .stroke(
-                            isAssigned ? Color.accentColor : Color.gray.opacity(0.4),
-                            lineWidth: 1
-                        )
-                        .background(
-                            RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
-                                .fill(isAssigned ? Color.accentColor : Color.clear)
-                        )
-                        .frame(width: 44, height: 44)
-
                     if isLoading {
                         ProgressView()
                             .scaleEffect(0.75)
                     } else {
-                        if isAssigned {
-                            Image(systemName: "checkmark")
-                                .foregroundColor(.white)
-                        }
+                        Image(systemName: isAssigned ? "checkmark.circle.fill" : "circle")
+                            .foregroundColor(isAssigned ? AppConfiguration.Colors.primary : .gray.opacity(0.4))
+                            .font(.system(size: 28))
                     }
                 }
+                .frame(width: 44, height: 44)
                 .frame(width: 72)
                 .contentShape(Rectangle())
             }
         )
         .buttonStyle(.plain)
         .accessibilityLabel("\(group.name ?? "Group") assigned to \(skill.name ?? "Skill")")
-        .accessibilityValue(isAssigned ? "Assigned" : "Not Assigned")
+        .accessibilityAddTraits(isAssigned ? [.isSelected] : [])
         .onReceive(skill.objectWillChange) { _ in
             // Re-sync state when model changes from another source
             let newVal = computedIsAssigned

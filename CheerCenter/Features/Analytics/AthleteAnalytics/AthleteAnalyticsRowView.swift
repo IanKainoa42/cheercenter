@@ -38,7 +38,6 @@ struct AthleteAnalyticsRowView: View {
 
     var body: some View {
         Button(action: {
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
             if isMultiSelectMode {
                 onToggleSelection?()
             } else {
@@ -49,27 +48,27 @@ struct AthleteAnalyticsRowView: View {
         }) {
             VStack(alignment: .leading, spacing: 0) {
                 // Main athlete info row with analytics preview
-            mainAthleteRow
+                mainAthleteRow
 
-            // Expanded analytics details
-            if isExpanded {
-                expandedAnalyticsView
+                // Expanded analytics details
+                if isExpanded {
+                    expandedAnalyticsView
+                }
             }
-        }
-        .contentShape(Rectangle())
-        .background(
-            RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
-                .fill(
-                    isSelected && isMultiSelectMode
-                        ? AppConfiguration.Colors.info.opacity(0.1) : .clear
-                )
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius))
-                .shadow(color: AppConfiguration.UI.Shadow.color, radius: AppConfiguration.UI.Shadow.radius, x: AppConfiguration.UI.Shadow.x, y: AppConfiguration.UI.Shadow.y)
-        )
+            .contentShape(Rectangle())
+            .background(
+                RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
+                    .fill(
+                        isSelected && isMultiSelectMode
+                            ? AppConfiguration.Colors.primary.opacity(0.1) : .clear
+                    )
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius))
+                    .shadow(color: AppConfiguration.UI.Shadow.color, radius: AppConfiguration.UI.Shadow.radius, x: AppConfiguration.UI.Shadow.x, y: AppConfiguration.UI.Shadow.y)
+            )
         }
         .buttonStyle(.plain)
         .accessibilityHint(isMultiSelectMode ? "Toggles selection" : "Expands analytics details")
-        .accessibilityAddTraits(isSelected && isMultiSelectMode ? [.isButton, .isSelected] : [.isButton])
+        .accessibilityAddTraits(isMultiSelectMode ? (isSelected ? [.isButton, .isSelected] : [.isButton]) : [.isButton])
         .contextMenu {
             Button(action: {
                 if let onEdit { onEdit(athlete) }
@@ -111,9 +110,9 @@ struct AthleteAnalyticsRowView: View {
             if isMultiSelectMode {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
-                    .foregroundColor(isSelected ? AppConfiguration.Colors.info : AppConfiguration.Colors.tertiaryText)
+                    .foregroundColor(isSelected ? AppConfiguration.Colors.primary : AppConfiguration.Colors.tertiaryText)
                     .frame(minWidth: 44, minHeight: 44)
-                    .accessibilityHidden(true)
+                    .contentShape(Rectangle())
             }
 
             // Athlete avatar with performance indicator

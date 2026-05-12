@@ -1,15 +1,12 @@
-💡 **What felt disconnected:**
-In several selection rows (`EnhancedAthleteRowView`, `AthleteAnalyticsRowView`, `RoutineTreeView`, `SequenceRowView`), there was a confusing "split tap target" anti-pattern. A standalone `Button` existed for the selection checkmark alongside an `.onTapGesture` assigned to the entire row, which sometimes led to tap target conflicts or misfiring selection actions.
+💡 What:
+Replaced `.accessibilityLabel` with `.accessibilityValue` on the expand/collapse button header in `CollapsibleDeductionCard.swift`.
 
-🔗 **What was unified:**
-Wrapped the entire content of these rows in a single `Button` struct using `.buttonStyle(.plain)`. The multi-select toggling and row expansion logic are now cleanly handled in one unified tap action.
+🎯 Why:
+Applying an explicit `.accessibilityLabel` to a complex expand/collapse button containing vital child text (such as athlete names, mistake types, or warnings) overrides the naturally synthesized label in SwiftUI. By shifting to `.accessibilityValue(isExpanded ? "Expanded" : "Collapsed")`, VoiceOver now reads both the button's dynamic contents AND its expanded state, restoring critical context for screen reader users.
 
-🔄 **Before -> After:**
-*   **Before:** Tapping the checkmark and tapping the row text were handled by two distinct tap responders (`Button` and `.onTapGesture`), causing disjointed haptic feedback and VoiceOver issues.
-*   **After:** The entire row acts as one cohesive button with a unified hit area and standard `UIImpactFeedbackGenerator` haptic response.
+📸 Before/After:
+VoiceOver Before: "Deduction Details, collapsed" (Completely ignores the summary details).
+VoiceOver After: "Deduction Details, Athlete • Mistake • Skill, Button, Collapsed"
 
-🧠 **Coach mental model improved:**
-Coaches now experience uniform tactile feedback and reliable selection behavior when modifying rosters or routine sequences.
-
-♿️ **Accessibility note:**
-The redundant `.accessibilityLabel` overrides on inner buttons were removed. The decorative checkmark icon now uses `.accessibilityHidden(true)`, and VoiceOver intelligently reads the full row's content as a single selectable item thanks to outer `.accessibilityAddTraits` application.
+♿ Accessibility:
+Properly utilizes accessibility state modifiers (`.accessibilityValue`) to avoid eclipsing synthesized semantic labels containing dynamic view information.

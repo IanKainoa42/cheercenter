@@ -128,7 +128,10 @@ struct TrendsCalculator {
 
         let fallbackDate = Date()
         return skillGroups.flatMap { skillName, skillPerformances in
-            let sortedPerformances = skillPerformances.sorted { ($0.session?.date ?? fallbackDate) < ($1.session?.date ?? fallbackDate) }
+            let sortedPerformances = skillPerformances
+                .map { ($0, $0.session?.date ?? fallbackDate) }
+                .sorted { $0.1 < $1.1 }
+                .map { $0.0 }
             return stride(from: 0, to: sortedPerformances.count, by: max(1, sortedPerformances.count / 5))
                 .compactMap { (index: Int) -> SkillProgressionPoint? in
                     guard index < sortedPerformances.count else { return nil }

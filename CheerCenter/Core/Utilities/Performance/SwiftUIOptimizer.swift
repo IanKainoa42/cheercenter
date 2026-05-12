@@ -195,15 +195,15 @@ struct DebouncedState<T>: DynamicProperty {
 @propertyWrapper
 struct ThrottledState<T>: DynamicProperty {
     @State private var value: T
-    @State private var lastUpdate = Date()
+    @State private var lastUpdate: CFAbsoluteTime = CFAbsoluteTimeGetCurrent()
     
     private let interval: TimeInterval
     
     var wrappedValue: T {
         get { value }
         nonmutating set {
-            let now = Date()
-            if now.timeIntervalSince(lastUpdate) >= interval {
+            let now = CFAbsoluteTimeGetCurrent()
+            if (now - lastUpdate) >= interval {
                 value = newValue
                 lastUpdate = now
             }

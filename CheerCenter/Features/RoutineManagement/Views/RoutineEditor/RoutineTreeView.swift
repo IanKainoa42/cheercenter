@@ -30,12 +30,21 @@ struct RoutineTreeView: View {
     @Environment(\.managedObjectContext) private var viewContext
 
     // Skill action sheet states
-    @State private var skillToEdit: Skill?
-    @State private var showingEditSkill = false
-    @State private var skillToAssign: Skill?
-    @State private var showingAssignSkill = false
-    @State private var skillToReplace: Skill?
-    @State private var showingReplaceSkill = false
+    enum ActiveSheet: Identifiable {
+        case edit(Skill)
+        case assign(Skill)
+        case replace(Skill)
+
+        var id: String {
+            switch self {
+            case .edit(let skill): return "edit-\(skill.id ?? UUID())"
+            case .assign(let skill): return "assign-\(skill.id ?? UUID())"
+            case .replace(let skill): return "replace-\(skill.id ?? UUID())"
+            }
+        }
+    }
+
+    @State private var activeSheet: ActiveSheet?
     @State private var skillToDelete: Skill?
     @State private var showingDeleteConfirmation = false
 
@@ -55,20 +64,17 @@ struct RoutineTreeView: View {
                     },
                     onSkillSelected: onSkillSelected,
                     onSkillEdit: { skill in
-                        skillToEdit = skill
-                        showingEditSkill = true
+                        activeSheet = .edit(skill)
                     },
                     onSkillDelete: { skill in
                         skillToDelete = skill
                         showingDeleteConfirmation = true
                     },
                     onSkillReplace: { skill in
-                        skillToReplace = skill
-                        showingReplaceSkill = true
+                        activeSheet = .replace(skill)
                     },
                     onSkillAssign: { skill in
-                        skillToAssign = skill
-                        showingAssignSkill = true
+                        activeSheet = .assign(skill)
                     },
                     onSkillDuplicate: { skill in
                         duplicateSkill(skill)
@@ -100,12 +106,12 @@ struct RoutineTreeView: View {
             .accessibilityLabel("Add New Section")
         }
         .listStyle(.insetGrouped)
-        .sheet(isPresented: $showingEditSkill) {
-            if let skill = skillToEdit {
+        .sheet(item: $activeSheet) { sheet in
+            switch sheet {
+            case .edit(let skill):
                 NavigationStack {
                     EditSkillView(skill: skill) {
-                        skillToEdit = nil
-                        showingEditSkill = false
+                        activeSheet = nil
                     }
                     .environmentObject(skillViewModel)
                     .navigationTitle("Edit Skill")
@@ -113,27 +119,20 @@ struct RoutineTreeView: View {
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {
                             Button("Done") {
-                                skillToEdit = nil
-                                showingEditSkill = false
+                                activeSheet = nil
                             }
                             .fontWeight(.bold)
                         }
                     }
                 }
-            }
-        }
-        .sheet(isPresented: $showingAssignSkill) {
-            if let skill = skillToAssign {
+            case .assign(let skill):
                 SkillAssignmentView(
                     skill: skill,
                     forceStuntGroupAssignment: skillViewModel.isStuntOrTossSkill(skill)
                 )
                 .environmentObject(skillViewModel)
                 .environmentObject(stuntGroupViewModel)
-            }
-        }
-        .sheet(isPresented: $showingReplaceSkill) {
-            if let skill = skillToReplace {
+            case .replace(let skill):
                 SkillReplacementView(skill: skill)
                     .environmentObject(skillViewModel)
             }
@@ -460,103 +459,103 @@ struct TreeSkillRowView: View {
     }
 
     var body: some View {
-        Button(action: {
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
-            if isMultiSelectMode {
-                onToggleSelection()
-            } else {
-                onTap()
-            }
-        }) {
-            VStack(alignment: .leading, spacing: 0) {
-                // Main skill row
-            HStack(spacing: 10) {
-                // Tree connector line
-                HStack(spacing: 0) {
-                    Rectangle()
-                        .fill(Color.secondary.opacity(0.3))
-                        .frame(width: 1, height: 20)
-                    Rectangle()
-                        .fill(Color.secondary.opacity(0.3))
-                        .frame(width: 12, height: 1)
-                }
-                .frame(width: 20)
-
-                // Multi-select checkbox
+        VStack(alignment: .leading, spacing: 0) {
+            // Main skill row
+            Button(action: {
                 if isMultiSelectMode {
-                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                        .font(.body)
-                        .foregroundColor(isSelected ? .accentColor : .gray)
-                        .frame(minWidth: 44, minHeight: 44)
-                        .accessibilityHidden(true)
+                    onToggleSelection()
+                } else {
+                    onTap()
                 }
+            }) {
+                HStack(spacing: 10) {
+                    // Tree connector line
+                    HStack(spacing: 0) {
+                        Rectangle()
+                            .fill(Color.secondary.opacity(0.3))
+                            .frame(width: 1, height: 20)
+                        Rectangle()
+                            .fill(Color.secondary.opacity(0.3))
+                            .frame(width: 12, height: 1)
+                    }
+                    .frame(width: 20)
 
-                // Sequence expand/collapse or skill icon
-                if skill.isSequence {
-                    Button(action: {
-                        withAnimation {
-                            isSequenceExpanded.toggle()
-                        }
-                    }) {
+                    // Multi-select checkbox
+                    if isMultiSelectMode {
+                        Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                            .font(.body)
+                            .foregroundColor(isSelected ? AppConfiguration.Colors.primary : .gray)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+
+                    // Sequence expand/collapse or skill icon
+                    if skill.isSequence {
                         Image(systemName: isSequenceExpanded ? "chevron.down" : "chevron.right")
                             .font(.caption2)
                             .foregroundColor(.secondary)
                             .frame(width: 16)
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
+
+                        Image(systemName: "square.stack.3d.up.fill")
+                            .font(.caption)
+                            .foregroundColor(AppConfiguration.Colors.primary)
+                    } else {
+                        // Document/file icon for regular skills
+                        Image(systemName: "doc.fill")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                            .padding(.leading, 16)  // Offset to align with sequence chevrons
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(isSequenceExpanded ? "Collapse \(skill.name ?? "sequence")" : "Expand \(skill.name ?? "sequence")")
 
-                    Image(systemName: "square.stack.3d.up.fill")
-                        .font(.caption)
-                        .foregroundColor(AppConfiguration.Colors.primary)
-                } else {
-                    // Document/file icon for regular skills
-                    Image(systemName: "doc.fill")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                        .padding(.leading, 16)  // Offset to align with sequence chevrons
-                }
+                    // Skill info
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 6) {
+                            Text(skill.name ?? "Unnamed Skill")
+                                .font(.subheadline)
+                                .foregroundColor(.primary)
+                                .lineLimit(1)
 
-                // Skill info
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 6) {
-                        Text(skill.name ?? "Unnamed Skill")
-                            .font(.subheadline)
-                            .foregroundColor(.primary)
-                            .lineLimit(1)
+                            if let type = skillType {
+                                Text(type)
+                                    .font(.caption2)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(Capsule().fill(Color.secondary.opacity(0.2)))
+                                    .foregroundColor(.secondary)
+                            }
+                        }
 
-                        if let type = skillType {
-                            Text(type)
+                        HStack(spacing: 6) {
+                            DifficultyBadge(difficulty: skill.difficulty ?? "Unknown")
+
+                            Text(assignmentText)
                                 .font(.caption2)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background(Capsule().fill(Color.secondary.opacity(0.2)))
                                 .foregroundColor(.secondary)
                         }
                     }
 
-                    HStack(spacing: 6) {
-                        DifficultyBadge(difficulty: skill.difficulty ?? "Unknown")
-
-                        Text(assignmentText)
-                            .font(.caption2)
-                            .foregroundColor(.secondary)
-                    }
+                    Spacer()
                 }
-
-                Spacer()
-            }
-            .padding(.vertical, 6)
-            .background(
-                RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
-                    .fill(isSelected ? Color.accentColor.opacity(0.1) : Color.clear)
-            )
-            .contentShape(Rectangle())
+                .padding(.vertical, 6)
+                .background(
+                    RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
+                        .fill(isSelected ? AppConfiguration.Colors.primary.opacity(0.1) : Color.clear)
+                )
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityAddTraits(isSelected && isMultiSelectMode ? [.isButton, .isSelected] : [.isButton])
+            // No .accessibilityElement(children: .combine) so VoiceOver can still navigate children
+            // naturally, preserving access to custom inner actions or separate data elements if needed.
+            .accessibilityAddTraits(isMultiSelectMode ? (isSelected ? [.isButton, .isSelected] : [.isButton]) : [.isButton])
+            .accessibilityAction(named: isSequenceExpanded ? "Collapse \(skill.name ?? "sequence")" : "Expand \(skill.name ?? "sequence")") {
+                if skill.isSequence {
+                    withAnimation {
+                        isSequenceExpanded.toggle()
+                    }
+                }
+            }
             .contextMenu {
                 skillContextMenu
             }
@@ -625,12 +624,11 @@ struct TreeSkillRowView: View {
 
         Button(action: { onAssign(skill) }) {
             let isStunt = skillViewModel.isStuntOrTossSkill(skill)
-            let hasAssignments = isStunt ? (skill.stuntGroups?.count ?? 0) > 0 : (skill.athletes?.count ?? 0) > 0
 
             Label(
                 isStunt
-                    ? (hasAssignments ? "Manage Assigned Groups" : "Assign Groups")
-                    : (hasAssignments ? "Manage Assigned Athletes" : "Assign Athletes"),
+                    ? "Assign Groups"
+                    : "Assign Athletes",
                 systemImage: isStunt ? "person.3.fill" : "person.fill"
             )
         }
