@@ -73,6 +73,42 @@ struct SheetModifiers: ViewModifier {
                             }
                         }
                     }
+                case .sectionManagement:
+                    NavigationStack {
+                        SectionsSidebarView(
+                            routine: routine,
+                            sectionOrder: sectionOrder,
+                            groupedSkills: groupedSkills,
+                            selectedSection: $selectedSection
+                        ) { section in
+                            selectedSection = section
+                            activeSheet = nil
+                        }
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button("Done") { activeSheet = nil }
+                                    .fontWeight(.bold)
+                            }
+                        }
+                    }
+                case .legend:
+                    RoutineVisualLegendView()
+                case .inspector:
+                    SkillInspectorPanel(
+                        mode: inspectorMode,
+                        selectedSkill: selectedSkill,
+                        selectedSkills: Array(selectedSkills),
+                        skillViewModel: skillViewModel,
+                        onModeChanged: { newMode in inspectorMode = newMode },
+                        onSkillUpdated: { activeSheet = nil },
+                        onDismiss: {
+                            // Clear selection state and dismiss inspector
+                            selectedSkill = nil
+                            selectedSkills.removeAll()
+                            inspectorMode = .none
+                            activeSheet = nil
+                        }
+                    )
                 }
             }
     }

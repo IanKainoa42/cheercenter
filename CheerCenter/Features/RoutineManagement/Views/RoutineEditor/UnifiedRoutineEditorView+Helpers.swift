@@ -24,7 +24,7 @@ extension UnifiedRoutineEditorView {
                     selectedSkill = skill
                     selectedSkills = [skill]
                     inspectorMode = .edit
-                    showingInspector = true
+                    activeSheet = .inspector
                 }
             },
             onBulkAction: { action in handleBulkAction(action) }
@@ -65,7 +65,7 @@ extension UnifiedRoutineEditorView {
         switch action {
         case .assign:
             inspectorMode = .bulk
-            showingInspector = true  // Sheet will show on iPhone, ignored on iPad split view
+            activeSheet = .inspector  // Sheet will show on iPhone, ignored on iPad split view
         case .move(let targetSection):
             moveSelectedSkillsToSection(targetSection)
         case .delete:
@@ -155,7 +155,7 @@ extension UnifiedRoutineEditorView {
                         selectedSkill = skill
                         selectedSkills = [skill]
                         inspectorMode = .edit
-                        showingInspector = true
+                        activeSheet = .inspector
                     }
                 },
                 onBulkAction: { action in handleBulkAction(action) },
@@ -179,7 +179,7 @@ extension UnifiedRoutineEditorView {
                     selectedSkill = skill
                     selectedSkills = [skill]
                     inspectorMode = .edit
-                    showingInspector = true
+                    activeSheet = .inspector
                 }
             },
             onBulkAction: { action in handleBulkAction(action) },

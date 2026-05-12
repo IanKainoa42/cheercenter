@@ -24,15 +24,31 @@ struct UnifiedRoutineEditorView: View {
 
     // Inspector state
     @State var inspectorMode: InspectorMode = .none
-    @State var showingInspector = false
 
     // Sheet states
-    @State var showingAddSkill = false
-    @State var showingBulkAdd = false
-    @State var showingRoutineScoring = false
-    @State var showingSectionManagement = false
+    enum ActiveSheet: Identifiable {
+        case addSkill
+        case bulkAdd
+        case routineScoring
+        case sectionManagement
+        case legend
+        case inspector
+
+        var id: String {
+            switch self {
+            case .addSkill: return "addSkill"
+            case .bulkAdd: return "bulkAdd"
+            case .routineScoring: return "routineScoring"
+            case .sectionManagement: return "sectionManagement"
+            case .legend: return "legend"
+            case .inspector: return "inspector"
+            }
+        }
+    }
+
+    @State var activeSheet: ActiveSheet?
+
     @State var showingBulkAddConfirmation = false
-    @State var showingLegend = false
     @State var showingSectionPicker = false
     @State var showingBulkDeleteConfirmation = false
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
@@ -93,9 +109,6 @@ struct UnifiedRoutineEditorView: View {
                     updateCachedProperties: updateCachedProperties
                 )
             )
-            .sheet(isPresented: $showingLegend) {
-                RoutineVisualLegendView()
-            }
             .alert("Delete Skills", isPresented: $showingBulkDeleteConfirmation) {
                 Button("Cancel", role: .cancel) {}
                 Button("Delete \(selectedSkillsArray.count) Skills", role: .destructive) {
@@ -151,7 +164,7 @@ extension UnifiedRoutineEditorView {
             }
         }
         ToolbarItem(placement: .primaryAction) {
-            Button(action: { showingLegend = true }) {
+            Button(action: { activeSheet = .legend }) {
                 Image(systemName: "questionmark.circle")
             }
             .accessibilityLabel("Help & Legend")
@@ -187,7 +200,7 @@ extension UnifiedRoutineEditorView {
         if !selectedSkills.isEmpty {
             ToolbarItem(placement: .primaryAction) {
                 Button("Actions (\(selectedSkills.count))") {
-                    showingInspector = true
+                    activeSheet = .inspector
                 }
                 .buttonStyle(.borderedProminent)
                 .accessibilityLabel("Bulk Actions for \(selectedSkills.count) Skills")
@@ -281,23 +294,6 @@ extension UnifiedRoutineEditorView {
             if sectionOrder.isEmpty { emptyStateView } else { iPhoneContentView }
         }
         .toolbar { editorToolbar() }
-        .sheet(isPresented: $showingInspector) {
-            SkillInspectorPanel(
-                mode: inspectorMode,
-                selectedSkill: selectedSkill,
-                selectedSkills: selectedSkillsArray,
-                skillViewModel: skillViewModel,
-                onModeChanged: { newMode in inspectorMode = newMode },
-                onSkillUpdated: { showingInspector = false },
-                onDismiss: {
-                    // Clear selection state and dismiss inspector
-                    selectedSkill = nil
-                    selectedSkills.removeAll()
-                    inspectorMode = .none
-                    showingInspector = false
-                }
-            )
-        }
         .alert("Bulk Add Skills", isPresented: $showingBulkAddConfirmation) {
             Button("Cancel", role: .cancel) {}
             Button("Continue") {
