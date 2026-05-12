@@ -1,11 +1,17 @@
-💡 **What:**
-Replaced chained collection operations (`compactMap { ... }.map { ... }.filter { ... }`) with a single `.lazy.compactMap` pass in both `NewRunThruViewModel` and `RoutineViewModel`.
+💡 What
+Added `.accessibilityElement(children: .ignore)` and combined `.accessibilityLabel("\(title): \(value)")` overrides to `CompetitiveStatCard` and `SeasonTotal` components inside `CompetitiveMetricsCard`.
 
-🎯 **Why:**
-The previous implementation eagerly allocated multiple intermediate arrays in memory every time routine section names were calculated. This happens frequently during view updates and list rendering.
+🎯 Why
+VoiceOver was reading the title, value, and subtitle as disjointed, independent elements instead of a cohesive stat. This makes the data hard to quickly understand for screen reader users. This change aligns with the `.accessibilityElement(children: .ignore)` standard documented in the UX journal.
 
-📊 **Impact:**
-Eliminates $O(N)$ intermediate array allocations for `allRoutineSkills` entirely, evaluating transformations strictly when iterating to construct the final `Set`. Reduces memory thrashing and CPU overhead during routine list processing.
+📸 Before/After
+*Before:*
+VoiceOver: "Attempts" ... "250"
+VoiceOver: "VALOR Rating" ... "88" ... "Overall performance score"
 
-🔬 **Measurement:**
-Review `RoutineViewModel.getRoutineSections()` and `NewRunThruViewModel.availableSections`. The returned set of section names remains identical, but standard allocation profiling in Instruments will show fewer temporary Array objects created during render cycles.
+*After:*
+VoiceOver: "Attempts: 250"
+VoiceOver: "VALOR Rating: 88, Overall performance score"
+
+♿ Accessibility
+Ensures screen readers synthesize analytical metrics intelligently.
