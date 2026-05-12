@@ -180,6 +180,7 @@ struct RunThruDetailEntryView: View {
                         .clipShape(Circle())
                 }
                 .accessibilityLabel("Delete issue")
+                .accessibilityHint("Removes this issue from the recording")
                 .padding(.trailing, AppConfiguration.UI.smallPadding)
 
                 VStack(spacing: 2) {
@@ -314,6 +315,7 @@ struct RunThruDetailEntryView: View {
                     .background(viewModel.currentSkillIssue?.isComplete == true ? AppConfiguration.Colors.primary : Color.gray)
                     .cornerRadius(AppConfiguration.UI.largeCornerRadius)
                 }
+                .accessibilityHint("Saves current details and moves to the next skill")
             } else {
                 Button(action: {
                     viewModel.proceedToSummary()
