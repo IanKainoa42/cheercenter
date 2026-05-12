@@ -7,15 +7,22 @@ struct LoadingStateView: View {
     var tintColor: Color? = nil
     var scale: CGFloat = 1.2
 
+    private var accessibilityLabelText: String {
+        let parts = [message, secondaryMessage].compactMap { $0 }
+        return parts.isEmpty ? "Loading" : parts.joined(separator: ", ")
+    }
+
     var body: some View {
         VStack(spacing: AppConfiguration.UI.mediumPadding) {
             if let tintColor {
                 ProgressView()
                     .progressViewStyle(CircularProgressViewStyle(tint: tintColor))
                     .scaleEffect(scale)
+                    .accessibilityHidden(true)
             } else {
                 ProgressView()
                     .scaleEffect(scale)
+                    .accessibilityHidden(true)
             }
 
             if let message {
@@ -30,6 +37,8 @@ struct LoadingStateView: View {
                     .foregroundColor(AppConfiguration.Colors.secondaryText)
             }
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(accessibilityLabelText)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding()
     }

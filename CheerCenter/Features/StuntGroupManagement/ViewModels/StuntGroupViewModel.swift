@@ -23,7 +23,7 @@ public class StuntGroupViewModel: ObservableObject, BaseViewModel {
     // MARK: - Properties
     private(set) var team: Team?
     private var lastTeamID: UUID?
-    private var cacheTimestamp: Date?
+    private var cacheTimestamp: CFAbsoluteTime?
     private let cacheValidityDuration: TimeInterval = 30.0
     private var loadingTask: Task<Void, Never>?
     private let coreDataService: BaseCoreDataService
@@ -60,7 +60,8 @@ public class StuntGroupViewModel: ObservableObject, BaseViewModel {
 
     private func shouldRefreshCache() -> Bool {
         guard let timestamp = cacheTimestamp else { return true }
-        return Date().timeIntervalSince(timestamp) > cacheValidityDuration
+        // ⚡ Bolt: Use CFAbsoluteTimeGetCurrent() instead of Date() to avoid object allocation overhead
+        return CFAbsoluteTimeGetCurrent() - timestamp > cacheValidityDuration
     }
 
     private func loadDataForTeam(_ team: Team) {
@@ -89,7 +90,7 @@ public class StuntGroupViewModel: ObservableObject, BaseViewModel {
                     self.athletes = athletes
                     self.isDataLoaded = true
                     self.lastTeamID = team.id
-                    self.cacheTimestamp = Date()
+                    self.cacheTimestamp = CFAbsoluteTimeGetCurrent()
                 }
             )
         }

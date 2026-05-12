@@ -160,6 +160,7 @@ struct SkillCountBadge: View {
                 .font(.caption2)
                 .foregroundColor(.secondary)
         }
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(count) \(level.lowercased()) skill instances")
     }
 }
@@ -184,6 +185,7 @@ struct SkillDetailView: View {
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(count) \(level.lowercased()) skill instances")
     }
 }

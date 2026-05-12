@@ -122,7 +122,7 @@ struct StuntSequencesListView: View {
                             .cornerRadius(AppConfiguration.UI.smallCornerRadius)
                             .padding(.horizontal)
 
-                            Text("Tap a square to assign or unassign a stunt group to a skill.")
+                            Text("Tap a circle to assign or unassign a stunt group to a skill.")
                                 .font(.caption)
                                 .foregroundColor(.secondary)
                                 .padding(.horizontal)

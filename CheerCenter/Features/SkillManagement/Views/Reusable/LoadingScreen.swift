@@ -40,6 +40,7 @@ struct LoadingScreen: View {
                                 .repeatForever(autoreverses: true),
                             value: isAnimating
                         )
+                        .accessibilityHidden(true)
 
                     Text("CheerCenter")
                         .font(.largeTitle)
@@ -55,6 +56,7 @@ struct LoadingScreen: View {
                             .progressViewStyle(LinearProgressViewStyle(tint: .white))
                             .scaleEffect(x: 1, y: 2, anchor: .center)
                             .frame(width: 250)
+                            .accessibilityHidden(true)
 
                         Text("\(Int(progress * 100))%")
                             .font(.headline)
@@ -68,11 +70,15 @@ struct LoadingScreen: View {
                         .multilineTextAlignment(.center)
                         .animation(.easeInOut(duration: 0.5), value: loadingText)
                 }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("Loading progress")
+                .accessibilityValue("\(Int(progress * 100)) percent. \(loadingText)")
 
                 // Spinning indicator
                 ProgressView()
                     .progressViewStyle(CircularProgressViewStyle(tint: .white))
                     .scaleEffect(1.2)
+                    .accessibilityHidden(true)
             }
         }
         .onAppear {

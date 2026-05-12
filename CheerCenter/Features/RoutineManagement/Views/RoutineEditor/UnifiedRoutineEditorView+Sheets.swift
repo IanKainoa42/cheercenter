@@ -15,9 +15,6 @@ import SwiftIanKit
 /// Encapsulates sheet presentation logic to reduce type-checker complexity
 struct SheetModifiers: ViewModifier {
     @Binding var activeSheet: UnifiedRoutineEditorView.ActiveSheet?
-    @Binding var inspectorMode: InspectorMode
-    @Binding var selectedSkill: Skill?
-    @Binding var selectedSkills: Set<Skill>
     @Binding var selectedSection: Int16?
     let sectionOrder: [Int16]
     let groupedSkills: [Int16: [Skill]]
@@ -56,6 +53,24 @@ struct SheetModifiers: ViewModifier {
                         NavigationStack {
                             RoutineScoringView(team: team, isPresentedAsSheet: true)
                                 .environmentObject(skillViewModel)
+                        }
+                    }
+                case .sectionManagement:
+                    NavigationStack {
+                        SectionsSidebarView(
+                            routine: routine,
+                            sectionOrder: sectionOrder,
+                            groupedSkills: groupedSkills,
+                            selectedSection: $selectedSection
+                        ) { section in
+                            selectedSection = section
+                            activeSheet = nil
+                        }
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button("Done") { activeSheet = nil }
+                                    .fontWeight(.bold)
+                            }
                         }
                     }
                 case .sectionManagement:
