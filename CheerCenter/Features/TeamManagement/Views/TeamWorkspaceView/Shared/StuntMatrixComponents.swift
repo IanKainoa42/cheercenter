@@ -106,7 +106,7 @@ struct StuntMatrixAssignmentToggle: View {
                             .scaleEffect(0.75)
                     } else {
                         Image(systemName: isAssigned ? "checkmark.circle.fill" : "circle")
-                            .foregroundColor(isAssigned ? .accentColor : .gray.opacity(0.4))
+                            .foregroundColor(isAssigned ? AppConfiguration.Colors.primary : .gray.opacity(0.4))
                             .font(.system(size: 28))
                     }
                 }

@@ -1,14 +1,12 @@
-💡 **What felt confusing/slow**
-- In the new multi-phase practice session flow (`NewRunThruFlow`), the destructive "Cancel" button was defaulting to the top-leading edge (via `.cancellationAction`), which crowded the space where the custom "Back" button also resides. This created a visually cluttered top-left corner where "Back" and "Cancel" competed for the same area.
-- Furthermore, the inline action buttons for "Skip" and "Review" inside the detail phase lacked clear VoiceOver context as to what those actions actually accomplished.
+💡 What:
+Replaced `.accessibilityLabel` with `.accessibilityValue` on the expand/collapse button header in `CollapsibleDeductionCard.swift`.
 
-🎯 **What changed**
-- Swapped `ToolbarItem(placement: .cancellationAction)` to `ToolbarItem(placement: .topBarTrailing)` across all 4 steps of the wizard (`RunThruSetupView`, `RunThruLiveRecordingView`, `RunThruDetailEntryView`, and `RunThruSummaryView`).
-- Added explicit `.accessibilityHint` text to the "Skip" and "Review" action buttons in the detail entry view.
+🎯 Why:
+Applying an explicit `.accessibilityLabel` to a complex expand/collapse button containing vital child text (such as athlete names, mistake types, or warnings) overrides the naturally synthesized label in SwiftUI. By shifting to `.accessibilityValue(isExpanded ? "Expanded" : "Collapsed")`, VoiceOver now reads both the button's dynamic contents AND its expanded state, restoring critical context for screen reader users.
 
-🧭 **Before -> After navigation behavior**
-- **Before:** "Back" and "Cancel" were squished together on the left side of the navigation bar, causing potential mis-taps.
-- **After:** "Back" cleanly resides on the top-left, and the destructive "Cancel/Dismiss" escape hatch is safely separated to the top-right, creating a balanced and standard wizard header.
+📸 Before/After:
+VoiceOver Before: "Deduction Details, collapsed" (Completely ignores the summary details).
+VoiceOver After: "Deduction Details, Athlete • Mistake • Skill, Button, Collapsed"
 
-♿ **Accessibility note**
-- VoiceOver users will now hear exactly what the ambiguous action buttons do (e.g., "Skip. Button. Skips detailing this skill." instead of just "Skip. Button.").
+♿ Accessibility:
+Properly utilizes accessibility state modifiers (`.accessibilityValue`) to avoid eclipsing synthesized semantic labels containing dynamic view information.

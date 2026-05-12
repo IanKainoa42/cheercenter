@@ -38,7 +38,7 @@ struct SequenceRowView: View {
                     if isMultiSelectMode {
                         Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                             .font(.title3)
-                            .foregroundColor(isSelected ? .accentColor : .gray)
+                            .foregroundColor(isSelected ? AppConfiguration.Colors.primary : .gray)
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                     }
@@ -83,7 +83,7 @@ struct SequenceRowView: View {
                 .padding(.horizontal, 4)
                 .background(
                     RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
-                        .fill(isSelected ? Color.accentColor.opacity(0.1) : Color.clear)
+                        .fill(isSelected ? AppConfiguration.Colors.primary.opacity(0.1) : Color.clear)
                 )
                 .contentShape(Rectangle())
             }

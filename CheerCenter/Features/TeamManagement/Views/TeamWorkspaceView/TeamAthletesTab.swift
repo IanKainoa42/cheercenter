@@ -78,13 +78,11 @@ struct TeamAthletesTab: View {
                             selectedAthletes.removeAll()
                         }
                     }) {
-                        if isMultiSelectMode {
-                            Text("Cancel")
-                                .font(.caption)
-                        } else {
-                            Label("Select", systemImage: "circle")
-                                .font(.caption)
-                        }
+                        Label(
+                            isMultiSelectMode ? "Cancel" : "Select",
+                            systemImage: isMultiSelectMode ? "checkmark.circle.fill" : "circle"
+                        )
+                        .font(.caption)
                     }
                 }
             }
