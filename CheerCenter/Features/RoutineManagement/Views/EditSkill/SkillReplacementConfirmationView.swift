@@ -82,12 +82,6 @@ struct SkillReplacementConfirmationView: View {
                     .cornerRadius(AppConfiguration.UI.smallCornerRadius)
             }
             
-            Button("Replace Skill") {
-                replaceSkill()
-            }
-            .buttonStyle(PrimaryButtonStyle())
-            .disabled(isReplacing)
-            
             Spacer()
         }
         .padding()
@@ -98,6 +92,13 @@ struct SkillReplacementConfirmationView: View {
                 Button("Cancel") {
                     dismiss()
                 }
+            }
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Replace") {
+                    replaceSkill()
+                }
+                .fontWeight(.bold)
+                .disabled(isReplacing)
             }
         }
         .interactiveDismissDisabled()

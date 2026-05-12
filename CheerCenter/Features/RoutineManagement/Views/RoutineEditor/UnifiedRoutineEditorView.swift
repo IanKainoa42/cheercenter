@@ -72,10 +72,7 @@ struct UnifiedRoutineEditorView: View {
         baseView
             .modifier(
                 SheetModifiers(
-                    showingAddSkill: $showingAddSkill,
-                    showingBulkAdd: $showingBulkAdd,
-                    showingRoutineScoring: $showingRoutineScoring,
-                    showingSectionManagement: $showingSectionManagement,
+                    activeSheet: $activeSheet,
                     selectedSection: $selectedSection,
                     sectionOrder: sectionOrder,
                     groupedSkills: groupedSkills,
@@ -127,7 +124,7 @@ struct UnifiedRoutineEditorView: View {
             ForEach(sectionOrder, id: \.self) { section in
                 Button("Section \(section)") {
                     selectedSection = section
-                    showingBulkAdd = true
+                    activeSheet = .bulkAdd
                 }
             }
             Button("Cancel", role: .cancel) {}
@@ -164,7 +161,7 @@ extension UnifiedRoutineEditorView {
             Button(action: {
                 if sectionOrder.count <= 1 {
                     selectedSection = sectionOrder.first ?? 1
-                    showingBulkAdd = true
+                    activeSheet = .bulkAdd
                 } else {
                     showingSectionPicker = true
                 }
@@ -269,7 +266,7 @@ extension UnifiedRoutineEditorView {
             Button("Continue") {
                 if sectionOrder.count <= 1 {
                     selectedSection = sectionOrder.first ?? 1
-                    showingBulkAdd = true
+                    activeSheet = .bulkAdd
                 } else {
                     showingSectionPicker = true
                 }
@@ -306,7 +303,7 @@ extension UnifiedRoutineEditorView {
             Button("Continue") {
                 if sectionOrder.count <= 1 {
                     selectedSection = sectionOrder.first ?? 1
-                    showingBulkAdd = true
+                    activeSheet = .bulkAdd
                 } else {
                     showingSectionPicker = true
                 }

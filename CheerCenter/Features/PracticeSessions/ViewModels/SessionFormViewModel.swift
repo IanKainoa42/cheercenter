@@ -82,11 +82,14 @@ final class SessionFormViewModel: ObservableObject {
             $0.name ?? "" < $1.name ?? ""
         }
 
-        let names = self.allRoutineSkills.compactMap { skill in
-            skill.sectionName
-        }.map { $0.trimmingCharacters(in: CharacterSet.whitespacesAndNewlines) }
+        // ⚡ Bolt: Use .lazy.compactMap to avoid multiple intermediate array allocations
+        // and evaluate operations lazily before creating the final Set.
+        let names = self.allRoutineSkills.lazy.compactMap { skill -> String? in
+            let trimmed = skill.sectionName?.trimmingCharacters(in: CharacterSet.whitespacesAndNewlines)
+            return (trimmed?.isEmpty == false) ? trimmed : nil
+        }
 
-        self.availableSections = Set(names.filter { !$0.isEmpty }).sorted()
+        self.availableSections = Set(names).sorted()
     }
 
     func prepareForNewSession(defaultFocus: String? = nil) {
