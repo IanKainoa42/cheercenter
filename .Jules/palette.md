@@ -13,3 +13,7 @@
 ## 2024-05-11 - Disjointed Reading in Decoupled Titles and Values
 **Learning:** Found more instances where titles and string/numeric values are decoupled in analytical cards like `CompetitiveStatCard` and `SeasonTotal` in `CompetitiveMetricsCard.swift`. VoiceOver reads them separately (e.g. "Attempts" then "10"), which is not helpful to users.
 **Action:** Used the previously learned pattern `.accessibilityElement(children: .ignore)` alongside `.accessibilityLabel("\(title): \(value)")` to ensure screen readers provide clear, unified context.
+
+## 2024-05-12 - VoiceOver Child Text Hidden by Parent `.accessibilityLabel`
+**Learning:** Applying `.accessibilityLabel` to a complex expand/collapse button (e.g. `CollapsibleDeductionCard`) that contains important dynamic child text (like a summary view or warnings) overrides the naturally synthesized label, hiding the critical inner content from VoiceOver users.
+**Action:** When communicating state changes (like expanded/collapsed) on complex buttons with child text, use `.accessibilityValue(isExpanded ? "Expanded" : "Collapsed")` instead of `.accessibilityLabel`. This preserves the synthesized reading of the children while properly conveying the state.
