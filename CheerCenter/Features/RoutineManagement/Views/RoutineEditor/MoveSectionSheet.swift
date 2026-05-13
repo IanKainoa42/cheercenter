@@ -57,6 +57,7 @@ struct MoveSectionSheet: View {
                 }
             }
         }
+        .presentationDetents([.medium, .large])
         .interactiveDismissDisabled()
         .onAppear {
             if let routine = currentRoutine {
