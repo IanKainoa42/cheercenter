@@ -14,6 +14,7 @@ public struct SectionHeader: View {
             .font(.caption)
             .foregroundColor(.secondary)
             .textCase(.uppercase)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
