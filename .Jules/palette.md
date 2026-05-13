@@ -17,3 +17,7 @@
 ## 2024-05-12 - VoiceOver Child Text Hidden by Parent `.accessibilityLabel`
 **Learning:** Applying `.accessibilityLabel` to a complex expand/collapse button (e.g. `CollapsibleDeductionCard`) that contains important dynamic child text (like a summary view or warnings) overrides the naturally synthesized label, hiding the critical inner content from VoiceOver users.
 **Action:** When communicating state changes (like expanded/collapsed) on complex buttons with child text, use `.accessibilityValue(isExpanded ? "Expanded" : "Collapsed")` instead of `.accessibilityLabel`. This preserves the synthesized reading of the children while properly conveying the state.
+
+## 2024-05-13 - Missing Accessibility Traits on Section Headers
+**Learning:** Reusable section header components (like `SectionHeader`) used throughout the app as titles for grouped content lack the `.isHeader` accessibility trait. This prevents screen reader users from effectively navigating the app by headings.
+**Action:** When creating reusable title or header components, always apply `.accessibilityAddTraits(.isHeader)` to ensure semantic navigation is preserved for VoiceOver users.
