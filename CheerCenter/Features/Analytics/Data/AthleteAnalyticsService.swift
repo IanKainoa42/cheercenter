@@ -206,7 +206,7 @@ class AthleteAnalyticsService: ObservableObject {
     }
 
     nonisolated static func isPyramidSkill(_ sectionName: String) -> Bool {
-        sectionName.lowercased().contains("pyramid")
+        sectionName.localizedCaseInsensitiveContains("pyramid")
     }
 }
 // swiftlint:enable file_length

@@ -236,7 +236,7 @@ struct PerformanceCalculator {
                 tumblingCount += 1
             } else if OfficialSkillsData.shared.isJumpSkillName(skillName) {
                 jumpCount += 1
-            } else if sectionName.lowercased().contains("pyramid") {
+            } else if sectionName.localizedCaseInsensitiveContains("pyramid") {
                 pyramidCount += 1
             }
         }
@@ -262,7 +262,7 @@ struct PerformanceCalculator {
                 tumbling.insert(performance)
             } else if OfficialSkillsData.shared.isJumpSkillName(skillName) {
                 jump.insert(performance)
-            } else if sectionName.lowercased().contains("pyramid") {
+            } else if sectionName.localizedCaseInsensitiveContains("pyramid") {
                 pyramid.insert(performance)
             }
         }
