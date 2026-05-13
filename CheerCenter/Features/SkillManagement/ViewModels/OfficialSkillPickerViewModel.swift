@@ -123,7 +123,7 @@ final class OfficialSkillPickerViewModel: ObservableObject, BaseViewModel {
             skills = skills.filter { skill in
                 let name = skill.name.lowercased()
                 return name.contains("stunt") || name.contains("toss") || name.contains("lib")
-                    || name.contains("extension") || skill.category.lowercased().contains("stunt")
+                    || name.contains("extension") || skill.category.localizedCaseInsensitiveContains("stunt")
             }
         }
 

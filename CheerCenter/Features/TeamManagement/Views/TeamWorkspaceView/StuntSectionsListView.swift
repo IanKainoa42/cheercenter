@@ -136,7 +136,7 @@ struct StuntSectionsListView: View {
     }
 
     private func isToss(_ skill: Skill) -> Bool {
-        skillViewModel.isTossSkill(skill.name ?? "") || (skill.category?.name ?? "").lowercased().contains("toss")
+        skillViewModel.isTossSkill(skill.name ?? "") || (skill.category?.name ?? "").localizedCaseInsensitiveContains("toss")
     }
 
     private func isStunt(_ skill: Skill) -> Bool {

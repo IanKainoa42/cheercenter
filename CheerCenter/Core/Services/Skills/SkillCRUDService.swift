@@ -42,7 +42,7 @@ class SkillCRUDService: BaseCoreDataService {
                 skill.isSequence = isSequence
                 skill.sectionName = sectionName
                 skill.sectionType = determineSectionType(from: sectionName)
-                skill.isSpecialized = sectionName.lowercased().contains("jump")
+                skill.isSpecialized = sectionName.localizedCaseInsensitiveContains("jump")
                 skill.routine = routine
                 skill.sectionOrder = sectionNumber
 
@@ -90,7 +90,7 @@ class SkillCRUDService: BaseCoreDataService {
                 if let sectionName = sectionName {
                     skill.sectionName = sectionName
                     skill.sectionType = determineSectionType(from: sectionName)
-                    skill.isSpecialized = sectionName.lowercased().contains("jump")
+                    skill.isSpecialized = sectionName.localizedCaseInsensitiveContains("jump")
                 }
                 if let sectionNumber = sectionNumber {
                     skill.sectionOrder = sectionNumber

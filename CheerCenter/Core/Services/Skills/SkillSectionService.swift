@@ -155,7 +155,7 @@ class SkillSectionService: BaseCoreDataService {
                 try updateEntity(skill) { skill in
                     skill.sectionName = newName
                     skill.sectionType = determineSectionType(from: newName)
-                    skill.isSpecialized = newName.lowercased().contains("jump")
+                    skill.isSpecialized = newName.localizedCaseInsensitiveContains("jump")
                 }
             }
             try saveContext()

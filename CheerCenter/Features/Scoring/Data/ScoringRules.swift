@@ -81,7 +81,7 @@ struct ScoringRules {
     /// Determine if a section is a pyramid section
     static func isPyramidSection(_ sectionName: String?) -> Bool {
         guard let sectionName = sectionName else { return false }
-        return sectionName.lowercased().contains("pyramid")
+        return sectionName.localizedCaseInsensitiveContains("pyramid")
     }
 }
 

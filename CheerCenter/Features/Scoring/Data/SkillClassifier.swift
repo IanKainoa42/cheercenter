@@ -76,6 +76,6 @@ public struct SkillClassifier: Sendable {
 
     func isPyramidSection(_ sectionName: String?) -> Bool {
         guard let sectionName = sectionName else { return false }
-        return sectionName.lowercased().contains("pyramid")
+        return sectionName.localizedCaseInsensitiveContains("pyramid")
     }
 }

@@ -122,7 +122,7 @@ struct SkillBreakdownCalculator {
 
             // Pyramid check (based on section name)
             if let sectionName = skillPerformances.first?.skill?.sectionName,
-               sectionName.lowercased().contains("pyramid") {
+               sectionName.localizedCaseInsensitiveContains("pyramid") {
                 pyramidBreakdown.append(detail)
             }
         }
