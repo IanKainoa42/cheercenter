@@ -34,7 +34,7 @@ struct CheerCenterApp: App {
     @State private var loadingMessage = "Starting up..."
     @State private var loadingStepName: String?
     @State private var loadingStepDetails: String?
-    @State private var loadingStartTime: Date?
+    @State private var loadingStartTime: CFAbsoluteTime?
 
     @State private var isCoreDataReady = false
 
@@ -78,7 +78,7 @@ struct CheerCenterApp: App {
                         )
                         .onAppear {
                             os_signpost(.event, log: Self.signpostLog, name: "App Launch Started")
-                            loadingStartTime = Date()
+                            loadingStartTime = CFAbsoluteTimeGetCurrent()
                             setupProgressNotificationObserver()
                             initializeCoreData()
                         }
