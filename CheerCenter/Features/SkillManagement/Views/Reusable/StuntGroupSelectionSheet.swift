@@ -100,7 +100,7 @@ struct StuntGroupSelectionSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     let hasChanges = selectedGroups != initialSelectedGroups
                     let isClearing = selectedGroups.isEmpty && !initialSelectedGroups.isEmpty
-                    let actionWord = "Assign"
+                    let actionWord = initialSelectedGroups.isEmpty ? "Assign" : "Update"
                     let buttonTitle: String
                     if isClearing {
                         buttonTitle = "Clear Assignments"
