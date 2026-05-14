@@ -15,7 +15,7 @@ struct AppLoadingView: View {
     @Binding var message: String
     @Binding var stepName: String?
     @Binding var stepDetails: String?
-    @Binding var startTime: Date?
+    @Binding var startTime: CFAbsoluteTime?
 
     @State private var isAnimating = false
     @State private var elapsedTime: TimeInterval = 0
@@ -51,7 +51,8 @@ struct AppLoadingView: View {
         ) { _ in
             guard isAnimating else { return }
             if let start = startTime {
-                elapsedTime = Date().timeIntervalSince(start)
+                // ⚡ Bolt: Replace Date() instantiation with CFAbsoluteTimeGetCurrent() to eliminate heap allocations per tick
+                elapsedTime = CFAbsoluteTimeGetCurrent() - start
             }
         }
     }
@@ -241,6 +242,6 @@ private struct LoadingIndicator: View {
         message: .constant("Loading teams..."),
         stepName: .constant("Team Data"),
         stepDetails: .constant("Querying database..."),
-        startTime: .constant(Date().addingTimeInterval(-2.5))
+        startTime: .constant(CFAbsoluteTimeGetCurrent() - 2.5)
     )
 }

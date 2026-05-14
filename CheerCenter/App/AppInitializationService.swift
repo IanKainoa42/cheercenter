@@ -33,7 +33,7 @@ class AppInitializationService: ObservableObject {
     @Published var initializationMessage = ""
     @Published var currentStep: String?
     @Published var stepDetails: String?
-    @Published var startTime: Date?
+    @Published var startTime: CFAbsoluteTime?
     @Published var completedSteps: [ProgressUpdate] = []
 
     // MARK: - Private Properties
@@ -80,8 +80,8 @@ class AppInitializationService: ObservableObject {
         guard !isInitializing else { return }
 
         isInitializing = true
-        startTime = Date()
-        let overallStartTime = Date()
+        startTime = CFAbsoluteTimeGetCurrent()
+        let overallStartTime = CFAbsoluteTimeGetCurrent()
 
         AppLogger.performance("AppInitializationService.initializeApp started.", level: .info)
         os_signpost(.begin, log: Self.signpostLog, name: "AppInitializationService.initializeApp")
@@ -108,7 +108,7 @@ class AppInitializationService: ObservableObject {
 
         isInitializing = false
 
-        let totalElapsedTime = Date().timeIntervalSince(overallStartTime)
+        let totalElapsedTime = CFAbsoluteTimeGetCurrent() - overallStartTime
         AppLogger.performance(
             "AppInitializationService.initializeApp finished in \(String(format: "%.2f", totalElapsedTime)) seconds.",
             level: .info)
