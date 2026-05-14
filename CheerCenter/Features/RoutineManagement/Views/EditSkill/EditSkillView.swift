@@ -20,9 +20,20 @@ struct EditSkillView: View {
     @Environment(\.dismiss) private var environmentDismiss
     @Environment(\.managedObjectContext) private var viewContext
 
+    enum ActiveSheet: Identifiable {
+        case skillSelection
+        case assignment
+
+        var id: String {
+            switch self {
+            case .skillSelection: return "skillSelection"
+            case .assignment: return "assignment"
+            }
+        }
+    }
+
     @State private var showingDeleteConfirmation = false
-    @State private var showingSkillSelection = false
-    @State private var showingAssignment = false
+    @State private var activeSheet: ActiveSheet?
     @State private var showingMoveMenu = false
     @State private var showingDuplicateConfirmation = false
 
@@ -65,8 +76,7 @@ struct EditSkillView: View {
                 ActionButtonsSection(
                     skill: skill,
                     skillViewModel: skillViewModel,
-                    showingSkillSelection: $showingSkillSelection,
-                    showingAssignment: $showingAssignment,
+                    activeSheet: $activeSheet,
                     showingMoveMenu: $showingMoveMenu,
                     showingDuplicateConfirmation: $showingDuplicateConfirmation,
                     showingDeleteConfirmation: $showingDeleteConfirmation,
@@ -80,12 +90,22 @@ struct EditSkillView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .navigationTitle("Edit Skill")
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(isPresented: $showingSkillSelection) {
-            SkillReplacementView(skill: skill)
+        .sheet(item: $activeSheet) { sheet in
+            switch sheet {
+            case .skillSelection:
+                SkillReplacementView(skill: skill)
+                    .environmentObject(skillViewModel)
+            case .assignment:
+                SkillAssignmentView(
+                    skill: skill,
+                    forceStuntGroupAssignment: skillViewModel.isStuntOrTossSkill(skill)
+                )
                 .environmentObject(skillViewModel)
+                .environmentObject(stuntGroupViewModel)
+            }
         }
-        .onChange(of: showingSkillSelection) { _, newValue in
-            if !newValue { viewModel.refresh() }
+        .onChange(of: activeSheet) { _, newValue in
+            if newValue == nil { viewModel.refresh() }
         }
         .alert("Delete Skill", isPresented: $showingDeleteConfirmation) {
             Button("Cancel", role: .cancel) {}
@@ -94,17 +114,6 @@ struct EditSkillView: View {
             }
         } message: {
             Text("Are you sure you want to delete this skill? This action cannot be undone.")
-        }
-        .sheet(isPresented: $showingAssignment) {
-            SkillAssignmentView(
-                skill: skill,
-                forceStuntGroupAssignment: skillViewModel.isStuntOrTossSkill(skill)
-            )
-            .environmentObject(skillViewModel)
-            .environmentObject(stuntGroupViewModel)
-        }
-        .onChange(of: showingAssignment) { _, newValue in
-            if !newValue { viewModel.refresh() }
         }
         .confirmationDialog("Move Skill", isPresented: $showingMoveMenu) {
             ForEach(1...10, id: \.self) { sectionNumber in

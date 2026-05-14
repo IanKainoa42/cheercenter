@@ -12,8 +12,7 @@ import SwiftUI
 struct ActionButtonsSection: View {
     let skill: Skill
     let skillViewModel: SkillViewModel
-    @Binding var showingSkillSelection: Bool
-    @Binding var showingAssignment: Bool
+    @Binding var activeSheet: EditSkillView.ActiveSheet?
     @Binding var showingMoveMenu: Bool
     @Binding var showingDuplicateConfirmation: Bool
     @Binding var showingDeleteConfirmation: Bool
@@ -33,7 +32,7 @@ struct ActionButtonsSection: View {
                 // Change Skill button
                 ActionButtonView(
                     title: "Change Skill",
-                    action: { showingSkillSelection = true },
+                    action: { activeSheet = .skillSelection },
                     style: .secondary,
                     iconName: "arrow.triangle.2.circlepath"
                 )
@@ -44,7 +43,7 @@ struct ActionButtonsSection: View {
                     title: isStunt
                         ? "Assign Groups"
                         : "Assign Athletes",
-                    action: { showingAssignment = true },
+                    action: { activeSheet = .assignment },
                     style: .primary,
                     iconName: isStunt ? "person.3.fill" : "person.fill"
                 )
