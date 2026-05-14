@@ -121,7 +121,7 @@ struct AthleteSelectionSheet: View {
 
     private var assignButton: some View {
         let isClearing = localSelectedAthletes.isEmpty && !initialSelectedAthletes.isEmpty
-        let actionWord = "Assign"
+        let actionWord = initialSelectedAthletes.isEmpty ? "Assign" : "Update"
         let title: String
         if isClearing {
             title = "Clear Assignments"
