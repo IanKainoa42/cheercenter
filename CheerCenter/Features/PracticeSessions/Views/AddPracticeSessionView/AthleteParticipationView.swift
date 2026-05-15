@@ -33,6 +33,7 @@ struct AthleteParticipationView: View {
                 }
             }
             .navigationTitle("Participation: \(athlete.name ?? "Athlete")")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {
@@ -42,6 +43,7 @@ struct AthleteParticipationView: View {
                 }
             }
         }
+        .presentationDetents([.medium, .large])
     }
 
     // ... (ParticipationGroupedSkills logic remains same)
