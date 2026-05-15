@@ -45,14 +45,12 @@ struct SkillCategoryConstants {
 
     /// Helper function to check if a category name is stunt-related
     static func isStuntCategory(_ categoryName: String) -> Bool {
-        let name = categoryName.lowercased()
-        return allStuntCategoryNames.contains { name.contains($0.lowercased()) }
+        return allStuntCategoryNames.contains { categoryName.localizedCaseInsensitiveContains($0) }
     }
 
     /// Helper function to check if a category name is toss-related
     static func isTossCategory(_ categoryName: String) -> Bool {
-        let name = categoryName.lowercased()
         let tossKeywords = [StuntCategories.toss, StuntCategories.tosses]
-        return tossKeywords.contains { name.contains($0.lowercased()) }
+        return tossKeywords.contains { categoryName.localizedCaseInsensitiveContains($0) }
     }
 }
