@@ -190,40 +190,40 @@ public actor OfficialSkillsData {
     /// - Parameter skillName: The skill name to classify
     /// - Returns: True if the skill is likely a stunt skill
     nonisolated public func isStuntSkillName(_ skillName: String) -> Bool {
-        let lowercasedName = skillName.lowercased()
-        return Self.stuntKeywords.contains { lowercasedName.contains($0) }
+        // ⚡ Bolt: Use .localizedCaseInsensitiveContains to prevent eager String allocation overhead
+        return Self.stuntKeywords.contains { skillName.localizedCaseInsensitiveContains($0) }
     }
 
     /// Determines if a skill name represents a tumbling skill
     /// - Parameter skillName: The skill name to classify
     /// - Returns: True if the skill is likely a tumbling skill
     nonisolated public func isTumblingSkillName(_ skillName: String) -> Bool {
-        let lowercasedName = skillName.lowercased()
-        return Self.tumblingKeywords.contains { lowercasedName.contains($0) }
+        // ⚡ Bolt: Use .localizedCaseInsensitiveContains to prevent eager String allocation overhead
+        return Self.tumblingKeywords.contains { skillName.localizedCaseInsensitiveContains($0) }
     }
 
     /// Determines if a skill name represents a jump skill
     /// - Parameter skillName: The skill name to classify
     /// - Returns: True if the skill is likely a jump skill
     nonisolated public func isJumpSkillName(_ skillName: String) -> Bool {
-        let lowercasedName = skillName.lowercased()
-        return Self.jumpKeywords.contains { lowercasedName.contains($0) }
+        // ⚡ Bolt: Use .localizedCaseInsensitiveContains to prevent eager String allocation overhead
+        return Self.jumpKeywords.contains { skillName.localizedCaseInsensitiveContains($0) }
     }
 
     /// Determines if a skill name represents a toss skill
     /// - Parameter skillName: The skill name to classify
     /// - Returns: True if the skill is likely a toss skill
     nonisolated public func isTossSkillName(_ skillName: String) -> Bool {
-        let lowercasedName = skillName.lowercased()
-        return Self.tossKeywords.contains { lowercasedName.contains($0) }
+        // ⚡ Bolt: Use .localizedCaseInsensitiveContains to prevent eager String allocation overhead
+        return Self.tossKeywords.contains { skillName.localizedCaseInsensitiveContains($0) }
     }
 
     /// Determines if a skill name represents a running tumbling skill
     /// - Parameter skillName: The skill name to classify
     /// - Returns: True if the skill is likely a running tumbling skill
     nonisolated public func isRunningTumblingSkillName(_ skillName: String) -> Bool {
-        let lowercasedName = skillName.lowercased()
-        return Self.runningTumblingKeywords.contains { lowercasedName.contains($0) }
+        // ⚡ Bolt: Use .localizedCaseInsensitiveContains to prevent eager String allocation overhead
+        return Self.runningTumblingKeywords.contains { skillName.localizedCaseInsensitiveContains($0) }
     }
 
     // MARK: - Private Implementation
