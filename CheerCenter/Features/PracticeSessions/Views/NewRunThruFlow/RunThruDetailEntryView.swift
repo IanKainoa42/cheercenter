@@ -261,6 +261,7 @@ struct RunThruDetailEntryView: View {
             .background(AppConfiguration.Colors.primary.opacity(0.1))
             .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
         }
+        .accessibilityHint("Adds a new deduction form for this skill")
     }
 
     // MARK: - Navigation Controls
@@ -280,6 +281,7 @@ struct RunThruDetailEntryView: View {
                 .foregroundColor(AppConfiguration.Colors.primary)
             }
             .accessibilityLabel("Previous Skill")
+            .accessibilityHint("Moves back to the previous skill")
             .disabled(viewModel.currentSkillIndex == 0)
             .opacity(viewModel.currentSkillIndex == 0 ? 0.5 : 1)
 
@@ -360,6 +362,7 @@ struct RunThruDetailEntryView: View {
                     .background(Color.green)
                     .cornerRadius(AppConfiguration.UI.largeCornerRadius)
             }
+            .accessibilityHint("Proceeds to session summary")
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

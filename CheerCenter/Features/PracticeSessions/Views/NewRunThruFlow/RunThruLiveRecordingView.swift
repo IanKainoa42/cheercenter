@@ -238,6 +238,7 @@ struct RunThruLiveRecordingView: View {
             }) {
                 HStack {
                     Image(systemName: "checkmark.circle.fill")
+                        .accessibilityHidden(true)
                     Text("Finish Recording")
                 }
                 .font(.headline)
@@ -247,6 +248,7 @@ struct RunThruLiveRecordingView: View {
                 .background(Color.green)
                 .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
             }
+            .accessibilityHint("Saves flags and proceeds to details")
         }
         .padding()
         .background(Color(.systemBackground))
