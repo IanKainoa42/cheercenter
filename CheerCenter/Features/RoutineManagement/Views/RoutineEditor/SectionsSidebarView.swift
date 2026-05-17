@@ -22,7 +22,14 @@ struct SectionsSidebarView: View {
 
             // Sections list
             if sectionOrder.isEmpty {
-                SectionsSidebarEmptyState(onAddFirstSection: addNewSection)
+                EmptyStateView(
+                    systemImage: "rectangle.stack",
+                    title: "No Sections",
+                    message: "Add sections to organize your routine",
+                    actionTitle: "Add First Section",
+                    action: addNewSection
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 List {
                     ForEach(sectionOrder, id: \.self) { sectionNumber in

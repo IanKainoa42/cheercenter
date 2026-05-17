@@ -1,12 +1,14 @@
-💡 What:
-Replaced `.accessibilityLabel` with `.accessibilityValue` on the expand/collapse button header in `CollapsibleDeductionCard.swift`.
+💡 What felt disconnected or confusing
+The app had multiple redundant empty state wrapper components (`AddPracticeSessionViewEmptyState`, `SectionsSidebarEmptyState`, `SkillInspectorEmptyState`) that merely hardcoded text strings into the centralized `EmptyStateView`. This violated architecture standards and created unnecessary duplication of semantic views.
 
-🎯 Why:
-Applying an explicit `.accessibilityLabel` to a complex expand/collapse button containing vital child text (such as athlete names, mistake types, or warnings) overrides the naturally synthesized label in SwiftUI. By shifting to `.accessibilityValue(isExpanded ? "Expanded" : "Collapsed")`, VoiceOver now reads both the button's dynamic contents AND its expanded state, restoring critical context for screen reader users.
+🎯 What changed
+- Inlined the direct usage of `EmptyStateView` inside `AddPracticeSessionView` and `AddPracticeSessionContentView`.
+- Inlined the direct usage of `EmptyStateView` inside `SectionsSidebarView`.
+- Inlined the direct usage of `EmptyStateView` inside `SkillInspectorPanel`.
+- Deleted all three corresponding wrapper views to strictly enforce the usage of the centralized component.
 
-📸 Before/After:
-VoiceOver Before: "Deduction Details, collapsed" (Completely ignores the summary details).
-VoiceOver After: "Deduction Details, Athlete • Mistake • Skill, Button, Collapsed"
+🧭 Before -> After navigation behavior
+Visual and navigational behavior remains exactly identical. Component logic consistency and repository architecture were strictly improved by removing one-off duplicates.
 
-♿ Accessibility:
-Properly utilizes accessibility state modifiers (`.accessibilityValue`) to avoid eclipsing synthesized semantic labels containing dynamic view information.
+♿ Accessibility
+Accessibility labels and hint syntheses remain unchanged, handled natively by `EmptyStateView`.
