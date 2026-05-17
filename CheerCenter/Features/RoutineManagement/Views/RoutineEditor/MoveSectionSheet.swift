@@ -39,6 +39,7 @@ struct MoveSectionSheet: View {
                 Spacer()
             }
             .navigationTitle("Move to Section")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Move") {
