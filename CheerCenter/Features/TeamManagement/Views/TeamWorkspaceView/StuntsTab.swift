@@ -105,7 +105,15 @@ private struct StuntsTabContentView: View {
     var body: some View {
         Group {
             if routine == nil {
-                NoRoutineView(onShowRoutineTab: onShowRoutineTab)
+                EmptyStateView(
+                    systemImage: "exclamationmark.triangle",
+                    title: "No Routine Created",
+                    message: "Create a routine first to manage stunt skills and groups",
+                    actionTitle: "Go to Routine Tab"
+                ) {
+                    onShowRoutineTab()
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 switch viewModel.selectedView {
                 case .sections:
@@ -172,21 +180,6 @@ private struct RoutineIntegrationHeader: View {
     }
 }
 
-private struct NoRoutineView: View {
-    let onShowRoutineTab: () -> Void
-
-    var body: some View {
-        EmptyStateView(
-            systemImage: "exclamationmark.triangle",
-            title: "No Routine Created",
-            message: "Create a routine first to manage stunt skills and groups",
-            actionTitle: "Go to Routine Tab"
-        ) {
-            onShowRoutineTab()
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-}
 
 private struct StuntsTabSheetContent: View {
     let activeSheet: StuntsTabViewModel.ActiveSheet
