@@ -13,20 +13,31 @@ struct AthleteParticipationView: View {
                 ForEach(groupedSkills, id: \.name) { group in
                     SwiftUI.Section(header: Text(group.name)) {
                         ForEach(group.skills, id: \.objectID) { skill in
-                            Toggle(
-                                isOn: Binding(
-                                    get: { !isExcluded(skill) },
-                                    set: { include in
-                                        if include {
-                                            includeSkill(skill)
-                                        } else {
-                                            excludeSkill(skill)
-                                        }
-                                    }
-                                )
-                            ) {
-                                Text(skill.name ?? "Unknown Skill")
+                            Button(action: {
+                                if isExcluded(skill) {
+                                    includeSkill(skill)
+                                } else {
+                                    excludeSkill(skill)
+                                }
+                            }) {
+                                HStack {
+                                    let isIncluded = !isExcluded(skill)
+                                    Image(systemName: isIncluded ? "checkmark.circle.fill" : "circle")
+                                        .foregroundColor(isIncluded ? AppConfiguration.Colors.primary : .gray)
+                                        .font(.title3)
+                                        .accessibilityHidden(true)
+                                        .frame(minWidth: 44, minHeight: 44)
+
+                                    Text(skill.name ?? "Unknown Skill")
+                                        .foregroundColor(.primary)
+                                    Spacer()
+                                }
+                                .contentShape(Rectangle())
                             }
+                            .buttonStyle(.plain)
+                            .accessibilityElement(children: .combine)
+                            .accessibilityLabel(skill.name ?? "Unknown Skill")
+                            .accessibilityAddTraits(!isExcluded(skill) ? [.isButton, .isSelected] : [.isButton])
                             .accessibilityHint("Include or exclude this athlete from performing this skill")
                         }
                     }
