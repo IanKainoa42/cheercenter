@@ -80,7 +80,7 @@ struct EnhancedAthleteRowView: View {
             }) {
                 Label(
                     "Assign Skills",
-                    systemImage: skillStats.hasSkills ? "pencil" : "plus.circle"
+                    systemImage: "plus.circle"
                 )
             }
 
@@ -152,8 +152,8 @@ struct AthleteRowHeader: View {
                 )
 
                 AthleteRowActionButton(
-                    title: skillStats.hasSkills ? "Manage" : "Assign",
-                    systemImage: skillStats.hasSkills ? "pencil.circle.fill" : "plus.circle.fill",
+                    title: "Assign Skills",
+                    systemImage: "plus.circle.fill",
                     tint: AppConfiguration.Colors.primary,
                     iconFont: .title3,
                     action: onAddSkill
