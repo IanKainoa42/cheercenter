@@ -66,7 +66,11 @@ struct AddPracticeSessionContentView: View {
                             )
                         }
                     } else {
-                        AddPracticeSessionViewEmptyState()
+                        EmptyStateView(
+                            systemImage: "exclamationmark.triangle",
+                            title: "No Routine Found",
+                            message: "This team doesn't have a routine set up yet. Please create a routine before recording practice sessions."
+                        )
                     }
                 }
                 .padding()

@@ -88,7 +88,14 @@ struct SkillInspectorPanel: View {
     }
 
     private var emptyStateView: some View {
-        SkillInspectorEmptyState()
+        EmptyStateView(
+            systemImage: "sidebar.right",
+            title: "Inspector",
+            message: "Select a skill to edit or assign"
+        ) {
+            EmptyView()
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var bulkSkillsView: some View {
