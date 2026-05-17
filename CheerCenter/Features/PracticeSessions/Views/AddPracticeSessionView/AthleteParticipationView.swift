@@ -46,6 +46,11 @@ struct AthleteParticipationView: View {
             .navigationTitle("Participation: \(athlete.name ?? "Athlete")")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") {
+                        dismiss()
+                    }
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {
                         dismiss()
