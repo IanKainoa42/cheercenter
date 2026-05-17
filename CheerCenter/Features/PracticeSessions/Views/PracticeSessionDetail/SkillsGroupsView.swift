@@ -4,8 +4,7 @@ struct SkillsGroupsView: View {
     let groupedSkills: [(name: String, skills: [Skill])]
     let performances: (Skill) -> [SkillPerformance]
     let saveAction: () -> Void
-    @Binding var selectedSkillForAssignment: Skill?
-    @Binding var showingAssignmentSheet: Bool
+    let onAssign: (Skill) -> Void
 
     var body: some View {
         if groupedSkills.isEmpty {
@@ -28,8 +27,7 @@ struct SkillsGroupsView: View {
                                 performances: performances(skill),
                                 saveAction: saveAction
                             ) {
-                                    selectedSkillForAssignment = skill
-                                    showingAssignmentSheet = true
+                                    onAssign(skill)
                             }
 
                             if skill != group.skills.last {

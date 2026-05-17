@@ -6,7 +6,17 @@ struct StuntGroupManagementView: View {
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.isPresented) private var isPresented
-    @State private var showingAddStuntGroup = false
+    private enum ActiveSheet: Identifiable {
+        case addStuntGroup
+
+        var id: String {
+            switch self {
+            case .addStuntGroup: return "addStuntGroup"
+            }
+        }
+    }
+
+    @State private var activeSheet: ActiveSheet?
     @State private var showingDeleteError = false
     @State private var deleteErrorMessage = ""
     @State private var showingDeleteConfirmation = false
@@ -33,14 +43,17 @@ struct StuntGroupManagementView: View {
 
             ToolbarItem(placement: .primaryAction) {
                 Button {
-                    showingAddStuntGroup = true
+                    activeSheet = .addStuntGroup
                 } label: {
                     Label("Create Group", systemImage: "plus")
                 }
             }
         }
-        .sheet(isPresented: $showingAddStuntGroup) {
-            AddStuntGroupView(team: team, stuntGroupViewModel: stuntGroupViewModel)
+        .sheet(item: $activeSheet) { sheet in
+            switch sheet {
+            case .addStuntGroup:
+                AddStuntGroupView(team: team, stuntGroupViewModel: stuntGroupViewModel)
+            }
         }
         .navigationDestination(for: StuntGroup.self) { stuntGroup in
             EditStuntGroupView(stuntGroup: stuntGroup, stuntGroupViewModel: stuntGroupViewModel)
@@ -75,7 +88,7 @@ struct StuntGroupManagementView: View {
                     message: "Create stunt groups to organize your athletes for stunting",
                     actionTitle: "Create Group"
                 ) {
-                    showingAddStuntGroup = true
+                    activeSheet = .addStuntGroup
                 }
             } else {
                 List {

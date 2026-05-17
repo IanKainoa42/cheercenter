@@ -18,8 +18,17 @@ struct PracticeSessionDetailView: View {
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @EnvironmentObject var practiceSessionViewModel: PracticeTrackerViewModel
 
-    @State private var selectedSkillForAssignment: Skill?
-    @State private var showingAssignmentSheet = false
+    private enum ActiveSheet: Identifiable {
+        case assignment(Skill)
+
+        var id: String {
+            switch self {
+            case .assignment(let skill): return "assignment-\(skill.objectID)"
+            }
+        }
+    }
+
+    @State private var activeSheet: ActiveSheet?
 
     // ⚡ Bolt Performance Optimization:
     // Extracting DateFormatter into a static property prevents expensive, repeated
@@ -61,8 +70,9 @@ struct PracticeSessionDetailView: View {
                     },
                     performances: practiceSessionViewModel.performances(for:),
                     saveAction: practiceSessionViewModel.saveChanges,
-                    selectedSkillForAssignment: $selectedSkillForAssignment,
-                    showingAssignmentSheet: $showingAssignmentSheet
+                    onAssign: { skill in
+                        activeSheet = .assignment(skill)
+                    }
                 )
 
                 if !practiceSessionViewModel.archivedPerformances.isEmpty {
@@ -113,22 +123,20 @@ struct PracticeSessionDetailView: View {
             // This task runs when the view appears and is automatically cancelled on disappear.
             await practiceSessionViewModel.loadDataForDetailView(seedIfEmpty: true)
         }
-        .onChange(of: showingAssignmentSheet) { _, newValue in
-            if !newValue {
+        .onChange(of: activeSheet == nil) { _, isDismissed in
+            if isDismissed {
                 Task { await practiceSessionViewModel.refreshDataForDetailView() }
             }
         }
-        .sheet(isPresented: $showingAssignmentSheet) {
-            if let skill = selectedSkillForAssignment {
+        .sheet(item: $activeSheet) { sheet in
+            switch sheet {
+            case .assignment(let skill):
                 SkillAssignmentView(
                     skill: skill,
                     forceStuntGroupAssignment: skillViewModel.isStuntOrTossSkill(skill)
                 )
                 .environmentObject(skillViewModel)
                 .environmentObject(stuntGroupViewModel)
-            } else {
-                CompactEmptyStateView(message: "No skill selected", style: .plain)
-                    .padding()
             }
         }
         .overlay {
