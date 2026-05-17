@@ -378,6 +378,8 @@ struct AthleteAnalyticsRowView: View {
                 .foregroundColor(AppConfiguration.Colors.secondaryText)
         }
         .padding(.horizontal, AppConfiguration.UI.mediumPadding)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(skill.skillName): \(skill.hitRatePercentage), \(skill.hits) out of \(skill.attempts)")
     }
 
     private func workloadCard(_ title: String, _ count: Int, _ color: Color) -> some View {
@@ -396,6 +398,8 @@ struct AthleteAnalyticsRowView: View {
             RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                 .fill(color.opacity(0.1))
         )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(title): \(count)")
     }
 
     // MARK: - Computed Properties and Helpers
