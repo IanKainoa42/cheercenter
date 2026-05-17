@@ -1,0 +1,15 @@
+💡 What
+Standardized the primary confirmation action button label logic in both `AthleteSelectionSheet` and `StuntGroupSelectionSheet`. It now strictly toggles between "Assign" (for new assignments) and "Update" (when modifying existing ones), followed by the count.
+
+🔗 What was unified or clarified
+Removed the edge-case logic that dynamically swapped the button label to "Clear Assignments" when a user deselected all items.
+
+🔄 Before -> After selection behavior
+Before: If a coach deselected all currently assigned items, the top right confirmation button abruptly changed its label to "Clear Assignments".
+After: The button label remains consistently rooted in the core intent ("Update 0 Athletes" or "Update 0 Groups").
+
+🧠 Coach mental model improved
+Coaches expect top-right confirmation buttons to maintain a consistent verb that matches the overall view's context. Swapping the verb to "Clear" dynamically interrupts the flow. By keeping it "Update", we align with standard iOS behavior where deselecting items is just another form of updating a selection.
+
+♿ Accessibility note
+Reduces cognitive load and ensures VoiceOver users don't encounter an unexpected context switch on the primary action button.
