@@ -19,6 +19,7 @@ struct AthleteHeaderCard: View {
                     Text(AthleteNameFormatter.shortName(for: athlete))
                         .font(.title)
                         .fontWeight(.bold)
+                        .accessibilityAddTraits(.isHeader)
                     
                     Text(profile.workload.primaryRole.rawValue)
                         .font(.headline)

@@ -26,12 +26,14 @@ struct EnhancedSectionHeaderView: View {
                     .font(.headline)
                     .fontWeight(.semibold)
                     .foregroundColor(.primary)
+                    .accessibilityAddTraits(.isHeader)
 
                 Text(
                     "\(assignedSkillsCount)/\(skills.count) assigned • \(skillInstancesCount) attempts"
                 )
                 .font(.caption)
                 .foregroundColor(.secondary)
+                .accessibilityLabel("\(assignedSkillsCount) of \(skills.count) assigned, \(skillInstancesCount) attempts")
             }
 
             Spacer()

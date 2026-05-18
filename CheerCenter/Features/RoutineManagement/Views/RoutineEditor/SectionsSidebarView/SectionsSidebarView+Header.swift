@@ -17,6 +17,7 @@ struct SectionsSidebarHeader: View {
                 .fontWeight(.semibold)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
+                .accessibilityAddTraits(.isHeader)
 
             Spacer()
 
