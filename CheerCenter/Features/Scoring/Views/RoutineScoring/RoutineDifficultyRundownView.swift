@@ -72,7 +72,7 @@ struct RoutineDifficultySnapshot: Identifiable {
                 )
             }
 
-            let filled = plan.skillGroups.filter {
+            let filled = plan.skillGroups.lazy.filter {
                 !$0.skillName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             }.count
             let progress = total > 0 ? Double(filled) / Double(total) : 0
@@ -94,7 +94,7 @@ struct RoutineDifficultySnapshot: Identifiable {
                 return Skill(name: displayName, detail: detailParts.joined(separator: " · "))
             }
 
-            let filled = plan.skillSlots.filter {
+            let filled = plan.skillSlots.lazy.filter {
                 !$0.skillName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             }.count
             let progress = total > 0 ? Double(filled) / Double(total) : 0
