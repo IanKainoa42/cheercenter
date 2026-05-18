@@ -8,6 +8,7 @@ struct RoutineScriptHeader: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Routine Script")
                     .font(.title3.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
                 Text("Plan difficulty requirements before building the routine.")
                     .font(.caption)
                     .foregroundStyle(.secondary)

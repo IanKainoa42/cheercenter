@@ -15,6 +15,7 @@ struct AddSkillHeaderView: View {
             Text("Add Skill to Sequence")
                 .font(.title2)
                 .fontWeight(.semibold)
+                .accessibilityAddTraits(.isHeader)
 
             Text("Sequence: \(sequence.name ?? "Unknown")")
                 .font(.headline)

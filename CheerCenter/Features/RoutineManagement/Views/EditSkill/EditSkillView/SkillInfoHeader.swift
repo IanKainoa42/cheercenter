@@ -20,6 +20,7 @@ struct SkillInfoHeader<AssignmentStatus: View>: View {
                     Text(skill.name ?? "Unknown Skill")
                         .font(.title2)
                         .fontWeight(.semibold)
+                        .accessibilityAddTraits(.isHeader)
 
                     Text(skill.difficulty ?? "Unknown Difficulty")
                         .font(.subheadline)

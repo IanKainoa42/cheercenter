@@ -16,6 +16,7 @@ struct SkillHeaderView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(skill.name ?? "Unknown Skill")
                 .font(.title2.weight(.semibold))
+                .accessibilityAddTraits(.isHeader)
 
             HStack {
                 Text(skill.difficulty ?? "Unknown Difficulty")
