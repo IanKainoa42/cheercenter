@@ -29,5 +29,7 @@ struct CategoryTileView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RedesignColors.cardBackground)
         .cornerRadius(12)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(detail != nil ? "\(displayName): \(value), \(detail!)" : "\(displayName): \(value)")
     }
 }

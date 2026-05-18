@@ -10,6 +10,7 @@ struct HitRateRingView: View {
             // Background ring
             Circle()
                 .stroke(RedesignColors.cardBackground, lineWidth: lineWidth)
+                .accessibilityHidden(true)
 
             // Foreground ring trimmed to hit rate
             Circle()
@@ -20,6 +21,7 @@ struct HitRateRingView: View {
                 )
                 .rotationEffect(.degrees(-90))
                 .animation(.easeOut(duration: 0.6), value: hitRate)
+                .accessibilityHidden(true)
 
             // Center text
             VStack(spacing: 2) {
@@ -33,5 +35,7 @@ struct HitRateRingView: View {
             }
         }
         .frame(width: 120, height: 120)
+        .accessibilityElement(children: .combine)
+        .accessibilityValue("\(Int(hitRate * 100))%")
     }
 }
