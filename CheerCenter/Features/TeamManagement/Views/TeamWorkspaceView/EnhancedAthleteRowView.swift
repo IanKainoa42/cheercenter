@@ -153,7 +153,7 @@ struct AthleteRowHeader: View {
 
                 AthleteRowActionButton(
                     title: "Assign Skills",
-                    systemImage: "plus.circle.fill",
+                    systemImage: "plus.circle",
                     tint: AppConfiguration.Colors.primary,
                     iconFont: .title3,
                     action: onAddSkill

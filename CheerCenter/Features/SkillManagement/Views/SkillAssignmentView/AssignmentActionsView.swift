@@ -48,7 +48,7 @@ struct AssignmentActionsView: View {
                     style: .secondary,
                     isLoading: isAssigning,
                     isDisabled: isAssigning,
-                    iconName: "person.3"
+                    iconName: "plus.circle"
                 )
 
                 if hasIndividualAssignments && !hasAssignments {
@@ -58,7 +58,7 @@ struct AssignmentActionsView: View {
                         style: .secondary,
                         isLoading: isAssigning,
                         isDisabled: isAssigning,
-                        iconName: "person.fill.badge.plus"
+                        iconName: "plus.circle"
                     )
                 }
             } else {
@@ -68,7 +68,7 @@ struct AssignmentActionsView: View {
                     style: .primary,
                     isLoading: isAssigning,
                     isDisabled: isAssigning,
-                    iconName: "person.fill"
+                    iconName: "plus.circle"
                 )
             }
 

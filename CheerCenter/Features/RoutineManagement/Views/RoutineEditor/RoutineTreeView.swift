@@ -629,7 +629,7 @@ struct TreeSkillRowView: View {
                 isStunt
                     ? "Assign Groups"
                     : "Assign Athletes",
-                systemImage: isStunt ? "person.3.fill" : "person.fill"
+                systemImage: "plus.circle"
             )
         }
 

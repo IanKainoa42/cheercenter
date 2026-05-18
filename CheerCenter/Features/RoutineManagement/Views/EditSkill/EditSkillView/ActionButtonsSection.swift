@@ -45,7 +45,7 @@ struct ActionButtonsSection: View {
                         : "Assign Athletes",
                     action: { activeSheet = .assignment },
                     style: .primary,
-                    iconName: isStunt ? "person.3.fill" : "person.fill"
+                    iconName: "plus.circle"
                 )
 
                 // Done button
