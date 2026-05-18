@@ -14,7 +14,6 @@ struct TeamSelectionView: View {
     @State private var activeSheet: ActiveSheet?
     @State private var teamToDelete: Team?
     @State private var showingDeleteConfirmation = false
-    @State private var showingSettings = false
 
     @FetchRequest private var teams: FetchedResults<Team>
 
@@ -33,6 +32,7 @@ struct TeamSelectionView: View {
     private enum ActiveSheet: Identifiable {
         case addTeam
         case editTeam(Team)
+        case settings
 
         var id: String {
             switch self {
@@ -40,6 +40,8 @@ struct TeamSelectionView: View {
                 return "addTeam"
             case .editTeam(let team):
                 return "editTeam-\(team.objectID.uriRepresentation().absoluteString)"
+            case .settings:
+                return "settings"
             }
         }
     }
@@ -68,7 +70,7 @@ struct TeamSelectionView: View {
                         .accessibilityHint("Creates a new cheer team")
 
                     Button {
-                        showingSettings = true
+                        activeSheet = .settings
                     } label: {
                         Image(systemName: "gear")
                     }
@@ -87,11 +89,10 @@ struct TeamSelectionView: View {
                     activeSheet = nil
                 }
                 .environment(\.managedObjectContext, teamDataService.context)
-            }
-        }
-        .sheet(isPresented: $showingSettings) {
-            NavigationStack {
-                SettingsView()
+            case .settings:
+                NavigationStack {
+                    SettingsView()
+                }
             }
         }
         .confirmationDialog(
