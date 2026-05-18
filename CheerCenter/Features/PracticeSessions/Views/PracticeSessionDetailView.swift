@@ -89,7 +89,7 @@ struct PracticeSessionDetailView: View {
             .padding()
         }
         .navigationTitle(navigationTitleString)
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 StatusLegendButton {
