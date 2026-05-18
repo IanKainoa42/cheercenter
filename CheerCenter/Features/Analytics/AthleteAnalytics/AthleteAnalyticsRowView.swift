@@ -446,19 +446,19 @@ struct AthleteAnalyticsRowView: View {
     }
 
     private var stuntCount: Int {
-        rowViewModel.skillAssignments.filter {
+        rowViewModel.skillAssignments.lazy.filter {
             OfficialSkillsData.shared.isStuntSkillName($0.skillName)
         }.count
     }
 
     private var tumblingCount: Int {
-        rowViewModel.skillAssignments.filter {
+        rowViewModel.skillAssignments.lazy.filter {
             OfficialSkillsData.shared.isTumblingSkillName($0.skillName)
         }.count
     }
 
     private var jumpCount: Int {
-        rowViewModel.skillAssignments.filter {
+        rowViewModel.skillAssignments.lazy.filter {
             OfficialSkillsData.shared.isJumpSkillName($0.skillName)
         }
         .count
