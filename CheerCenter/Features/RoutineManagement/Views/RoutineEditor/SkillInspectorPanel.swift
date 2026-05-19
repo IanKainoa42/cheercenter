@@ -14,9 +14,21 @@ struct SkillInspectorPanel: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.managedObjectContext) private var viewContext
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
-    @State private var showingAssignment = false
     @State private var showingDeleteConfirmation = false
-    @State private var showingMoveSection = false
+
+    enum ActiveSheet: Identifiable {
+        case assignment
+        case moveSection
+
+        var id: String {
+            switch self {
+            case .assignment: return "assignment"
+            case .moveSection: return "moveSection"
+            }
+        }
+    }
+
+    @State private var activeSheet: ActiveSheet?
 
     var body: some View {
         NavigationStack {
@@ -48,14 +60,30 @@ struct SkillInspectorPanel: View {
                 }
             }
         }
-        .sheet(isPresented: $showingAssignment) {
-            if let skill = selectedSkill {
-                SkillAssignmentView(
-                    skill: skill,
-                    forceStuntGroupAssignment: skillViewModel.isStuntOrTossSkill(skill)
-                )
-                .environmentObject(skillViewModel)
-                .environmentObject(stuntGroupViewModel)
+        .sheet(item: $activeSheet) { sheet in
+            switch sheet {
+            case .assignment:
+                if let skill = selectedSkill {
+                    SkillAssignmentView(
+                        skill: skill,
+                        forceStuntGroupAssignment: skillViewModel.isStuntOrTossSkill(skill)
+                    )
+                    .environmentObject(skillViewModel)
+                    .environmentObject(stuntGroupViewModel)
+                }
+            case .moveSection:
+                if let routine = selectedSkills.first?.routine {
+                    MoveSectionSheet(
+                        currentRoutine: routine,
+                        // ⚡ Bolt: Pass excludedSections as a native Set to avoid redundant Array allocation and allow O(1) containment checks.
+                        excludedSections: Set(selectedSkills.lazy.map { $0.sectionOrder }),
+                        onSectionChosen: { targetSectionOrder in
+                            moveSelectedSkills(toSectionOrder: targetSectionOrder)
+                            activeSheet = nil
+                        },
+                        onCancel: { activeSheet = nil }
+                    )
+                }
             }
         }
         .alert("Delete Skills", isPresented: $showingDeleteConfirmation) {
@@ -102,30 +130,16 @@ struct SkillInspectorPanel: View {
         BulkSkillActionsView(
             selectedSkills: selectedSkills,
             onAssignAthletes: {
-                showingAssignment = true
+                activeSheet = .assignment
             },
             onMoveToSection: {
-                showingMoveSection = true
+                activeSheet = .moveSection
             },
             onDelete: {
                 showingDeleteConfirmation = true
             }
         )
         .environmentObject(skillViewModel)
-        .sheet(isPresented: $showingMoveSection) {
-            if let routine = selectedSkills.first?.routine {
-                MoveSectionSheet(
-                    currentRoutine: routine,
-                    // ⚡ Bolt: Pass excludedSections as a native Set to avoid redundant Array allocation and allow O(1) containment checks.
-                    excludedSections: Set(selectedSkills.lazy.map { $0.sectionOrder }),
-                    onSectionChosen: { targetSectionOrder in
-                        moveSelectedSkills(toSectionOrder: targetSectionOrder)
-                        showingMoveSection = false
-                    },
-                    onCancel: { showingMoveSection = false }
-                )
-            }
-        }
     }
 
     private func deleteSelectedSkills() {
