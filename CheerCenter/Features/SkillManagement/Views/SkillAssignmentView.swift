@@ -23,7 +23,6 @@ struct SkillAssignmentView: View {
     @State private var activeSheet: ActiveSheet?
     @State private var pendingStuntGroupAssignment: StuntGroupAssignment?
     @State private var editingStuntGroup: StuntGroup?
-    @State private var hasChanges = false
     @State private var showingClearAllConfirmation = false
     @State private var athletePendingRemoval: Athlete?
     @State private var stuntGroupPendingRemoval: StuntGroup?
@@ -163,7 +162,7 @@ struct SkillAssignmentView: View {
                         dismiss()
                     }
                     .fontWeight(.bold)
-                    .disabled(!hasChanges)
+
                 }
             }
         }
@@ -206,7 +205,6 @@ struct SkillAssignmentView: View {
                     footerText: "Selected athletes will be assigned to \(skill.name ?? "this skill").",
                     onSelect: { newSelection in
                         selectedAthletes = Set(newSelection)
-                        hasChanges = true
 
                         Task {
                             skillViewModel.syncSkillAthletes(
@@ -245,7 +243,6 @@ struct SkillAssignmentView: View {
                                 skillViewModel.assignStuntGroup(group, to: skill, context: viewContext)
                             }
 
-                            hasChanges = true
                         },
                         onCancel: {
                             activeSheet = nil
@@ -263,7 +260,6 @@ struct SkillAssignmentView: View {
                             for group in groups {
                                 skillViewModel.assignStuntGroup(group, to: skill, context: viewContext)
                             }
-                            hasChanges = true
                         },
                         onCancel: {
                             activeSheet = nil
@@ -348,12 +344,10 @@ struct SkillAssignmentView: View {
 
     private func removeStuntGroup(_ stuntGroup: StuntGroup) {
         skillViewModel.unassignStuntGroup(stuntGroup, from: skill, context: viewContext)
-        hasChanges = true
     }
 
     private func removeAthlete(_ athlete: Athlete) {
         skillViewModel.unassignAthlete(athlete, from: skill, context: viewContext)
-        hasChanges = true
     }
 
     private func clearAllAssignments() {
@@ -371,7 +365,6 @@ struct SkillAssignmentView: View {
                 }
             }
         }
-        hasChanges = true
     }
 
     private var sortedAthletes: [Athlete] {
@@ -467,7 +460,6 @@ struct SkillAssignmentView: View {
         editingStuntGroup = nil
         activeSheet = nil
         loadExistingAssignments()
-        hasChanges = true
     }
 
     private func removeIndividualAssignmentsForStuntSkill() {
@@ -500,7 +492,6 @@ struct SkillAssignmentView: View {
             removeIndividualAssignmentsForStuntSkill()
             skillViewModel.notifyAssignmentChange()
             loadExistingAssignments()
-            hasChanges = true
             activeSheet = nil
         } catch {
             AppLogger.error(

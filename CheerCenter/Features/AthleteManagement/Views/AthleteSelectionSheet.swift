@@ -115,9 +115,6 @@ struct AthleteSelectionSheet: View {
         .font(.subheadline)
     }
 
-    private var hasChanges: Bool {
-        localSelectedAthletes != initialSelectedAthletes
-    }
 
     private var assignButton: some View {
         let isClearing = localSelectedAthletes.isEmpty && !initialSelectedAthletes.isEmpty
@@ -135,7 +132,7 @@ struct AthleteSelectionSheet: View {
             onSelect(Array(localSelectedAthletes))
         }
         .fontWeight(.bold)
-        .disabled(!hasChanges)
+
     }
 
     private var areAllSelected: Bool {

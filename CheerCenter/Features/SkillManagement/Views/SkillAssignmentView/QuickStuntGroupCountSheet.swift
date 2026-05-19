@@ -30,9 +30,6 @@ struct QuickStuntGroupCountSheet: View {
         _selectedCount = State(initialValue: safeCount)
     }
 
-    private var hasChanges: Bool {
-        selectedCount != initialCount
-    }
 
     var body: some View {
         NavigationStack {
@@ -72,7 +69,7 @@ struct QuickStuntGroupCountSheet: View {
                         onApply(selectedCount)
                     }
                     .fontWeight(.bold)
-                    .disabled(!hasChanges)
+
                 }
             }
             .interactiveDismissDisabled()
