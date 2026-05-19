@@ -306,7 +306,8 @@ class PersistenceController {
         }
 
         AppLogger.coreData("Calling loadPersistentStores (async)...", level: .info)
-        let loadStartTime = Date()
+        // ⚡ Bolt: Replace Date() instantiation with CFAbsoluteTimeGetCurrent() to optimize overhead
+        let loadStartTime = CFAbsoluteTimeGetCurrent()
 
         // Begin background task to prevent termination during store load/migration
         var bgTask: UIBackgroundTaskIdentifier = .invalid
@@ -324,7 +325,8 @@ class PersistenceController {
                 bgTask = .invalid
             }
 
-            let loadDuration = Date().timeIntervalSince(loadStartTime)
+            // ⚡ Bolt: Use primitive arithmetic for elapsed time instead of Date() methods
+            let loadDuration = CFAbsoluteTimeGetCurrent() - loadStartTime
             AppLogger.coreData(
                 "loadPersistentStores completion handler called after \(String(format: "%.2f", loadDuration)) seconds",
                 level: .info)
@@ -507,9 +509,11 @@ final class DataSeeder {
             os_signpost(.begin, log: Self.signpostLog, name: "Data Seeding")
 
             do {
-                let startTime = Date()
+                // ⚡ Bolt: Replace Date() instantiation with CFAbsoluteTimeGetCurrent() to optimize overhead
+                let startTime = CFAbsoluteTimeGetCurrent()
                 try self.createPresetData(in: backgroundContext)
-                let createTime = Date().timeIntervalSince(startTime)
+                // ⚡ Bolt: Use primitive arithmetic for elapsed time instead of Date() methods
+                let createTime = CFAbsoluteTimeGetCurrent() - startTime
                 AppLogger.coreData(
                     "Created preset data in \(String(format: "%.2f", createTime)) seconds.",
                     level: .info)
