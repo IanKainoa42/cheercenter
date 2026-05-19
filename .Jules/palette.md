@@ -21,3 +21,7 @@
 ## 2024-05-13 - Missing Accessibility Traits on Section Headers
 **Learning:** Reusable section header components (like `SectionHeader`) used throughout the app as titles for grouped content lack the `.isHeader` accessibility trait. This prevents screen reader users from effectively navigating the app by headings.
 **Action:** When creating reusable title or header components, always apply `.accessibilityAddTraits(.isHeader)` to ensure semantic navigation is preserved for VoiceOver users.
+
+## 2024-05-18 - Missing Accessibility Context in Competition Insights
+**Learning:** Found an instance in `SeasonalInsightsView.swift` where analytical values (like Average Score and Best Score) and trend metrics were decoupled in layout. VoiceOver reads the titles ("Avg Score"), string values ("85.4"), and icons independently, which breaks context for screen reader users trying to understand the dashboard.
+**Action:** Used `.accessibilityElement(children: .ignore)` alongside a synthesized `.accessibilityLabel` combining the title, metric, and directionality (for trends) to ensure screen readers read the components as cohesive, contextual phrases.

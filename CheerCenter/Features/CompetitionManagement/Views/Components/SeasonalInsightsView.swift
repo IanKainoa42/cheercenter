@@ -79,6 +79,8 @@ struct SeasonalInsightsView: View {
                     .fontWeight(.bold)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Average Score: \(String(format: "%.1f", analytics.averageTotalScore))")
 
             // Best Competition
             if let best = analytics.bestCompetition {
@@ -94,6 +96,8 @@ struct SeasonalInsightsView: View {
                         .foregroundColor(.secondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Best Score: \(String(format: "%.1f", best.totalScore)), \(best.name ?? "")")
             }
         }
     }
@@ -184,6 +188,8 @@ private struct TrendRow: View {
                 .fontWeight(.semibold)
                 .foregroundColor(isImproving ? .green : .red)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(trend.category.rawValue) trend: \(isImproving ? "Improving by" : "Declining by") \(String(format: "%.2f", abs(trend.trend)))")
     }
 }
 
