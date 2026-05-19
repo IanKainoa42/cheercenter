@@ -593,6 +593,21 @@ let hitPercentage = Double(hitCount) / Double(performances.count)
 
 ---
 
+## Jules Retired from CheerCenter (2026-05-18)
+
+**As of 2026-05-18, Jules is retired from recurring/template work on this repo.** Audit of the prior 30 days found ~100 Jules PRs with ~17% close-without-merge, zero features, and continued bypass-pattern violations even after HARD STOP rules were added (PR #966 SkillAssignmentView HARD STOP probe closed same day PR #961 "Weekly UX Stewardship: Navigation Architecture Alignment" merged — exact bypass signature from the rule on line 614 below).
+
+**Dispatch policy going forward:**
+
+- ❌ NO recurring sweeps: `Daily Flow Polish`, `Daily Selection Polish`, `Palette`, `Bolt`, `Guardian`, `UX Stewardship`, `Weekly UX Stewardship`, `Stewardship`, security/perf/a11y/design/cleanup — all retired against this repo.
+- ❌ NO "find inefficiencies / optimize codebase / standardize patterns" prompts.
+- ✅ Only allowed: one-off, user-reported regression dispatches in the format "User reports X breaks when Y. Fix in file Z." No templates, no sweeps, no recurring.
+- ✅ If a Jules PR appears with any of the retired template prefixes, close it immediately and do not review.
+
+This is enforced in `~/fsu/.claude/skills/jules/SKILL.md` (cheercenter removed from sweep table). To revert this retirement, both this file and the jules SKILL.md must be updated together — and the audit evidence (PRs #961 + #966 same-day, 2026-05-18) addressed.
+
+---
+
 ## Known Fragile Areas
 
 These files have been modified 5-6 times in 14 days across multiple Jules "Daily Polish" sessions. Do not submit new tasks targeting these files without a specific user-visible regression as the acceptance criterion.
@@ -606,8 +621,11 @@ These files have been modified 5-6 times in 14 days across multiple Jules "Daily
 - **`CheerCenter/Features/TeamManagement/Views/TeamWorkspaceView/AddSequenceView.swift`** and **`CreateSectionView.swift`** — 3 PRs in 14 days targeting one or both files (PR #849, #874, #931). **Soft stop as of 2026-05-16.** These are workflow-critical team management views. Do NOT submit new Daily Selection Polish, standardize, or unify tasks targeting these files without a user-visible regression. Comment: "Task rejected: AddSequenceView/CreateSectionView soft stop (3 PRs in 14 days). A user-visible regression with specific reproduction steps is required to unlock."
 - **`CheerCenter/Features/AthleteManagement/Views/AthleteSelectionSheet.swift`** and **`CheerCenter/Features/SkillManagement/Views/Reusable/StuntGroupSelectionSheet.swift`** — 3 PRs in 4 days (PR #929: standardize confirmation labels; PR #937: unify selection sheets; PR #945: clarify save vs update). StuntGroupSelectionSheet.swift appears in every AthleteSelectionSheet PR — rules apply to both files. **Soft stop as of 2026-05-16.** Do NOT submit new Daily Selection Polish, standardize, or clarify-wording tasks targeting either file without a user-visible regression. Comment: "Task rejected: AthleteSelectionSheet.swift / StuntGroupSelectionSheet.swift soft stop (3 PRs in 4 days). A user-visible regression with specific reproduction steps is required to unlock."
 - **`CheerCenter/Features/PracticeSessions/Views/AddPracticeSessionView/AthleteParticipationView.swift`** — 3 PRs in 3 days (PR #946: optimize layout May 15; PR #951: add Close affordance May 17; PR #953: standardize participation selection pattern May 17). **Soft stop as of 2026-05-18.** Do NOT submit new Daily Flow Polish, Daily Selection Polish, standardize, or UX Stewardship tasks targeting this file without a user-visible regression. Comment: "Task rejected: AthleteParticipationView.swift soft stop (3 PRs in 3 days). A user-visible regression with specific reproduction steps is required to unlock."
+- **`CheerCenter/Features/TeamManagement/Views/TeamSelectionView.swift`** (and any other view targeted by a "Navigation Architecture Alignment – Unified team selection sheets" framing) — touched by PR #961 ("🧭 Weekly UX Stewardship (SwiftUI): Navigation Architecture Alignment – Unified team selection sheets", merged 2026-05-18). This was the bypass-title pattern documented above slipping through review on the same day a HARD STOP probe was closed on SkillAssignmentView (PR #966). **HARD STOP as of 2026-05-18.** Do NOT submit any Weekly UX Stewardship, UX Stewardship, Guardian, Daily Selection Polish, navigation-architecture-alignment, or sheet-unification task targeting this file. Comment: "Task rejected: TeamSelectionView.swift has hit its HARD STOP — Weekly UX Stewardship bypass-title pattern confirmed by PR #961. A user-visible regression with specific reproduction steps is required to unlock."
 
-**For agents:** If your task says "polish", "standardize", "unify", "architecture alignment", or "standardize modals" for any of these files without a specific user-reported friction or observable regression, **stop** — regardless of Jules session type (Guardian, UX Stewardship, Weekly UX Stewardship, etc.). Comment: "Task rejected: file is stable per Known Fragile Areas. Add a specific user-visible regression to unlock."
+**For agents:** If your task says "polish", "standardize", "unify", "architecture alignment", or "standardize modals" for any of these files without a specific user-reported friction or observable regression, **stop** — regardless of Jules session type (Guardian, UX Stewardship, Weekly UX Stewardship, Stewardship, etc.). Comment: "Task rejected: file is stable per Known Fragile Areas. Add a specific user-visible regression to unlock."
+
+**Bypass-title signature (auto-reject):** Any Jules PR title containing `Guardian:`, `UX Stewardship`, `Weekly UX Stewardship`, `Stewardship`, `Navigation Architecture Alignment`, `Architecture Alignment`, or `Standardize modals` should be treated as a presumptive bypass attempt and closed without merge — even if no fragile-area file is touched, per the CheerCenter Jules retirement (top of this section).
 
 ## Commit Hygiene
 
