@@ -48,7 +48,7 @@ struct RunThruDetailEntryView: View {
                 }
                 .accessibilityLabel("Back to Recording")
             }
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel") {
                     showingDiscardAlert = true
                 }
