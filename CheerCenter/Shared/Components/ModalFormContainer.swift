@@ -8,7 +8,7 @@ public struct ModalFormContainer<Content: View>: View {
     var leadingAction: (() -> Void)?
     var errorMessage: String?
     var isProcessing: Bool = false
-    var isPushed: Bool = false
+    var embedInNavigationStack: Bool = true
     let primaryAction: () -> Void
     private let content: Content
 
@@ -22,7 +22,7 @@ public struct ModalFormContainer<Content: View>: View {
         leadingAction: (() -> Void)? = nil,
         errorMessage: String? = nil,
         isProcessing: Bool = false,
-        isPushed: Bool = false,
+        embedInNavigationStack: Bool = true,
         primaryAction: @escaping () -> Void,
         @ViewBuilder content: () -> Content
     ) {
@@ -33,7 +33,7 @@ public struct ModalFormContainer<Content: View>: View {
         self.leadingAction = leadingAction
         self.errorMessage = errorMessage
         self.isProcessing = isProcessing
-        self.isPushed = isPushed
+        self.embedInNavigationStack = embedInNavigationStack
         self.primaryAction = primaryAction
         self.content = content()
     }
@@ -66,7 +66,7 @@ public struct ModalFormContainer<Content: View>: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .toolbar {
-            if !isPushed {
+            if embedInNavigationStack {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(leadingButtonTitle) {
                         if let leadingAction {
@@ -88,13 +88,13 @@ public struct ModalFormContainer<Content: View>: View {
 
     public var body: some View {
         Group {
-            if isPushed {
-                formContent
-            } else {
+            if embedInNavigationStack {
                 NavigationStack {
                     formContent
                 }
                 .interactiveDismissDisabled() // Prevent accidental swipe-to-dismiss data loss
+            } else {
+                formContent
             }
         }
     }
