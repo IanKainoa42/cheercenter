@@ -80,7 +80,7 @@ struct EnhancedAthleteRowView: View {
             }) {
                 Label(
                     "Assign Skills",
-                    systemImage: "plus.circle"
+                    systemImage: "plus.circle.fill"
                 )
             }
 
