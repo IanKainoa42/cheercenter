@@ -36,7 +36,8 @@ class SwiftUIOptimizer: ObservableObject {
     ///   - value: The computed value to cache
     ///   - ttl: Time to live in seconds (default: 30)
     func cache<T>(key: String, value: T, ttl: TimeInterval = Defaults.ttl) {
-        let cacheEntry = ViewCacheEntry(value: value, expiration: Date().addingTimeInterval(ttl))
+        // ⚡ Bolt: Use CFAbsoluteTimeGetCurrent() instead of Date() to avoid object allocation overhead
+        let cacheEntry = ViewCacheEntry(value: value, expiration: CFAbsoluteTimeGetCurrent() + ttl)
         
         // Update access order for LRU
         if let index = accessOrder.firstIndex(of: key) {
@@ -59,7 +60,8 @@ class SwiftUIOptimizer: ObservableObject {
         guard let entry = cache[key] else { return nil }
         
         // Check expiration
-        if entry.expiration <= Date() {
+        // ⚡ Bolt: Use CFAbsoluteTimeGetCurrent() instead of Date()
+        if entry.expiration <= CFAbsoluteTimeGetCurrent() {
             removeCacheEntry(key: key)
             return nil
         }
@@ -87,7 +89,8 @@ class SwiftUIOptimizer: ObservableObject {
     
     /// Clear expired cache entries
     func clearExpiredCache() {
-        let now = Date()
+        // ⚡ Bolt: Use CFAbsoluteTimeGetCurrent() instead of Date()
+        let now = CFAbsoluteTimeGetCurrent()
         let expiredKeys = cache.compactMap { key, entry in
             entry.expiration <= now ? key : nil
         }
@@ -99,7 +102,8 @@ class SwiftUIOptimizer: ObservableObject {
     
     /// Get cache statistics for monitoring
     func getCacheStats() -> ViewCacheStats {
-        let now = Date()
+        // ⚡ Bolt: Use CFAbsoluteTimeGetCurrent() instead of Date()
+        let now = CFAbsoluteTimeGetCurrent()
         // ⚡ Bolt: Replace lazy filter count with native loop to avoid abstraction overhead
         var expiredCount = 0
         for entry in cache.values where entry.expiration <= now {
@@ -136,7 +140,7 @@ class SwiftUIOptimizer: ObservableObject {
 /// Cache entry with expiration and value
 private struct ViewCacheEntry {
     let value: Any
-    let expiration: Date
+    let expiration: CFAbsoluteTime
 }
 
 /// Cache statistics for monitoring
