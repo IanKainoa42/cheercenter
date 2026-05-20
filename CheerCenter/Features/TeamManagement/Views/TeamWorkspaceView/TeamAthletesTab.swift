@@ -203,13 +203,38 @@ private struct AthleteListView: View {
         ScrollView {
             VStack(spacing: 16) {
                 if athletesData.isEmpty {
-                    TeamAthletesEmptyStateView(
-                        searchText: searchText,
-                        teamSize: teamSize,
-                        rosteredAthleteCount: totalAthleteCount,
-                        onAddAthlete: onAddAthlete,
-                        onCreatePlaceholders: onCreatePlaceholders
-                    )
+                    if !searchText.isEmpty {
+                        EmptyStateView(
+                            systemImage: "magnifyingglass",
+                            title: "No matches found",
+                            message: "No athletes match '\(searchText)'",
+                            actionTitle: nil,
+                            action: nil
+                        )
+                    } else {
+                        VStack(spacing: 12) {
+                            EmptyStateView(
+                                systemImage: "person.3",
+                                title: "No athletes yet",
+                                message: teamSize > 0
+                                    ? "Team size is set to \(teamSize). Add named athletes only when you want individual assignments and stats."
+                                    : "Add athletes to build your roster",
+                                actionTitle: "Add Athlete",
+                                action: onAddAthlete
+                            )
+
+                            if teamSize > totalAthleteCount {
+                                Button {
+                                    onCreatePlaceholders()
+                                } label: {
+                                    Label("Create \(teamSize - totalAthleteCount) temporary athletes", systemImage: "person.crop.circle.badge.plus")
+                                }
+                                .buttonStyle(.borderedProminent)
+                                .padding(.horizontal)
+                                .accessibilityLabel("Create temporary athletes")
+                            }
+                        }
+                    }
                 } else {
                     // Summary Header
                     AthleteSummaryView(
