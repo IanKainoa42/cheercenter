@@ -34,7 +34,7 @@ struct EditStuntGroupView: View {
             leadingAction: { dismiss() },
             errorMessage: stuntGroupState.criticalValidationMessage,
             isProcessing: viewModel.viewState.isLoading,
-            isPushed: true,
+            embedInNavigationStack: false,
             primaryAction: saveStuntGroup
         ) {
             StuntGroupFormContent(
