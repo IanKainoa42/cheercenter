@@ -53,15 +53,34 @@ struct SectionSelectionView: View {
                 let columns = [GridItem(.flexible()), GridItem(.flexible())]
                 LazyVGrid(columns: columns, spacing: 8) {
                     ForEach(availableSections, id: \.self) { section in
-                        Toggle(isOn: Binding(
-                            get: { selectedSections.contains(section) },
-                            set: { newValue in
-                                if newValue { selectedSections.insert(section) } else { selectedSections.remove(section) }
+                        Button(action: {
+                            if selectedSections.contains(section) {
+                                selectedSections.remove(section)
+                            } else {
+                                selectedSections.insert(section)
                             }
-                        )) {
-                            Text(section)
+                        }) {
+                            HStack {
+                                Text(section)
+                                    .foregroundColor(.primary)
+                                Spacer()
+                                let isSelected = selectedSections.contains(section)
+                                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                                    .foregroundColor(isSelected ? AppConfiguration.Colors.primary : .gray)
+                                    .accessibilityHidden(true)
+                            }
+                            .contentShape(Rectangle())
+                            .padding(.vertical, 8)
+                            .padding(.horizontal, 12)
+                            .background(
+                                RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
+                                    .fill(Color(.secondarySystemBackground))
+                            )
                         }
-                        .toggleStyle(.switch)
+                        .buttonStyle(.plain)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(selectedSections.contains(section) ? [.isButton, .isSelected] : [.isButton])
+                        .accessibilityLabel(section)
                         .accessibilityHint("Include or exclude this section from the practice session")
                     }
                 }
