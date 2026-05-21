@@ -50,9 +50,7 @@ struct UnifiedStuntPositionView: View {
                 }
         }
         .navigationTitle(isEditing ? "Edit Stunt Group" : "Create Stunt Group")
-        #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-        #endif
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel", action: onCancel)
