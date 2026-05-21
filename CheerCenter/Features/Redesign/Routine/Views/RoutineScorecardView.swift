@@ -45,9 +45,8 @@ struct RoutineScorecardView: View {
     private var projectedScoreHeader: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Projected Score")
-                .font(.system(size: 13, weight: .semibold))
+                .overlineStyle()
                 .foregroundColor(RedesignColors.textSecondary)
-                .textCase(.uppercase)
                 .kerning(0.5)
 
             HStack(alignment: .lastTextBaseline, spacing: 4) {

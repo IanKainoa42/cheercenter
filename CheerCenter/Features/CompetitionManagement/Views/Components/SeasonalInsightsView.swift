@@ -74,6 +74,7 @@ struct SeasonalInsightsView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Avg Score")
                     .overlineStyle()
+                    .foregroundColor(.secondary)
                 Text(String(format: "%.1f", analytics.averageTotalScore))
                     .font(.title2)
                     .fontWeight(.bold)
@@ -85,6 +86,7 @@ struct SeasonalInsightsView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Best")
                         .overlineStyle()
+                        .foregroundColor(.secondary)
                     Text(String(format: "%.1f", best.totalScore))
                         .font(.title2)
                         .fontWeight(.bold)
