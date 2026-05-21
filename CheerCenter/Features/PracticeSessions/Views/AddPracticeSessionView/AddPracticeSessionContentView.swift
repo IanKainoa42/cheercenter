@@ -76,7 +76,7 @@ struct AddPracticeSessionContentView: View {
                 .padding()
             }
             .navigationTitle("Log Practice Session")
-            .navigationBarTitleDisplayMode(.large)
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") {

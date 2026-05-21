@@ -48,9 +48,7 @@ struct AddPracticeSessionView: View {
                 .padding()
             }
             .navigationTitle("New Practice Session")
-            #if os(iOS)
-                .navigationBarTitleDisplayMode(.large)
-            #endif
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") {
