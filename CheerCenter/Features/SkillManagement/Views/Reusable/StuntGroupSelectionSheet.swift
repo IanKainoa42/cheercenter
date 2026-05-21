@@ -113,6 +113,7 @@ struct StuntGroupSelectionSheet: View {
                         onSelect(Array(selectedGroups))
                     }
                     .fontWeight(.bold)
+                    .disabled(selectedGroups.isEmpty && initialSelectedGroups.isEmpty)
 
                 }
             }

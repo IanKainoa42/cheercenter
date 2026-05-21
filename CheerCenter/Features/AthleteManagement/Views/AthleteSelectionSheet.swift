@@ -132,6 +132,7 @@ struct AthleteSelectionSheet: View {
             onSelect(Array(localSelectedAthletes))
         }
         .fontWeight(.bold)
+        .disabled(localSelectedAthletes.isEmpty && initialSelectedAthletes.isEmpty)
 
     }
 
