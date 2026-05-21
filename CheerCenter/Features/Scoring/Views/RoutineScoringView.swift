@@ -82,7 +82,7 @@ struct RoutineScoringView: View {
                 }
             }
             .environmentObject(scoringEngine)
-            .navigationTitle(isPresentedAsSheet ? "Scoresheet" : "")
+            .navigationTitle("Scoresheet")
             .toolbar {
                 if isPresentedAsSheet {
                     ToolbarItem(placement: .confirmationAction) {
@@ -94,8 +94,23 @@ struct RoutineScoringView: View {
                 }
             }
             .sheet(isPresented: $showingLegend) {
-                PerformanceStatusLegendView(title: "Status Legend")
-                    .presentationDetents([.medium, .fraction(0.4)])
+                NavigationStack {
+                    ScrollView {
+                        PerformanceStatusLegendView(showAllStatuses: true)
+                            .padding()
+                    }
+                    .navigationTitle("Status Legend")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") {
+                                showingLegend = false
+                            }
+                            .fontWeight(.bold)
+                        }
+                    }
+                }
+                .presentationDetents([.medium, .large])
             }
             .task {
                 // Initial load and whenever the view appears
