@@ -64,9 +64,8 @@ struct CreateStuntGroupSheet: View {
     private var nameField: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Group Name")
-                .font(.system(size: 12, weight: .semibold))
+                .overlineStyle()
                 .foregroundColor(RedesignColors.textSecondary)
-                .textCase(.uppercase)
                 .kerning(0.5)
                 .padding(.horizontal, 16)
                 .padding(.top, 20)
@@ -87,9 +86,8 @@ struct CreateStuntGroupSheet: View {
     private var positionsSection: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Positions")
-                .font(.system(size: 12, weight: .semibold))
+                .overlineStyle()
                 .foregroundColor(RedesignColors.textSecondary)
-                .textCase(.uppercase)
                 .kerning(0.5)
                 .padding(.horizontal, 16)
                 .padding(.top, 20)

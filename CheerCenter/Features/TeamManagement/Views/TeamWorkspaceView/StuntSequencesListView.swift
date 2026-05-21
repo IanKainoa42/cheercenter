@@ -166,10 +166,9 @@ private struct SuggestionCard: View {
                     .foregroundColor(.purple)
                     .accessibilityHidden(true)
                 Text("Suggested Sequence")
-                    .font(.caption)
+                    .overlineStyle()
                     .fontWeight(.bold)
                     .foregroundColor(.purple)
-                    .textCase(.uppercase)
             }
 
             Text(sectionName)

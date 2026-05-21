@@ -52,9 +52,12 @@ extension View {
 
 struct OverlineTextModifier: ViewModifier {
     func body(content: Content) -> some View {
+        // We do not apply `.foregroundColor` here because SwiftUI prioritizes innermost
+        // color modifiers. If a view specifies a different color *after* this modifier,
+        // `.secondary` would unexpectedly override it. Callers should apply `.foregroundColor`
+        // themselves if they need `.secondary`.
         content
             .font(.caption2)
-            .foregroundColor(.secondary)
             .textCase(.uppercase)
     }
 }

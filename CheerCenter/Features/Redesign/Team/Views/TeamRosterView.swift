@@ -40,9 +40,8 @@ struct TeamRosterView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text("Athletes (\(viewModel.athletes.count))")
-                    .font(.system(size: 13, weight: .semibold))
+                    .overlineStyle()
                     .foregroundColor(RedesignColors.textSecondary)
-                    .textCase(.uppercase)
                     .kerning(0.5)
 
                 Spacer()
@@ -78,9 +77,8 @@ struct TeamRosterView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text("Stunt Groups (\(viewModel.stuntGroups.count))")
-                    .font(.system(size: 13, weight: .semibold))
+                    .overlineStyle()
                     .foregroundColor(RedesignColors.textSecondary)
-                    .textCase(.uppercase)
                     .kerning(0.5)
 
                 Spacer()
