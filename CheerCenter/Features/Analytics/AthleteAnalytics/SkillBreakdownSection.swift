@@ -118,5 +118,7 @@ private struct SkillDetailRow: View {
             RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                 .fill(AppConfiguration.Colors.tertiaryBackground)
         )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(skill.skillName), \(skill.difficulty). Hit rate: \(Int(skill.hitRate * 100)) percent. \(skill.hits) out of \(skill.attempts) attempts.")
     }
 }
