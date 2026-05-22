@@ -131,6 +131,7 @@ fileprivate struct StepperButton: View {
                 .background(color.opacity(0.15))
                 .foregroundColor(color)
                 .clipShape(Circle())
+                .accessibilityHidden(true)
                 // Ensure minimum touch target for accessibility even if visual is small
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
