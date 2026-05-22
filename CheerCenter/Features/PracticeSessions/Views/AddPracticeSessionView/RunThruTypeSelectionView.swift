@@ -48,7 +48,7 @@ struct SectionSelectionView: View {
                 .foregroundColor(.secondary)
 
             if availableSections.isEmpty {
-                CompactEmptyStateView(message: "No sections in this routine yet.")
+                CompactEmptyStateView(message: "No sections in this routine yet.", style: .plain)
             } else {
                 let columns = [GridItem(.flexible()), GridItem(.flexible())]
                 LazyVGrid(columns: columns, spacing: 8) {

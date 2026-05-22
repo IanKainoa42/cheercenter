@@ -264,7 +264,7 @@ private struct RoutineDifficultySnapshotCard: View {
                 }
 
                 if snapshot.skills.isEmpty {
-                    CompactEmptyStateView(message: "No skills selected yet.")
+                    CompactEmptyStateView(message: "No skills selected yet.", style: .plain)
                 } else {
                     VStack(spacing: 8) {
                         ForEach(snapshot.skills) { skill in
