@@ -24,10 +24,11 @@ struct StuntGroupManagementView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if isPresented {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") {
                         dismiss()
                     }
+                    .fontWeight(.bold)
                 }
             }
 
