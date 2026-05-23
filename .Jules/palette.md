@@ -21,3 +21,6 @@
 ## 2024-05-13 - Missing Accessibility Traits on Section Headers
 **Learning:** Reusable section header components (like `SectionHeader`) used throughout the app as titles for grouped content lack the `.isHeader` accessibility trait. This prevents screen reader users from effectively navigating the app by headings.
 **Action:** When creating reusable title or header components, always apply `.accessibilityAddTraits(.isHeader)` to ensure semantic navigation is preserved for VoiceOver users.
+## 2024-05-23 - Hiding '·' text element from screen readers
+**Learning:** Similar to the previously learned bullet point pattern, middle dots (`Text("·")`) used as visual separators cause VoiceOver to read disjointed punctuation, creating a poor experience for visually impaired users.
+**Action:** Applied `.accessibilityHidden(true)` to the `Text("·")` element in `HomeDashboardView.swift` to ensure seamless reading by screen readers.
