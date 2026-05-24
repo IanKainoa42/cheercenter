@@ -104,12 +104,11 @@ struct SkillPerformanceEditor: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
                 VStack(alignment: .trailing, spacing: 4) {
-                    let label = skill.isStuntOrToss
-                        ? "Assign Groups"
-                        : "Assign Athletes"
-
-                    Button(label) {
-                        openAssignment()
+                    Button(action: openAssignment) {
+                        Label(
+                            skill.isStuntOrToss ? "Assign Groups" : "Assign Athletes",
+                            systemImage: skill.isStuntOrToss ? "person.3.fill" : "person.fill"
+                        )
                     }
                     .font(.caption)
                     .buttonStyle(.borderedProminent)
