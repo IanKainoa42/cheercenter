@@ -67,6 +67,7 @@ struct AthleteAnalyticsRowView: View {
             )
         }
         .buttonStyle(.plain)
+        .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
         .accessibilityHint(isMultiSelectMode ? "Toggles selection" : "Expands analytics details")
         .accessibilityAddTraits(isMultiSelectMode ? (isSelected ? [.isButton, .isSelected] : [.isButton]) : [.isButton])
         .contextMenu {
@@ -237,6 +238,7 @@ struct AthleteAnalyticsRowView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
                 .accessibilityLabel(isExpanded ? "Collapse \(athleteName) analytics" : "Expand \(athleteName) analytics")
             }
         }

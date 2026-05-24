@@ -21,3 +21,7 @@
 ## 2024-05-13 - Missing Accessibility Traits on Section Headers
 **Learning:** Reusable section header components (like `SectionHeader`) used throughout the app as titles for grouped content lack the `.isHeader` accessibility trait. This prevents screen reader users from effectively navigating the app by headings.
 **Action:** When creating reusable title or header components, always apply `.accessibilityAddTraits(.isHeader)` to ensure semantic navigation is preserved for VoiceOver users.
+
+## 2024-05-24 - Expand/Collapse State on Container Buttons
+**Learning:** For components that act as expand/collapse toggles for child content (like the entire `AthleteAnalyticsRowView` container button or bottom chevron button), VoiceOver needs to know the state of the toggle. If we omit `.accessibilityValue`, screen readers just announce it as a generic button without state.
+**Action:** Always add `.accessibilityValue(isExpanded ? "Expanded" : "Collapsed")` to buttons that toggle expanded states to clearly convey their status to VoiceOver users.
