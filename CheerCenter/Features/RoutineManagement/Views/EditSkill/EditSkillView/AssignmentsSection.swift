@@ -55,7 +55,12 @@ struct AssignmentsSection: View {
                     AthletesList(athletes: sortedAthletes)
                 }
             } else {
-                EmptyAssignmentsView(isStuntSkill: isStuntSkill)
+                CompactEmptyStateView(
+                    message: isStuntSkill ? "No stunt groups assigned" : "No athletes assigned",
+                    systemImage: isStuntSkill ? "person.3" : "person",
+                    style: .plain
+                )
+                .padding(.vertical, 8)
             }
         }
         .padding()
