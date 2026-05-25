@@ -129,6 +129,7 @@ struct HomeDashboardView: View {
 
                 Text("·")
                     .foregroundColor(RedesignColors.textTertiary)
+                    .accessibilityHidden(true)
 
                 Text("\(viewModel.lastPracticeMistakeCount) mistakes")
                     .font(.system(size: 12))
