@@ -72,7 +72,6 @@ struct QuickStuntGroupCountSheet: View {
 
                 }
             }
-            .interactiveDismissDisabled()
         }
     }
 }
