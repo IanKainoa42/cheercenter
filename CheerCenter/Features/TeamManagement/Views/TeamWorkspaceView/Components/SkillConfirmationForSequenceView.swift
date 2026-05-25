@@ -132,7 +132,7 @@ struct SkillConfirmationForSequenceView: View {
                     }
                 }
             }
-            .interactiveDismissDisabled()
+
         }
     }
 }

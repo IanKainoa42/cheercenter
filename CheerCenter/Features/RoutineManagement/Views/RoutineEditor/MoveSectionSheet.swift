@@ -59,7 +59,7 @@ struct MoveSectionSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
-        .interactiveDismissDisabled()
+
         .onAppear {
             if let routine = currentRoutine {
                 // Get sections from Section entities (preferred) or derive from skills
