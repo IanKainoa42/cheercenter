@@ -70,8 +70,7 @@ private struct StatBlock: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label)
-                .font(.caption)
-                .foregroundColor(.secondary)
+                .secondaryCaptionStyle()
             Text(value)
                 .font(.title3.weight(.semibold))
                 .foregroundColor(color)

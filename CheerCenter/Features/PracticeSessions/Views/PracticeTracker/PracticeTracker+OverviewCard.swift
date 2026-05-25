@@ -33,8 +33,7 @@ struct PracticeOverviewCard: View {
     private var deductionColumn: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Total Deductions")
-                .font(.caption)
-                .foregroundColor(.secondary)
+                .secondaryCaptionStyle()
             Text(totals.totalDeduction, format: .number.precision(.fractionLength(2)))
                 .font(.title2.weight(.semibold))
                 .foregroundColor(
@@ -45,8 +44,7 @@ struct PracticeOverviewCard: View {
     private var hitRateColumn: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Hit Rate")
-                .font(.caption)
-                .foregroundColor(.secondary)
+                .secondaryCaptionStyle()
             Text(totals.hitRate, format: .percent.precision(.fractionLength(0)))
                 .font(.title2.weight(.semibold))
                 .foregroundColor(AppConfiguration.Performance.color(forHitRate: totals.hitRate))
@@ -59,8 +57,7 @@ struct PracticeOverviewCard: View {
     private var majorFaultsColumn: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Major Faults")
-                .font(.caption)
-                .foregroundColor(.secondary)
+                .secondaryCaptionStyle()
             Text("\(totals.majorFaults)")
                 .font(.title2.weight(.semibold))
                 .foregroundColor(
@@ -71,8 +68,7 @@ struct PracticeOverviewCard: View {
     private var runThrusColumn: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Sessions")
-                .font(.caption)
-                .foregroundColor(.secondary)
+                .secondaryCaptionStyle()
             Text("\(sessionCount)")
                 .font(.title2.weight(.semibold))
         }
@@ -163,8 +159,7 @@ struct PracticeOverviewCard: View {
     private func performanceIssueRow(_ label: String, value: String, color: Color) -> some View {
         HStack {
             Text(label)
-                .font(.caption)
-                .foregroundColor(.secondary)
+                .secondaryCaptionStyle()
             Spacer()
             Text(value)
                 .font(.caption)
@@ -175,8 +170,7 @@ struct PracticeOverviewCard: View {
     private func teamStatusRow(_ label: String, value: String, color: Color) -> some View {
         HStack {
             Text(label)
-                .font(.caption)
-                .foregroundColor(.secondary)
+                .secondaryCaptionStyle()
             Spacer()
             Text(value)
                 .font(.caption)

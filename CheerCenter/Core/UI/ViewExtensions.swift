@@ -43,6 +43,11 @@ extension View {
     func overlineStyle() -> some View {
         self.modifier(OverlineTextModifier())
     }
+
+    /// Adds standard secondary caption styling for helper text
+    func secondaryCaptionStyle() -> some View {
+        self.modifier(SecondaryCaptionTextModifier())
+    }
     
 #if canImport(UIKit)
 #endif
@@ -59,6 +64,14 @@ struct OverlineTextModifier: ViewModifier {
         content
             .font(.caption2)
             .textCase(.uppercase)
+    }
+}
+
+struct SecondaryCaptionTextModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .font(.caption)
+            .foregroundStyle(.secondary)
     }
 }
 
