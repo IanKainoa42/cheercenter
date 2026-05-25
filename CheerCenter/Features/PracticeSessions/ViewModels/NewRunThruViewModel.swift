@@ -727,23 +727,23 @@ final class NewRunThruViewModel: ObservableObject {
         case .stuntsOnly:
             selectedSkills = Set(
                 allRoutineSkills.filter { skill in
-                    let section = (skill.sectionName ?? "").lowercased()
-                    return section.contains("stunt") || section.contains("pyramid")
-                        || section.contains("toss")
+                    let section = skill.sectionName ?? ""
+                    return section.localizedCaseInsensitiveContains("stunt") || section.localizedCaseInsensitiveContains("pyramid")
+                        || section.localizedCaseInsensitiveContains("toss")
                 })
 
         case .tumblingOnly:
             selectedSkills = Set(
                 allRoutineSkills.filter { skill in
-                    let section = (skill.sectionName ?? "").lowercased()
-                    return section.contains("tumbling") || section.contains("tumble")
+                    let section = skill.sectionName ?? ""
+                    return section.localizedCaseInsensitiveContains("tumbling") || section.localizedCaseInsensitiveContains("tumble")
                 })
 
         case .noJumps:
             selectedSkills = Set(
                 allRoutineSkills.filter { skill in
-                    let section = (skill.sectionName ?? "").lowercased()
-                    return !section.contains("jump")
+                    let section = skill.sectionName ?? ""
+                    return !section.localizedCaseInsensitiveContains("jump")
                 })
 
         case .custom:
@@ -756,19 +756,19 @@ final class NewRunThruViewModel: ObservableObject {
         let fullOutSkills = Set(allRoutineSkills)
         let stuntsOnlySkills = Set(
             allRoutineSkills.filter { skill in
-                let section = (skill.sectionName ?? "").lowercased()
-                return section.contains("stunt") || section.contains("pyramid")
-                    || section.contains("toss")
+                let section = skill.sectionName ?? ""
+                return section.localizedCaseInsensitiveContains("stunt") || section.localizedCaseInsensitiveContains("pyramid")
+                    || section.localizedCaseInsensitiveContains("toss")
             })
         let tumblingOnlySkills = Set(
             allRoutineSkills.filter { skill in
-                let section = (skill.sectionName ?? "").lowercased()
-                return section.contains("tumbling") || section.contains("tumble")
+                let section = skill.sectionName ?? ""
+                return section.localizedCaseInsensitiveContains("tumbling") || section.localizedCaseInsensitiveContains("tumble")
             })
         let noJumpsSkills = Set(
             allRoutineSkills.filter { skill in
-                let section = (skill.sectionName ?? "").lowercased()
-                return !section.contains("jump")
+                let section = skill.sectionName ?? ""
+                return !section.localizedCaseInsensitiveContains("jump")
             })
 
         if selectedSkills == fullOutSkills {

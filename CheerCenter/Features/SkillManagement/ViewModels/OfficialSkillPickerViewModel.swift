@@ -121,9 +121,9 @@ final class OfficialSkillPickerViewModel: ObservableObject, BaseViewModel {
         // Apply Stunt Only Mode (Pre-filter)
         if isStuntOnlyMode {
             skills = skills.filter { skill in
-                let name = skill.name.lowercased()
-                return name.contains("stunt") || name.contains("toss") || name.contains("lib")
-                    || name.contains("extension") || skill.category.localizedCaseInsensitiveContains("stunt")
+                let name = skill.name
+                return name.localizedCaseInsensitiveContains("stunt") || name.localizedCaseInsensitiveContains("toss") || name.localizedCaseInsensitiveContains("lib")
+                    || name.localizedCaseInsensitiveContains("extension") || skill.category.localizedCaseInsensitiveContains("stunt")
             }
         }
 
@@ -134,16 +134,16 @@ final class OfficialSkillPickerViewModel: ObservableObject, BaseViewModel {
         case .levelAppropriate:
             // Match "Level Appropriate" but exclude "Advanced" and "Elite" variations
             skills = skills.filter {
-                let diff = $0.difficulty.lowercased()
-                return diff == "level appropriate"
-                    || (diff.contains("level appropriate") && !diff.contains("advanced")
-                        && !diff.contains("elite"))
+                let diff = $0.difficulty
+                return diff.caseInsensitiveCompare("level appropriate") == .orderedSame
+                    || (diff.localizedCaseInsensitiveContains("level appropriate") && !diff.localizedCaseInsensitiveContains("advanced")
+                        && !diff.localizedCaseInsensitiveContains("elite"))
             }
         case .advanced:
             // Match skills containing "Advanced" but not "Elite"
             skills = skills.filter {
-                let diff = $0.difficulty.lowercased()
-                return diff.contains("advanced") && !diff.contains("elite")
+                let diff = $0.difficulty
+                return diff.localizedCaseInsensitiveContains("advanced") && !diff.localizedCaseInsensitiveContains("elite")
             }
         case .elite:
             // Match skills containing "Elite"
