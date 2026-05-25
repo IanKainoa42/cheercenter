@@ -1,42 +1,27 @@
-1. **Refactor ModalFormContainer `isPushed` flag to `embedInNavigationStack`**
-   - Use `replace_with_git_merge_diff` to modify `CheerCenter/Shared/Components/ModalFormContainer.swift`.
-   - Rename the `isPushed` boolean to `embedInNavigationStack` with a default of `true`.
-   - Update the initializers to use the new name.
-   - Update the layout logic in `body` to embed in `NavigationStack` only if `embedInNavigationStack` is true.
-   - Update the `.toolbar` logic so that the cancellation action (the "Cancel" button) is ONLY shown if `embedInNavigationStack` is `true`. We've identified that we actually *do not* want the "Cancel" button when it is pushed (since the system back button is there), but the previous logic `if !isPushed` was reversed (`if !isPushed` meant "if we are a sheet, show cancel", which makes sense, but we need to verify).
-   - Wait, if `isPushed` was `true`, `!isPushed` was `false`, so it DID hide the cancel button.
-   - Ah, the user instruction said:
-   > Option 1: Fix `ModalFormContainer` cancel button logic. Currently, `ModalFormContainer` has logic that hides the `leadingButton` (which defaults to "Cancel") if `isPushed` is true. ... But `EditStuntGroupView` passes `isPushed: true` and sets `leadingButtonTitle: "Cancel"`. The user taps a Stunt Group, navigates to `EditStuntGroupView` (pushed), makes changes, and hits "Save". The back button says "< Stunt Groups". If they want to cancel, they just hit Back. The "Save" button is trailing.
-   >
-   > ... Option 2: Review `StuntGroupManagementView` "Close" button. ... If `StuntGroupManagementView` is pushed, it would show both a "Back" button and a "Close" button.
+1. **Explore File Modifications using `git diff` mechanism**
+   - We will replace `@State private var showingAssignment` and `@State private var showingMoveSection` in `CheerCenter/Features/RoutineManagement/Views/RoutineEditor/SkillInspectorPanel.swift` with an `enum ActiveSheet: Identifiable { case assignment, moveSection }` and `@State private var activeSheet: ActiveSheet?`.
+   - We will replace `@State private var showingSkillPicker` and `@State private var showingCountPrompt` in `CheerCenter/Features/TeamManagement/ViewModels/RoutineScriptView+SkillGroupRow.swift` with `enum ActiveSheet: Identifiable { case skillPicker, countPrompt }` and `@State private var activeSheet: ActiveSheet?`.
 
-   - The memory says: "When using reusable modal containers (like 'ModalFormContainer') for views that are pushed onto an existing 'NavigationStack', do not tear out the container to use a standard 'Form' as this breaks design patterns. Instead, modify the container to accept a configuration parameter (e.g., `embedInNavigationStack: Bool = true`) to conditionally omit the internal 'NavigationStack' and prevent double-stack bugs."
+2. **Update `RoutineScriptView+SkillGroupRow.swift`**
+   - Replace state variables.
+   - Update `skillPickerButton` action to set `activeSheet = .skillPicker`.
+   - In `onSkillPickerDismiss`, update to set `activeSheet = .countPrompt`.
+   - Consolidate `.sheet(isPresented:)` calls into `.sheet(item: $activeSheet)`.
+   - Run `git diff --staged` to verify changes.
 
-   - We need to rename `isPushed` to `embedInNavigationStack`.
-   - In `body`:
-     ```swift
-     if embedInNavigationStack {
-         NavigationStack {
-             formContent
-         }
-         .interactiveDismissDisabled() // Prevent accidental swipe-to-dismiss data loss
-     } else {
-         formContent
-     }
-     ```
-   - In `toolbar` for Cancel button:
-     ```swift
-     if embedInNavigationStack {
-         ToolbarItem(placement: .cancellationAction) {
-     ```
-   - We already applied this via script, but we will write it clearly in the plan.
+3. **Update `SkillInspectorPanel.swift`**
+   - Replace state variables.
+   - In `bulkSkillsView` actions, update `showingAssignment = true` to `activeSheet = .assignment`, and `showingMoveSection = true` to `activeSheet = .moveSection`.
+   - Consolidate `.sheet(isPresented:)` calls into `.sheet(item: $activeSheet)`. Keep the `alert` unchanged since it's not a sheet.
+   - In `onSectionChosen` and `onCancel` of `MoveSectionSheet`, update to set `activeSheet = nil`.
+   - Run `git diff --staged` to verify changes.
 
-2. **Update `EditStuntGroupView`**
-   - Update `EditStuntGroupView.swift` to pass `embedInNavigationStack: false` instead of `isPushed: true`.
+4. **Run all relevant tests**
+   - Execute test suites using `xcodebuild` (or acknowledge lack of tools) to ensure no regressions are introduced.
 
-3. **Complete pre-commit steps to ensure proper testing, verification, review, and reflection are done.**
-   - Run `pre_commit_instructions` tool and follow the steps.
-   - Run all relevant tests (even if they fail due to missing tools, attempt to run them).
+5. Complete pre-commit steps to ensure proper testing, verification, review, and reflection are done.
 
-4. **Submit the PR**
-   - Create a PR with the title '🧹 Daily Flow Polish (SwiftUI): Rename isPushed to embedInNavigationStack for clarity' and the appropriate description.
+6. **Submit PR**
+   - Branch: `logic-harmony-activesheet`
+   - Title: `🧹 Weekly Logic Harmony: ActiveSheet Pattern - Standardize Modal Navigation`
+   - Describe drift detected (🔍), standard chosen (🧱), and before/after behavior (🧹).

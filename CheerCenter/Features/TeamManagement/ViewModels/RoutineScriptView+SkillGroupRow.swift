@@ -10,8 +10,11 @@ struct SkillGroupRow: View {
     let accentColor: Color
     let categoryType: RoutineDifficultyCategoryType
     let teamLevel: Int
-    @State private var showingSkillPicker = false
-    @State private var showingCountPrompt = false
+    enum ActiveSheet: Identifiable {
+        case skillPicker, countPrompt
+        var id: Self { self }
+    }
+    @State private var activeSheet: ActiveSheet?
     @State private var pendingCount: Int = 1
 
     var body: some View {
@@ -33,26 +36,29 @@ struct SkillGroupRow: View {
                 .padding(.leading, 4)
             }
         }
-        .sheet(isPresented: $showingSkillPicker, onDismiss: onSkillPickerDismiss) {
-            UnifiedSkillPickerView(
-                mode: .selection($skillGroup.skillName),
-                teamLevel: teamLevel,
-                selectionMode: .single,
-                initialFilters: filterOptions,
-                lockedFilters: lockedFilters,
-                groupingStrategy: .tier
-            )
-        }
-        .sheet(isPresented: $showingCountPrompt) {
-            ParticipantCountPrompt(
-                skillName: skillGroup.skillName,
-                unitsLabel: categoryType.unitsLabel,
-                count: $pendingCount,
-                accentColor: accentColor
-            ) {
-                skillGroup.participantCount = pendingCount
+        .sheet(item: $activeSheet) { sheet in
+            switch sheet {
+            case .skillPicker:
+                UnifiedSkillPickerView(
+                    mode: .selection($skillGroup.skillName),
+                    teamLevel: teamLevel,
+                    selectionMode: .single,
+                    initialFilters: filterOptions,
+                    lockedFilters: lockedFilters,
+                    groupingStrategy: .tier
+                )
+                .onDisappear(perform: onSkillPickerDismiss)
+            case .countPrompt:
+                ParticipantCountPrompt(
+                    skillName: skillGroup.skillName,
+                    unitsLabel: categoryType.unitsLabel,
+                    count: $pendingCount,
+                    accentColor: accentColor
+                ) {
+                    skillGroup.participantCount = pendingCount
+                }
+                .presentationDetents([.height(220)])
             }
-            .presentationDetents([.height(220)])
         }
     }
 
@@ -60,7 +66,7 @@ struct SkillGroupRow: View {
         // If a skill was just selected and count is still 0, prompt for count
         guard !skillGroup.skillName.isEmpty, skillGroup.participantCount == 0 else { return }
         pendingCount = 1
-        showingCountPrompt = true
+        activeSheet = .countPrompt
     }
 
     private var filterOptions: SkillFilterOptions {
@@ -84,7 +90,7 @@ struct SkillGroupRow: View {
 
     private var skillPickerButton: some View {
         Button(action: {
-            showingSkillPicker = true
+            activeSheet = .skillPicker
         }) {
             HStack {
                 Text(skillGroup.skillName.isEmpty ? "Select skill" : skillGroup.skillName)
