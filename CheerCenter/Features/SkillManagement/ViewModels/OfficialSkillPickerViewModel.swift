@@ -121,9 +121,11 @@ final class OfficialSkillPickerViewModel: ObservableObject, BaseViewModel {
         // Apply Stunt Only Mode (Pre-filter)
         if isStuntOnlyMode {
             skills = skills.filter { skill in
-                let name = skill.name.lowercased()
-                return name.contains("stunt") || name.contains("toss") || name.contains("lib")
-                    || name.contains("extension") || skill.category.localizedCaseInsensitiveContains("stunt")
+                // ⚡ Bolt Performance Optimization:
+                // Replaced `.lowercased()` with `.localizedCaseInsensitiveContains()` to prevent
+                // eager heap allocation of intermediate Strings during this filter loop.
+                return skill.name.localizedCaseInsensitiveContains("stunt") || skill.name.localizedCaseInsensitiveContains("toss") || skill.name.localizedCaseInsensitiveContains("lib")
+                    || skill.name.localizedCaseInsensitiveContains("extension") || skill.category.localizedCaseInsensitiveContains("stunt")
             }
         }
 
@@ -134,16 +136,21 @@ final class OfficialSkillPickerViewModel: ObservableObject, BaseViewModel {
         case .levelAppropriate:
             // Match "Level Appropriate" but exclude "Advanced" and "Elite" variations
             skills = skills.filter {
-                let diff = $0.difficulty.lowercased()
-                return diff == "level appropriate"
-                    || (diff.contains("level appropriate") && !diff.contains("advanced")
-                        && !diff.contains("elite"))
+                // ⚡ Bolt Performance Optimization:
+                // Replaced `.lowercased()` with `.caseInsensitiveCompare()` and `.localizedCaseInsensitiveContains()`
+                // to avoid heap allocation overhead in this filter loop.
+                let diff = $0.difficulty
+                let isExactMatch = diff.caseInsensitiveCompare("level appropriate") == .orderedSame
+                let isPartialMatch = diff.localizedCaseInsensitiveContains("level appropriate") && !diff.localizedCaseInsensitiveContains("advanced") && !diff.localizedCaseInsensitiveContains("elite")
+                return isExactMatch || isPartialMatch
             }
         case .advanced:
             // Match skills containing "Advanced" but not "Elite"
             skills = skills.filter {
-                let diff = $0.difficulty.lowercased()
-                return diff.contains("advanced") && !diff.contains("elite")
+                // ⚡ Bolt Performance Optimization:
+                // Avoid `.lowercased()` allocations in the loop
+                let diff = $0.difficulty
+                return diff.localizedCaseInsensitiveContains("advanced") && !diff.localizedCaseInsensitiveContains("elite")
             }
         case .elite:
             // Match skills containing "Elite"
