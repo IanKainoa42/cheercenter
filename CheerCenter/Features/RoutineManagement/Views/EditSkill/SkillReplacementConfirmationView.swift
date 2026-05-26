@@ -101,7 +101,7 @@ struct SkillReplacementConfirmationView: View {
                 .disabled(isReplacing)
             }
         }
-        .interactiveDismissDisabled()
+        .interactiveDismissDisabled(isReplacing)
     }
     
     private func replaceSkill() {
