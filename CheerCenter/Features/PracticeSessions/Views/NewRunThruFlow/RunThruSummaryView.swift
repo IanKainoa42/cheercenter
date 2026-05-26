@@ -95,6 +95,8 @@ struct RunThruSummaryView: View {
                     .font(.subheadline)
                     .foregroundColor(.secondary)
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Hit Rate: \(String(format: "%.0f%%", summary.hitPercentage))")
 
             Divider()
 
@@ -109,6 +111,8 @@ struct RunThruSummaryView: View {
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Hits: \(summary.hitCount)")
 
                 VStack(spacing: 4) {
                     Text("\(summary.totalAttempts - summary.hitCount)")
@@ -119,6 +123,8 @@ struct RunThruSummaryView: View {
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Issues: \(summary.totalAttempts - summary.hitCount)")
 
                 VStack(spacing: 4) {
                     Text("\(summary.totalAttempts)")
@@ -128,6 +134,8 @@ struct RunThruSummaryView: View {
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Total: \(summary.totalAttempts)")
             }
         }
         .padding(AppConfiguration.UI.largePadding)
@@ -152,6 +160,7 @@ struct RunThruSummaryView: View {
                     RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                         .fill(sectionColor(for: item.section))
                         .frame(width: 4, height: 24)
+                        .accessibilityHidden(true)
 
                     Text(item.section)
                         .font(.subheadline)
@@ -172,6 +181,7 @@ struct RunThruSummaryView: View {
                         }
                     }
                     .frame(width: 80, height: 8)
+                    .accessibilityHidden(true)
 
                     Text("\(item.hits)/\(item.attempts)")
                         .font(.caption)
@@ -179,6 +189,8 @@ struct RunThruSummaryView: View {
                         .foregroundColor(.secondary)
                         .frame(width: 40, alignment: .trailing)
                 }
+                .accessibilityElement(children: .combine)
+                .accessibilityValue("\(item.hits) out of \(item.attempts)")
             }
         }
         .padding()
