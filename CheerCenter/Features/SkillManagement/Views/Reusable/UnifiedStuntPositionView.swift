@@ -63,7 +63,7 @@ struct UnifiedStuntPositionView: View {
                 .disabled(!canAssign || isAssigning)
             }
         }
-        .interactiveDismissDisabled()
+        .interactiveDismissDisabled(isAssigning)
         .onAppear {
             // Configure context and team for smart naming
             stuntGroupState.context = viewContext

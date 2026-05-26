@@ -87,7 +87,7 @@ struct CreateSequenceFromSkillsView: View {
                     .disabled(sequenceName.isEmpty || isCreating)
                 }
             }
-            .interactiveDismissDisabled()
+            .interactiveDismissDisabled(isCreating)
         }
     }
     
