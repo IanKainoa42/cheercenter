@@ -99,7 +99,6 @@ struct AthleteSelectionSheet: View {
                     assignButton
                 }
             }
-            .interactiveDismissDisabled()
         }
     }
 
