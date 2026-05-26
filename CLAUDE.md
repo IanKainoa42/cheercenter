@@ -14,9 +14,14 @@ F5                                            # Build & run (with debug config s
 swiftlint                                     # Check lint issues
 swiftlint --fix                               # Auto-fix lint issues
 
-# Testing
-xcodebuild test -project CheerCenter.xcodeproj -scheme CheerCenter -destination 'platform=iOS Simulator,name=iPhone 15'
+# Build check (no simulator installed locally — see note below)
+xcodebuild -project CheerCenter.xcodeproj -scheme CheerCenter -destination 'generic/platform=iOS Simulator' build
+
+# Testing (requires an installed simulator; CI uses iPhone 17 Pro)
+xcodebuild test -project CheerCenter.xcodeproj -scheme CheerCenter -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
 ```
+
+> **Simulators:** No simulators are installed on the dev Mac. Use `generic/platform=iOS Simulator` for build-only checks. Tests need a booted simulator and run in CI (`macos-latest`, iPhone 17 Pro).
 
 ## Feature-Specific Documentation
 
@@ -97,6 +102,15 @@ xcodebuild test -project CheerCenter.xcodeproj -scheme CheerCenter -only-testing
 
 ## Architecture
 
+### Swift Package Dependencies
+
+Two first-party remote SPM packages are resolved into the project (both owned by `IanKainoa42`):
+
+- **`CheerRulesKit`** (`github.com/IanKainoa42/CheerRulesKit`) — the cheer domain/scoring rules engine. Imported in ~70 files. Provides the canonical domain types: `SkillTier`, `PerformanceStatus`, scoring difficulty categories (`RoutineDifficultyCategoryType` — use this, NOT a local `SkillCategory`, inside the CheerCenter module), and the rule tables behind the scoring calculators. Core Data models and scoring services lean on it heavily.
+- **`SwiftAppKit`** (`github.com/IanKainoa42/SwiftAppKit`, resolves as `SwiftIanKit`) — shared app/UI utilities.
+
+**Footgun — both are branch-tracked (`kind = branch`, `main`), not pinned to a version.** Every package resolve pulls the latest upstream commit. An unrelated local build can break because `CheerRulesKit` changed upstream with no version bump. If a build fails in domain/scoring code you didn't touch, suspect an upstream package change before debugging local code.
+
 ### MVVM + Service Layer Pattern
 
 The codebase follows a strict MVVM architecture with an additional service layer:
@@ -146,6 +160,7 @@ Features/{FeatureName}/
 - `CompetitionManagement/` - Competition tracking, results
 - `Analytics/` - Performance analytics, statistics
 - `Settings/` - App configuration
+- `Redesign/` - **Parallel redesigned UI tree** (App/Home/Practice/Routine/Team/Services). Gated behind the `useRedesignedUI` feature flag in `App/Views/ContentView.swift` — `ContentView` branches between the legacy UI and this tree. When touching navigation/root UI, check which path the flag selects.
 
 ### Dependency Injection
 

@@ -64,3 +64,11 @@ patch*.diff
 
 # Cursor agent planning files
 .cursor/plans/
+
+# Agent/PR workspace artifacts (must not be committed — see CLAUDE.md Commit Hygiene)
+pr_body.txt
+pr_description.txt
+plan.md
+commit_msg.txt
+settings.txt
+cheercenter_tasks.json
