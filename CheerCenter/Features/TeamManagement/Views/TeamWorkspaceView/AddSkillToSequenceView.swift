@@ -190,7 +190,7 @@ struct AddSkillToSequenceView: View {
                     .environmentObject(skillViewModel)
                 }
             }
-            .interactiveDismissDisabled(selectedSkill != nil)
+
         }
     }
 }
