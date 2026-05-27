@@ -125,7 +125,7 @@ struct StuntSkillCardActions: View {
     var body: some View {
         Button(action: onManageAssignments) {
             HStack(spacing: 4) {
-                Image(systemName: "plus.circle")
+                Image(systemName: "person.3.fill")
                 Text("Assign Groups")
             }
             .font(.subheadline)

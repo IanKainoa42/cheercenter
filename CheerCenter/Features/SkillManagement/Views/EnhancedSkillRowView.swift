@@ -119,22 +119,21 @@ struct EnhancedSkillRowView: View {
 
     private var trailingActions: some View {
         HStack(spacing: 8) {
-            if skillViewModel.isStuntOrTossSkill(skill) {
-                Button(
-                    action: onAssignAthletes
-                ) {
-                    HStack(spacing: 4) {
-                        Image(systemName: "person.3.fill")
-                            .font(.caption)
-                        Text("Groups")
-                            .font(.caption)
-                            .fontWeight(.medium)
-                    }
+            Button(
+                action: onAssignAthletes
+            ) {
+                let isStunt = skillViewModel.isStuntOrTossSkill(skill)
+                HStack(spacing: 4) {
+                    Image(systemName: isStunt ? "person.3.fill" : "person.fill")
+                        .font(.caption)
+                    Text(isStunt ? "Assign Groups" : "Assign Athletes")
+                        .font(.caption)
+                        .fontWeight(.medium)
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .foregroundColor(AppConfiguration.Colors.primary)
             }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .foregroundColor(AppConfiguration.Colors.primary)
             Button(
                 action: onEdit
             ) {
