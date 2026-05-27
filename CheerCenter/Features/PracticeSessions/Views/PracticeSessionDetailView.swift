@@ -137,10 +137,6 @@ struct PracticeSessionDetailView: View {
                 .environmentObject(stuntGroupViewModel)
             }
         }
-        .overlay {
-            if practiceSessionViewModel.viewState.isLoading {
-                LoadingOverlayView(message: "Syncing...")
-            }
-        }
+        .loadingOverlay(isLoading: practiceSessionViewModel.viewState.isLoading, message: "Syncing...")
     }
 }
