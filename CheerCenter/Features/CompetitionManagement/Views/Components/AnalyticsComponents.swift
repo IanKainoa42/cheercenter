@@ -64,6 +64,8 @@ struct GapAnalysisBar: View {
             .frame(height: 8)
         }
         .padding(.vertical, 4)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(item.category.rawValue): \(String(format: "%.2f", item.displayCurrent)) earned, \(String(format: "%.2f", item.lost)) lost")
     }
 }
 
@@ -216,6 +218,8 @@ struct PriorityTargetRow: View {
         .padding()
         .background(AppConfiguration.Colors.secondaryBackground)
         .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(rank), \(item.group.rawValue), \(item.category.rawValue): \(String(format: "%.2f", item.lost)) points lost")
     }
 
     private var rankColor: Color {

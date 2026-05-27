@@ -186,6 +186,8 @@ private struct TrendRow: View {
                 .fontWeight(.semibold)
                 .foregroundColor(isImproving ? .green : .red)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(trend.category.rawValue), \(isImproving ? "Improving" : "Declining") by \(String(format: "%.2f", abs(trend.trend)))")
     }
 }
 
