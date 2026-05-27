@@ -144,6 +144,7 @@ struct AddAthleteView: View {
             },
             errorMessage: errorMessage,
             isProcessing: isLoading,
+            hasUnsavedChanges: addMode == .single ? (!firstName.isEmpty || !lastName.isEmpty) : true,
             primaryAction: {
                 Task {
                     if addMode == .single {
