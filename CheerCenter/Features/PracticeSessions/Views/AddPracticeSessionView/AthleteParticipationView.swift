@@ -69,12 +69,15 @@ struct AthleteParticipationView: View {
             if lhs.sectionOrder != rhs.sectionOrder {
                 return lhs.sectionOrder < rhs.sectionOrder
             }
-            let leftName = (lhs.sectionName ?? lhs.name ?? "").lowercased()
-            let rightName = (rhs.sectionName ?? rhs.name ?? "").lowercased()
-            if leftName == rightName {
+            let leftName = (lhs.sectionName ?? lhs.name ?? "")
+            let rightName = (rhs.sectionName ?? rhs.name ?? "")
+            // ⚡ Bolt: Use caseInsensitiveCompare to prevent expensive string allocations during sorting
+            let comparison = leftName.caseInsensitiveCompare(rightName)
+
+            if comparison == .orderedSame {
                 return (lhs.name ?? "") < (rhs.name ?? "")
             }
-            return leftName < rightName
+            return comparison == .orderedAscending
         }
 
         // ⚡ Bolt: Single pass aggregation instead of Dictionary(grouping:) + map + sorted
