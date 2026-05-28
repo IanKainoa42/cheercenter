@@ -118,7 +118,7 @@ struct StuntGroupSelectionSheet: View {
                 }
             }
         }
-        .interactiveDismissDisabled()
+
     }
 
     private var headerView: some View {
