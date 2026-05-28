@@ -66,6 +66,7 @@ struct EnhancedAthleteRowView: View {
         }
         .buttonStyle(.plain)
         .disabled(!isMultiSelectMode && !skillStats.hasSkills)
+        .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
         .accessibilityHint(isMultiSelectMode ? "Toggles athlete selection" : (skillStats.hasSkills ? "Expands or collapses skill details" : ""))
         .accessibilityAddTraits((isMultiSelectMode || skillStats.hasSkills) ? (isSelected && isMultiSelectMode ? [.isButton, .isSelected] : [.isButton]) : [])
         .contextMenu {
