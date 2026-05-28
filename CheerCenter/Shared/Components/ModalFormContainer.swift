@@ -9,6 +9,7 @@ public struct ModalFormContainer<Content: View>: View {
     var errorMessage: String?
     var isProcessing: Bool = false
     var embedInNavigationStack: Bool = true
+    var hasUnsavedChanges: Bool = false
     let primaryAction: () -> Void
     private let content: Content
 
@@ -23,6 +24,7 @@ public struct ModalFormContainer<Content: View>: View {
         errorMessage: String? = nil,
         isProcessing: Bool = false,
         embedInNavigationStack: Bool = true,
+        hasUnsavedChanges: Bool = false,
         primaryAction: @escaping () -> Void,
         @ViewBuilder content: () -> Content
     ) {
@@ -34,6 +36,7 @@ public struct ModalFormContainer<Content: View>: View {
         self.errorMessage = errorMessage
         self.isProcessing = isProcessing
         self.embedInNavigationStack = embedInNavigationStack
+        self.hasUnsavedChanges = hasUnsavedChanges
         self.primaryAction = primaryAction
         self.content = content()
     }
@@ -92,7 +95,7 @@ public struct ModalFormContainer<Content: View>: View {
                 NavigationStack {
                     formContent
                 }
-                .interactiveDismissDisabled() // Prevent accidental swipe-to-dismiss data loss
+                .interactiveDismissDisabled(hasUnsavedChanges || isProcessing) // Prevent accidental swipe-to-dismiss data loss
             } else {
                 formContent
             }

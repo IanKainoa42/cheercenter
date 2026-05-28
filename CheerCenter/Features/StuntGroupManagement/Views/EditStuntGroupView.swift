@@ -35,6 +35,7 @@ struct EditStuntGroupView: View {
             errorMessage: stuntGroupState.criticalValidationMessage,
             isProcessing: viewModel.viewState.isLoading,
             embedInNavigationStack: false,
+            hasUnsavedChanges: viewModel.hasChanges,
             primaryAction: saveStuntGroup
         ) {
             StuntGroupFormContent(

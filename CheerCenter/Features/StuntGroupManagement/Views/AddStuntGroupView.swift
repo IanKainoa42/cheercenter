@@ -27,6 +27,7 @@ struct AddStuntGroupView: View {
             leadingAction: { dismiss() },
             errorMessage: viewModel.viewState.error?.localizedDescription,
             isProcessing: viewModel.viewState.isLoading,
+            hasUnsavedChanges: viewModel.hasAnyAssignments,
             primaryAction: saveStuntGroup
         ) {
             StuntGroupFormContent(
