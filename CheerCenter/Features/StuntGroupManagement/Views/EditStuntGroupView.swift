@@ -8,9 +8,6 @@ struct EditStuntGroupView: View {
 
     @State private var showingDeleteConfirmation = false
 
-    // Optional environment value to detect if we are presented modally (approximate)
-    @Environment(\.isPresented) var isPresented
-
     /// Directly observe the nested state so SwiftUI re-evaluates the button disabled state.
     @ObservedObject private var stuntGroupState: StuntGroupState
 

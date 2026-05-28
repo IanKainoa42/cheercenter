@@ -5,7 +5,6 @@ struct StuntGroupManagementView: View {
     let team: Team
     @EnvironmentObject var stuntGroupViewModel: StuntGroupViewModel
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.isPresented) private var isPresented
     @State private var showingAddStuntGroup = false
     @State private var showingDeleteError = false
     @State private var deleteErrorMessage = ""
@@ -23,14 +22,6 @@ struct StuntGroupManagementView: View {
         .navigationTitle("Stunt Groups")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if isPresented {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") {
-                        dismiss()
-                    }
-                }
-            }
-
             ToolbarItem(placement: .primaryAction) {
                 Button {
                     showingAddStuntGroup = true
