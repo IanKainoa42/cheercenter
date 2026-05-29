@@ -118,7 +118,7 @@ struct StuntGroupSelectionSheet: View {
                 }
             }
         }
-        .interactiveDismissDisabled()
+        .interactiveDismissDisabled(hasChanges)
     }
 
     private var headerView: some View {
@@ -135,6 +135,10 @@ struct StuntGroupSelectionSheet: View {
 
     private var footerView: some View {
         Text("Selected groups will be assigned to \(targetName ?? "this skill").")
+    }
+
+    private var hasChanges: Bool {
+        selectedGroups != initialSelectedGroups
     }
 
     private var areAllSelected: Bool {

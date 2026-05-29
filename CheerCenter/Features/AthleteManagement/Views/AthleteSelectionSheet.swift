@@ -99,7 +99,7 @@ struct AthleteSelectionSheet: View {
                     assignButton
                 }
             }
-            .interactiveDismissDisabled()
+            .interactiveDismissDisabled(hasChanges)
         }
     }
 
@@ -134,6 +134,10 @@ struct AthleteSelectionSheet: View {
         .fontWeight(.bold)
         .disabled(localSelectedAthletes.isEmpty && initialSelectedAthletes.isEmpty)
 
+    }
+
+    private var hasChanges: Bool {
+        localSelectedAthletes != initialSelectedAthletes
     }
 
     private var areAllSelected: Bool {
