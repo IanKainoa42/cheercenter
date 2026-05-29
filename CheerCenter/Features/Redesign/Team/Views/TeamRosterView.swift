@@ -57,7 +57,7 @@ struct TeamRosterView: View {
             }
 
             if viewModel.athletes.isEmpty {
-                emptyState(message: "No athletes yet. Tap + to add one.")
+                CompactEmptyStateView(message: "No athletes yet. Tap + to add one.")
             } else {
                 ForEach(viewModel.athletes) { athlete in
                     AthleteRowView(athlete: athlete)
@@ -94,7 +94,7 @@ struct TeamRosterView: View {
             }
 
             if viewModel.stuntGroups.isEmpty {
-                emptyState(message: "No stunt groups configured. Tap + to create one.")
+                CompactEmptyStateView(message: "No stunt groups configured. Tap + to create one.")
             } else {
                 ForEach(viewModel.stuntGroups) { group in
                     StuntGroupCardView(stuntGroup: group)
@@ -128,12 +128,4 @@ struct TeamRosterView: View {
     }
 
     // MARK: - Helpers
-
-    private func emptyState(message: String) -> some View {
-        Text(message)
-            .font(.system(size: 14))
-            .foregroundColor(RedesignColors.textTertiary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, 8)
-    }
 }

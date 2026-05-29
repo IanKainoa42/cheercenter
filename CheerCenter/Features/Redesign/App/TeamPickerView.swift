@@ -35,7 +35,12 @@ struct TeamPickerView: View {
                 // Team list or empty state
                 if teams.isEmpty {
                     Spacer()
-                    emptyStateView
+                    EmptyStateView(
+                        systemImage: "person.3",
+                        title: "No teams yet",
+                        message: "Tap Create New Team below to add your first team.",
+                        iconColor: RedesignColors.textTertiary
+                    ) {}
                     Spacer()
                 } else {
                     ScrollView {
@@ -92,22 +97,6 @@ struct TeamPickerView: View {
             .disabled(newTeamName.trimmingCharacters(in: .whitespaces).isEmpty)
         } message: {
             Text("Enter a name and select a level for your team.")
-        }
-    }
-
-    private var emptyStateView: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "person.3")
-                .font(.system(size: 44))
-                .foregroundColor(RedesignColors.textTertiary)
-            Text("No teams yet")
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundColor(RedesignColors.textSecondary)
-            Text("Tap Create New Team below to add your first team.")
-                .font(.system(size: 14))
-                .foregroundColor(RedesignColors.textTertiary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 40)
         }
     }
 
