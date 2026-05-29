@@ -214,6 +214,7 @@ struct CollapsibleDeductionCard: View {
                         onDelete()
                     }) {
                         Image(systemName: "trash")
+                            .accessibilityHidden(true)
                             .font(.system(size: 14))
                             .foregroundColor(AppConfiguration.Colors.error)
                             .padding(AppConfiguration.UI.smallPadding)

@@ -26,6 +26,7 @@ struct ExpandableStuntGroupRowView: View {
             HStack(spacing: 8) {
                 Button(action: onToggleExpansion) {
                     Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
+                        .accessibilityHidden(true)
                         .font(.caption)
                         .foregroundColor(.secondary)
                         .frame(minWidth: 44, minHeight: 44)
@@ -39,11 +40,13 @@ struct ExpandableStuntGroupRowView: View {
                 Button(action: onToggleSelection) {
                     if isSelected {
                         Image(systemName: "checkmark.circle.fill")
+                            .accessibilityHidden(true)
                             .foregroundColor(AppConfiguration.Colors.primary)
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                     } else {
                         Image(systemName: "circle")
+                            .accessibilityHidden(true)
                             .foregroundColor(.gray)
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())

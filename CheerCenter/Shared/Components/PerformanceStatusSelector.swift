@@ -91,6 +91,7 @@ struct PerformanceStatusSelector: View {
         case .capsule:
             HStack(spacing: AppConfiguration.UI.smallPadding - 2) {
                 Image(systemName: type.iconName)
+                    .accessibilityHidden(true)
                     .font(.caption)
                 Text(type.rawValue)
                     .font(.caption)
@@ -108,6 +109,7 @@ struct PerformanceStatusSelector: View {
         case .card:
             VStack(spacing: 4) {
                 Image(systemName: type.iconName)
+                    .accessibilityHidden(true)
                     .font(.headline)
                     .foregroundColor(selection == type ? .white : type.color)
 

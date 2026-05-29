@@ -121,6 +121,7 @@ struct DeductionEditorView: View {
             }) {
                 HStack(spacing: 4) {
                     Image(systemName: "trash")
+                        .accessibilityHidden(true)
                         .font(.system(size: 14, weight: .bold))
                     if onDone != nil {
                         Text("Delete")
@@ -148,6 +149,7 @@ struct DeductionEditorView: View {
                 }) {
                     HStack(spacing: 4) {
                         Image(systemName: "checkmark")
+                            .accessibilityHidden(true)
                             .font(.system(size: 14, weight: .bold))
                         Text("Done")
                             .font(.caption)

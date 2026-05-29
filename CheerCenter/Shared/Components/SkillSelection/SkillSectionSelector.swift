@@ -70,6 +70,7 @@ struct SkillSectionSelector: View {
                 Button(action: onToggleExpanded) {
                     HStack {
                         Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
+                            .accessibilityHidden(true)
                             .font(.subheadline)
                             .foregroundColor(.secondary)
 
@@ -115,6 +116,7 @@ struct SkillSectionSelector: View {
                             }
 
                             Image(systemName: allSelected ? "checkmark.circle.fill" : "circle")
+                                .accessibilityHidden(true)
                                 .foregroundColor(allSelected ? AppConfiguration.Colors.primary : AppConfiguration.Colors.secondaryText)
                                 .font(.body)
                         }

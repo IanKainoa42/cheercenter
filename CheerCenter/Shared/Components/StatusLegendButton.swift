@@ -22,6 +22,7 @@ struct StatusLegendButton<Legend: View>: View {
             showingLegend = true
         } label: {
             Image(systemName: "info.circle")
+                .accessibilityHidden(true)
                 .font(.body)
                 .foregroundColor(.secondary)
         }
