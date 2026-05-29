@@ -4,7 +4,7 @@ struct TickerHelpView: View {
     @Environment(\.dismiss) var dismiss
 
     var body: some View {
-        NavigationView {
+        NavigationStack {
             List {
                 SwiftUI.Section(header: Text("Categories")) {
                     helpRow(
