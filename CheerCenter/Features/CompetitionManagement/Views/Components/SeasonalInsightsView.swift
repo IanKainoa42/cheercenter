@@ -54,15 +54,11 @@ struct SeasonalInsightsView: View {
     // MARK: - Empty State
 
     private var emptyStateView: some View {
-        VStack(spacing: 8) {
-            Image(systemName: "trophy.circle")
-                .font(.largeTitle)
-                .foregroundColor(.secondary.opacity(0.5))
-            Text("Add competitions to see insights")
-                .font(.subheadline)
-                .foregroundColor(.secondary)
-        }
-        .frame(maxWidth: .infinity)
+        CompactEmptyStateView(
+            message: "Add competitions to see insights",
+            systemImage: "trophy.circle",
+            style: .plain
+        )
         .padding()
     }
 
