@@ -24,6 +24,7 @@ struct BulkSelectionButton: View {
                 .foregroundColor(foregroundColor)
                 .frame(minWidth: 44, minHeight: 44, alignment: alignment)
                 .contentShape(Rectangle())
+                .accessibilityValue(isSelectedAll ? "All Selected" : "None Selected")
         }
     }
 }
