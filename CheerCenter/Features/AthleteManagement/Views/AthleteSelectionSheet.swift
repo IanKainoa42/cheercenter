@@ -99,7 +99,7 @@ struct AthleteSelectionSheet: View {
                     assignButton
                 }
             }
-            .interactiveDismissDisabled()
+            .interactiveDismissDisabled(localSelectedAthletes != initialSelectedAthletes)
         }
     }
 
