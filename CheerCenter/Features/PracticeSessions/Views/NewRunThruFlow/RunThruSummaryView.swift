@@ -220,6 +220,8 @@ struct RunThruSummaryView: View {
                 .foregroundColor(summary.totalDeduction > 0 ? .red : .green)
         }
         .padding()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Total Deductions, \(String(format: "%.2f", summary.totalDeduction)) points lost from execution")
         .background(AppConfiguration.Colors.cardBackground)
         .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
     }
@@ -240,6 +242,8 @@ struct RunThruSummaryView: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Issues, \(summary.problems.count) total")
 
             ForEach(summary.problems) { problem in
                 HStack {
@@ -281,6 +285,8 @@ struct RunThruSummaryView: View {
                         .foregroundColor(.red)
                 }
                 .padding(.vertical, 8)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(problem.skillName), \(problem.athleteName ?? problem.stuntGroupName ?? "Group"), \(problem.mistakeType.rawValue), \(String(format: "-%.2f", problem.deduction)) points")
 
                 if problem.id != summary.problems.last?.id {
                     Divider()
