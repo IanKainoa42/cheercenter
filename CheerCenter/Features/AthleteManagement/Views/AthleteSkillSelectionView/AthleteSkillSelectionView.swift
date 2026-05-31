@@ -48,8 +48,10 @@ struct AthleteSkillSelectionView: View {
             viewModel.loadData()
         }
         // Section Selection Alert
-        .alert(
-            "Select Section", isPresented: $viewModel.assignmentState.showingSaveConfirmation
+        .confirmationDialog(
+            "Select Section",
+            isPresented: $viewModel.assignmentState.showingSaveConfirmation,
+            titleVisibility: .visible
         ) {
             ForEach(viewModel.availableSections, id: \.self) { section in
                 Button(section) {
