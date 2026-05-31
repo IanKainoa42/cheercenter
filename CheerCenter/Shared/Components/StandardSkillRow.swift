@@ -63,7 +63,8 @@ struct StandardSkillRow: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(isExpanded ? "Collapse \(skill.name ?? "skill")" : "Expand \(skill.name ?? "skill")")
+                .accessibilityLabel(skill.name ?? "skill")
+                .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
             }
 
             // 2. Selection Indicator (Leading)

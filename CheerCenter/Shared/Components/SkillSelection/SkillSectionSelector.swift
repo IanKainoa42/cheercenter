@@ -87,7 +87,8 @@ struct SkillSectionSelector: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(.isButton)
-                .accessibilityLabel("\(section), \(isExpanded ? "expanded" : "collapsed")")
+                .accessibilityLabel("\(section)")
+                .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
                 .accessibilityHint("Toggles section visibility")
 
                 // Selection Toggle
@@ -127,8 +128,8 @@ struct SkillSectionSelector: View {
                     .buttonStyle(.plain)
                     .padding(.trailing, 8)
                     .accessibilityAddTraits(allSelected ? [.isButton, .isSelected] : [.isButton])
-                    .accessibilityLabel(allSelected ? "Deselect all skills in \(section)" : "Select all skills in \(section)")
-                    .accessibilityValue("\(selectedCount) of \(totalCount) selected")
+                    .accessibilityLabel("Select all skills in \(section)")
+                    .accessibilityValue(allSelected ? "All Selected" : "\(selectedCount) of \(totalCount) selected")
                 }
             }
             .background(AppConfiguration.Colors.secondaryBackground)

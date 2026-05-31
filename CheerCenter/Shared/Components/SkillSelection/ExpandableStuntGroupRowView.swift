@@ -33,7 +33,8 @@ struct ExpandableStuntGroupRowView: View {
                 }
                 .buttonStyle(PlainButtonStyle())
                 .accessibilityAddTraits(.isButton)
-                .accessibilityLabel(isExpanded ? "Collapse \(stuntGroup.name ?? "group")" : "Expand \(stuntGroup.name ?? "group")")
+                .accessibilityLabel("\(stuntGroup.name ?? "group")")
+                .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
 
                 // Group Selection Toggle
                 Button(action: onToggleSelection) {
@@ -51,7 +52,8 @@ struct ExpandableStuntGroupRowView: View {
                 }
                 .buttonStyle(PlainButtonStyle())
                 .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : [.isButton])
-                .accessibilityLabel(isSelected ? "Deselect \(stuntGroup.name ?? "group")" : "Select \(stuntGroup.name ?? "group")")
+                .accessibilityLabel("Select \(stuntGroup.name ?? "group")")
+                .accessibilityValue(isSelected ? "Selected" : "Not Selected")
 
                 Text(stuntGroup.name ?? "Unnamed Group")
                     .font(.caption)
