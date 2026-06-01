@@ -45,7 +45,7 @@ struct BulkSkillActionsView: View {
                     title: "Assign Athletes",
                     action: onAssignAthletes,
                     style: .primary,
-                    iconName: "person.3.fill"
+                    iconName: "person.fill"
                 )
                 .accessibilityLabel("Assign Athletes to Selected Skills")
 
