@@ -99,18 +99,10 @@ struct AthleteSkillSelectionView: View {
                 Text(errorMessage)
             }
         }
-        .overlay {
-            if viewModel.assignmentState.isAssigning {
-                ZStack {
-                    Color(uiColor: .systemBackground).opacity(0.7)
-                        .edgesIgnoringSafeArea(.all)
-                    LoadingStateView(message: "Assigning...")
-                        .padding()
-                        .background(AppConfiguration.Colors.background)
-                        .cornerRadius(AppConfiguration.UI.smallCornerRadius)
-                }
-            }
-        }
+        .loadingOverlay(
+            isLoading: viewModel.assignmentState.isAssigning,
+            message: "Assigning..."
+        )
     }
 
     private var isStuntOrTossSkill: Bool {
