@@ -121,7 +121,7 @@ struct MultiSkillAssignmentView: View {
                 .padding(.bottom, AppConfiguration.UI.smallPadding)
             }
         }
-        .interactiveDismissDisabled(isAssigning)
+        .interactiveDismissDisabled(isAssigning || !selectedAthletes.isEmpty)
     }
 
     private func performAssignment() {
