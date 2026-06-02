@@ -47,6 +47,10 @@ final class SessionFormViewModel: ObservableObject {
         validateForm().isEmpty
     }
 
+    var hasUnsavedChanges: Bool {
+        !focus.isEmpty || !notes.isEmpty || !reportedMistakes.isEmpty
+    }
+
     // MARK: - Initialization
 
     init(team: Team? = nil) {
