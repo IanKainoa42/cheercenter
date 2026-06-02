@@ -393,21 +393,11 @@ struct UnifiedSkillPickerView: View {
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
-        ToolbarItem(placement: .cancellationAction) {
-            if !(selectionMode == .single && !lastAddedSkillName.isEmpty) {
-                Button("Cancel") {
-                    dismiss()
-                }
-            }
-        }
-
         ToolbarItem(placement: .confirmationAction) {
-            if selectionMode == .single && !lastAddedSkillName.isEmpty {
-                Button("Done") {
-                    dismiss()
-                }
-                .fontWeight(.bold)
+            Button("Done") {
+                dismiss()
             }
+            .fontWeight(.bold)
         }
 
         ToolbarItem(placement: .navigationBarTrailing) {
