@@ -41,6 +41,51 @@ struct ExecutionScoreState {
     var runningTumbleSyncDeduction: Double = 0.0
 }
 
+extension ExecutionScoreState {
+    /// True when at least one execution deduction has been entered. Used to decide
+    /// whether to persist an `ExecutionScoreSheet` — an all-zero sheet would render
+    /// as a misleading "perfect execution" score for sessions that were never scored.
+    var hasAnyDeduction: Bool {
+        let total =
+            stuntBasesDeduction + stuntTopDeduction + stuntTransitionsDeduction + stuntSyncDeduction
+            + pyramidBasesDeduction + pyramidTopDeduction + pyramidTransitionsDeduction
+            + pyramidSyncDeduction
+            + tossTopDeduction + tossBasesDeduction + tossHeightDeduction
+            + jumpLegsDeduction + jumpArmsDeduction + jumpSyncDeduction
+            + standingTumbleApproachDeduction + standingTumbleBodyDeduction
+            + standingTumbleLandingsDeduction + standingTumbleSyncDeduction
+            + runningTumbleApproachDeduction + runningTumbleBodyDeduction
+            + runningTumbleLandingsDeduction + runningTumbleSyncDeduction
+        return total > 0
+    }
+
+    /// Copies the entered deductions onto a Core Data `ExecutionScoreSheet`.
+    func apply(to sheet: ExecutionScoreSheet) {
+        sheet.stuntBasesDeduction = stuntBasesDeduction
+        sheet.stuntTopDeduction = stuntTopDeduction
+        sheet.stuntTransitionsDeduction = stuntTransitionsDeduction
+        sheet.stuntSyncDeduction = stuntSyncDeduction
+        sheet.pyramidBasesDeduction = pyramidBasesDeduction
+        sheet.pyramidTopDeduction = pyramidTopDeduction
+        sheet.pyramidTransitionsDeduction = pyramidTransitionsDeduction
+        sheet.pyramidSyncDeduction = pyramidSyncDeduction
+        sheet.tossTopDeduction = tossTopDeduction
+        sheet.tossBasesDeduction = tossBasesDeduction
+        sheet.tossHeightDeduction = tossHeightDeduction
+        sheet.jumpLegsDeduction = jumpLegsDeduction
+        sheet.jumpArmsDeduction = jumpArmsDeduction
+        sheet.jumpSyncDeduction = jumpSyncDeduction
+        sheet.standingTumbleApproachDeduction = standingTumbleApproachDeduction
+        sheet.standingTumbleBodyDeduction = standingTumbleBodyDeduction
+        sheet.standingTumbleLandingsDeduction = standingTumbleLandingsDeduction
+        sheet.standingTumbleSyncDeduction = standingTumbleSyncDeduction
+        sheet.runningTumbleApproachDeduction = runningTumbleApproachDeduction
+        sheet.runningTumbleBodyDeduction = runningTumbleBodyDeduction
+        sheet.runningTumbleLandingsDeduction = runningTumbleLandingsDeduction
+        sheet.runningTumbleSyncDeduction = runningTumbleSyncDeduction
+    }
+}
+
 /// Manages scoring calculations for practice sessions
 @MainActor
 final class SessionScoringViewModel: ObservableObject {

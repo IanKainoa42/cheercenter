@@ -16,6 +16,9 @@ import SwiftIanKit
 struct SheetModifiers: ViewModifier {
     @Binding var activeSheet: UnifiedRoutineEditorView.ActiveSheet?
     @Binding var selectedSection: Int16?
+    @Binding var inspectorMode: InspectorMode
+    @Binding var selectedSkill: Skill?
+    @Binding var selectedSkills: Set<Skill>
     let sectionOrder: [Int16]
     let groupedSkills: [Int16: [Skill]]
     let routine: Routine
@@ -53,24 +56,6 @@ struct SheetModifiers: ViewModifier {
                         NavigationStack {
                             RoutineScoringView(team: team, isPresentedAsSheet: true)
                                 .environmentObject(skillViewModel)
-                        }
-                    }
-                case .sectionManagement:
-                    NavigationStack {
-                        SectionsSidebarView(
-                            routine: routine,
-                            sectionOrder: sectionOrder,
-                            groupedSkills: groupedSkills,
-                            selectedSection: $selectedSection
-                        ) { section in
-                            selectedSection = section
-                            activeSheet = nil
-                        }
-                        .toolbar {
-                            ToolbarItem(placement: .confirmationAction) {
-                                Button("Done") { activeSheet = nil }
-                                    .fontWeight(.bold)
-                            }
                         }
                     }
                 case .sectionManagement:

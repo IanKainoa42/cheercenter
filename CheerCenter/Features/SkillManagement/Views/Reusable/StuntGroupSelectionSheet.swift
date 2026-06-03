@@ -46,79 +46,100 @@ struct StuntGroupSelectionSheet: View {
             return displayGroups
         } else {
             return displayGroups.filter { group in
-                (group.name ?? "").localizedCaseInsensitiveContains(searchText)
-                    || (group.flyer?.name ?? "").localizedCaseInsensitiveContains(searchText)
-                    || (group.mainBase?.name ?? "").localizedCaseInsensitiveContains(searchText)
-                    || (group.sideBase?.name ?? "").localizedCaseInsensitiveContains(searchText)
-                    || (group.spotter?.name ?? "").localizedCaseInsensitiveContains(searchText)
-                    || (group.frontSpot?.name ?? "").localizedCaseInsensitiveContains(searchText)
+                matchesSearchText(group: group, searchText: searchText)
             }
         }
+    }
+    
+    private func matchesSearchText(group: StuntGroup, searchText: String) -> Bool {
+        let groupName = group.name ?? ""
+        let flyerName = group.flyer?.name ?? ""
+        let mainBaseName = group.mainBase?.name ?? ""
+        let sideBaseName = group.sideBase?.name ?? ""
+        let spotterName = group.spotter?.name ?? ""
+        let frontSpotName = group.frontSpot?.name ?? ""
+        
+        return groupName.localizedCaseInsensitiveContains(searchText)
+            || flyerName.localizedCaseInsensitiveContains(searchText)
+            || mainBaseName.localizedCaseInsensitiveContains(searchText)
+            || sideBaseName.localizedCaseInsensitiveContains(searchText)
+            || spotterName.localizedCaseInsensitiveContains(searchText)
+            || frontSpotName.localizedCaseInsensitiveContains(searchText)
     }
 
     var body: some View {
         NavigationStack {
-            Group {
-                if displayGroups.isEmpty {
-                    ListEmptyStateView(
-                        systemImage: "person.3.fill",
-                        title: "No Groups Found",
-                        message: "Create a stunt group to assign it."
-                    )
-                } else if filteredGroups.isEmpty && !searchText.isEmpty {
-                    ListEmptyStateView(
-                        systemImage: "magnifyingglass",
-                        title: "No Results",
-                        message: "No stunt groups found for \"\(searchText)\""
-                    )
-                } else {
-                    List {
-                        SwiftUI.Section(header: headerView, footer: footerView) {
-                            ForEach(filteredGroups, id: \.objectID) { group in
-                                StuntGroupSelectionRow(
-                                    group: group,
-                                    isSelected: selectedGroups.contains(group),
-                                    onToggle: {
-                                        toggleSelection(for: group)
-                                    }
-                                )
-                            }
+            contentView
+                .scrollDismissesKeyboard(.interactively)
+                .navigationTitle(title)
+                .navigationBarTitleDisplayMode(.inline)
+                .searchable(text: $searchText, prompt: "Search groups or athletes")
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel", action: onCancel)
+                    }
+
+                    ToolbarItem(placement: .confirmationAction) {
+                        confirmButton
+                    }
+                }
+        }
+        .interactiveDismissDisabled()
+    }
+    
+    @ViewBuilder
+    private var contentView: some View {
+        if displayGroups.isEmpty {
+            ListEmptyStateView(
+                systemImage: "person.3.fill",
+                title: "No Groups Found",
+                message: "Create a stunt group to assign it."
+            )
+        } else if filteredGroups.isEmpty && !searchText.isEmpty {
+            ListEmptyStateView(
+                systemImage: "magnifyingglass",
+                title: "No Results",
+                message: "No stunt groups found for \"\(searchText)\""
+            )
+        } else {
+            listView
+        }
+    }
+    
+    private var listView: some View {
+        List {
+            SwiftUI.Section(header: headerView, footer: footerView) {
+                ForEach(filteredGroups, id: \.objectID) { group in
+                    StuntGroupSelectionRow(
+                        group: group,
+                        isSelected: selectedGroups.contains(group),
+                        onToggle: {
+                            toggleSelection(for: group)
                         }
-                    }
-                    .listStyle(.plain)
-                }
-            }
-            .scrollDismissesKeyboard(.interactively)
-            .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $searchText, prompt: "Search groups or athletes")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel", action: onCancel)
-                }
-
-                ToolbarItem(placement: .confirmationAction) {
-                    let isClearing = selectedGroups.isEmpty && !initialSelectedGroups.isEmpty
-                    let actionWord = initialSelectedGroups.isEmpty ? "Assign" : "Update"
-                    let buttonTitle: String
-                    if isClearing {
-                        buttonTitle = "Clear Assignments"
-                    } else if selectedGroups.isEmpty {
-                        buttonTitle = actionWord
-                    } else {
-                        buttonTitle = "\(actionWord) \(selectedGroups.count) Group\(selectedGroups.count == 1 ? "" : "s")"
-                    }
-
-                    Button(buttonTitle) {
-                        onSelect(Array(selectedGroups))
-                    }
-                    .fontWeight(.bold)
-                    .disabled(selectedGroups.isEmpty && initialSelectedGroups.isEmpty)
-
+                    )
                 }
             }
         }
-        .interactiveDismissDisabled()
+        .listStyle(.plain)
+    }
+    
+    private var confirmButton: some View {
+        let isClearing = selectedGroups.isEmpty && !initialSelectedGroups.isEmpty
+        let actionWord = initialSelectedGroups.isEmpty ? "Assign" : "Update"
+        let buttonTitle: String
+        if isClearing {
+            buttonTitle = "Clear Assignments"
+        } else if selectedGroups.isEmpty {
+            buttonTitle = actionWord
+        } else {
+            buttonTitle = "\(actionWord) \(selectedGroups.count) Group\(selectedGroups.count == 1 ? "" : "s")"
+        }
+        
+        return Button(buttonTitle) {
+            onSelect(Array(selectedGroups))
+        }
+        .fontWeight(.bold)
+        .disabled(selectedGroups.isEmpty && initialSelectedGroups.isEmpty)
     }
 
     private var headerView: some View {

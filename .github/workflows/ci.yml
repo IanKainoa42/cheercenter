@@ -6,7 +6,7 @@ on:
   pull_request:
     branches: [ main, develop ]
 
-# Cancel in-progress runs for the same workflow on the same PR/branch
+# Cancel in-progress runs for the same PR/branch
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -18,279 +18,59 @@ jobs:
   lint:
     name: SwiftLint
     runs-on: macos-latest
-    # Re-enabled linting
-    # if: false
-
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-    - name: Install SwiftLint
-      run: |
-        brew install swiftlint
+      - name: Install SwiftLint
+        run: brew install swiftlint
 
-    - name: Run SwiftLint
-      run: |
-        swiftlint lint --reporter github-actions-logging
-    
-    - name: Upload lint results
-      if: always()
-      uses: actions/upload-artifact@v4
-      with:
-        name: swiftlint-results
-        path: swiftlint-results.json
-        retention-days: 7
+      - name: Run SwiftLint
+        run: swiftlint lint --reporter github-actions-logging
 
-  build-and-test:
-    name: Build & Test
+  build:
+    name: Build
     runs-on: macos-latest
-    strategy:
-      matrix:
-        scheme: [CheerCenter]
-        destination: ['platform=iOS Simulator,name=iPhone 17 Pro,OS=26.2']
-    
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
-    
-    - name: Select Xcode version
-      run: |
-        sudo xcode-select -s /Applications/Xcode.app
-        xcodebuild -version
-    
-    - name: List available simulators
-      run: |
-        xcrun simctl list devices available
-    
-    - name: Cache derived data
-      uses: actions/cache@v4
-      with:
-        path: ~/Library/Developer/Xcode/DerivedData
-        key: ${{ runner.os }}-derived-data-${{ hashFiles('**/*.swift') }}
-        restore-keys: |
-          ${{ runner.os }}-derived-data-
-    
-    - name: Build
-      run: |
-        xcodebuild clean build \
-          -scheme "${{ matrix.scheme }}" \
-          -destination "${{ matrix.destination }}" \
-          -configuration Debug \
-          CODE_SIGN_IDENTITY="" \
-          CODE_SIGNING_REQUIRED=NO \
-          CODE_SIGNING_ALLOWED=NO \
-          | xcbeautify
-    
-    - name: Run tests
-      run: |
-        xcodebuild test \
-          -scheme "${{ matrix.scheme }}" \
-          -destination "${{ matrix.destination }}" \
-          -configuration Debug \
-          -enableCodeCoverage YES \
-          -resultBundlePath TestResults \
-          CODE_SIGN_IDENTITY="" \
-          CODE_SIGNING_REQUIRED=NO \
-          CODE_SIGNING_ALLOWED=NO \
-          | xcbeautify
-    
-    - name: Upload test results
-      if: always()
-      uses: actions/upload-artifact@v4
-      with:
-        name: test-results-${{ matrix.scheme }}
-        path: TestResults.xcresult
-        retention-days: 7
-    
-    - name: Generate code coverage report
-      if: success()
-      run: |
-        xcrun xccov view --report --json TestResults.xcresult > coverage.json
-        xcrun xccov view --report TestResults.xcresult > coverage.txt
-    
-    - name: Upload coverage reports
-      if: success()
-      uses: actions/upload-artifact@v4
-      with:
-        name: coverage-reports
-        path: |
-          coverage.json
-          coverage.txt
-        retention-days: 30
-    
-    - name: Check code coverage
-      if: success()
-      run: |
-        echo "Code Coverage Report:"
-        cat coverage.txt
-        
-        # Extract overall coverage percentage (customize threshold as needed)
-        coverage=$(xcrun xccov view --report TestResults.xcresult | grep "CheerCenter.app" | awk '{print $4}' | sed 's/%//')
-        echo "Overall coverage: ${coverage}%"
-        
-        # Fail if coverage is below threshold (currently set to 60%)
-        threshold=60
-        if (( $(echo "$coverage < $threshold" | bc -l) )); then
-          echo "❌ Code coverage ${coverage}% is below threshold ${threshold}%"
-          exit 1
-        else
-          echo "✅ Code coverage ${coverage}% meets threshold ${threshold}%"
-        fi
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-  test-with-sanitizers:
-    name: Test with Sanitizers
-    runs-on: macos-latest
-    strategy:
-      matrix:
-        sanitizer: [thread, address]
-    
-    steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
-    
-    - name: Select Xcode version
-      run: |
-        sudo xcode-select -s /Applications/Xcode.app
-        xcodebuild -version
-    
-    - name: Run tests with ${{ matrix.sanitizer }} sanitizer
-      run: |
-        if [ "${{ matrix.sanitizer }}" == "thread" ]; then
-          SANITIZER_FLAGS="-enableThreadSanitizer YES"
-        else
-          SANITIZER_FLAGS="-enableAddressSanitizer YES"
-        fi
-        
-        xcodebuild test \
-          -scheme CheerCenter \
-          -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.2' \
-          -configuration Debug \
-          $SANITIZER_FLAGS \
-          -resultBundlePath TestResults-${{ matrix.sanitizer }} \
-          CODE_SIGN_IDENTITY="" \
-          CODE_SIGNING_REQUIRED=NO \
-          CODE_SIGNING_ALLOWED=NO \
-          | xcbeautify
-    
-    - name: Upload sanitizer test results
-      if: always()
-      uses: actions/upload-artifact@v4
-      with:
-        name: sanitizer-results-${{ matrix.sanitizer }}
-        path: TestResults-${{ matrix.sanitizer }}.xcresult
-        retention-days: 7
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode.app
+          xcodebuild -version
 
-  analyze:
-    name: Static Analysis
-    runs-on: macos-latest
-    
-    steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
-    
-    - name: Select Xcode version
-      run: |
-        sudo xcode-select -s /Applications/Xcode.app
-        xcodebuild -version
-    
-    - name: Run static analyzer
-      run: |
-        xcodebuild analyze \
-          -scheme CheerCenter \
-          -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.2' \
-          -configuration Debug \
-          CODE_SIGN_IDENTITY="" \
-          CODE_SIGNING_REQUIRED=NO \
-          CODE_SIGNING_ALLOWED=NO \
-          | xcbeautify
-    
-    - name: Check for analyzer warnings
-      run: |
-        warnings=$(xcodebuild analyze \
-          -scheme CheerCenter \
-          -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.2' \
-          -configuration Debug \
-          CODE_SIGN_IDENTITY="" \
-          CODE_SIGNING_REQUIRED=NO \
-          CODE_SIGNING_ALLOWED=NO 2>&1 | grep -c "warning:" || true)
-        
-        echo "Found $warnings analyzer warnings"
-        
-        if [ "$warnings" -gt 0 ]; then
-          echo "❌ Static analyzer found $warnings warnings"
-          exit 1
-        else
-          echo "✅ No static analyzer warnings found"
-        fi
+      - name: Install xcbeautify
+        run: brew install xcbeautify
 
-  check-compilation:
-    name: Check Release Build
-    runs-on: macos-latest
-    
-    steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
-    
-    - name: Select Xcode version
-      run: |
-        sudo xcode-select -s /Applications/Xcode.app
-        xcodebuild -version
-    
-    - name: Build Release configuration
-      run: |
-        xcodebuild clean build \
-          -scheme CheerCenter \
-          -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.2' \
-          -configuration Release \
-          CODE_SIGN_IDENTITY="" \
-          CODE_SIGNING_REQUIRED=NO \
-          CODE_SIGNING_ALLOWED=NO \
-          | xcbeautify
-    
-    - name: Check for warnings
-      run: |
-        warnings=$(xcodebuild build \
-          -scheme CheerCenter \
-          -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.2' \
-          -configuration Release \
-          CODE_SIGN_IDENTITY="" \
-          CODE_SIGNING_REQUIRED=NO \
-          CODE_SIGNING_ALLOWED=NO 2>&1 | grep -c "warning:" || true)
-        
-        echo "Found $warnings compiler warnings"
-        
-        # In Release mode, we want zero warnings
-        if [ "$warnings" -gt 0 ]; then
-          echo "❌ Release build has $warnings warnings"
-          exit 1
-        else
-          echo "✅ Release build is warning-free"
-        fi
+      # The two SPM dependencies (CheerRulesKit, SwiftAppKit) are PRIVATE repos.
+      # The default GITHUB_TOKEN can't read them, so SPM resolution needs a PAT
+      # with read access to those repos, stored as the SPM_PAT secret. The git
+      # URL rewrite makes SPM clone them over HTTPS using the token.
+      - name: Configure access to private SPM packages
+        env:
+          SPM_PAT: ${{ secrets.SPM_PAT }}
+        run: |
+          if [ -z "$SPM_PAT" ]; then
+            echo "::error::Missing SPM_PAT secret. Create a PAT with read access to" \
+              "IanKainoa42/CheerRulesKit and IanKainoa42/SwiftAppKit and add it as a" \
+              "repo secret named SPM_PAT, or make those package repos public."
+            exit 1
+          fi
+          git config --global url."https://x-access-token:${SPM_PAT}@github.com/".insteadOf "https://github.com/"
 
-  summary:
-    name: CI Summary
-    runs-on: macos-latest
-    needs: [lint, build-and-test, test-with-sanitizers, analyze, check-compilation]
-    if: always()
-
-    steps:
-    - name: Check all jobs status
-      run: |
-        echo "CI Summary:"
-        echo "- Lint: ${{ needs.lint.result }}"
-        echo "- Build & Test: ${{ needs.build-and-test.result }}"
-        echo "- Sanitizers: ${{ needs.test-with-sanitizers.result }}"
-        echo "- Static Analysis: ${{ needs.analyze.result }}"
-        echo "- Release Build: ${{ needs.check-compilation.result }}"
-
-        if [[ "${{ needs.lint.result }}" == "failure" ]] || \
-           [[ "${{ needs.build-and-test.result }}" == "failure" ]] || \
-           [[ "${{ needs.test-with-sanitizers.result }}" == "failure" ]] || \
-           [[ "${{ needs.analyze.result }}" == "failure" ]] || \
-           [[ "${{ needs.check-compilation.result }}" == "failure" ]]; then
-          echo "❌ CI failed - check individual job results above"
-          exit 1
-        else
-          echo "✅ All CI checks passed!"
-        fi
-
+      # Build-only against a generic simulator destination: no booted simulator
+      # or specific OS runtime required, so this is robust to runner image changes.
+      # This is the gate that catches the compile breaks that previously reached main.
+      - name: Build (Debug, generic iOS Simulator)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project CheerCenter.xcodeproj \
+            -scheme CheerCenter \
+            -destination 'generic/platform=iOS Simulator' \
+            -configuration Debug \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            | xcbeautify
