@@ -6,6 +6,11 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		1F503BC92FCFC42600A8D393 /* SwiftIanKit in Frameworks */ = {isa = PBXBuildFile; productRef = CC0000000000000000000001 /* SwiftIanKit */; };
+		1F503BCA2FCFC42600A8D393 /* CheerRulesKit in Frameworks */ = {isa = PBXBuildFile; productRef = CC0000000000000000000002 /* CheerRulesKit */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		1F8800312E6BCF4800B116C1 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -40,6 +45,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				1F503BCA2FCFC42600A8D393 /* CheerRulesKit in Frameworks */,
+				1F503BC92FCFC42600A8D393 /* SwiftIanKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -150,13 +157,13 @@
 			);
 			mainGroup = 1F477C6A2E6BCF4600B116C1;
 			minimizedProjectReferenceProxies = 1;
-			preferredProjectObjectVersion = 77;
-			productRefGroup = 1F477C742E6BCF4700B116C1 /* Products */;
-			projectDirPath = "";
 			packageReferences = (
 				CC0000000000000000000003 /* XCRemoteSwiftPackageReference "SwiftAppKit" */,
 				CC0000000000000000000004 /* XCRemoteSwiftPackageReference "CheerRulesKit" */,
 			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 1F477C742E6BCF4700B116C1 /* Products */;
+			projectDirPath = "";
 			projectRoot = "";
 			targets = (
 				1F477C722E6BCF4700B116C1 /* CheerCenter */,
