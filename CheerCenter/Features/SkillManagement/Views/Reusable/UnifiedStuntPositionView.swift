@@ -63,7 +63,7 @@ struct UnifiedStuntPositionView: View {
                 .disabled(!canAssign || isAssigning)
             }
         }
-        .interactiveDismissDisabled(isAssigning)
+        .interactiveDismissDisabled(isAssigning || hasUnsavedChanges)
         .onAppear {
             // Configure context and team for smart naming
             stuntGroupState.context = viewContext
@@ -85,9 +85,7 @@ struct UnifiedStuntPositionView: View {
 
     // MARK: - Computed Properties
 
-    private var canAssign: Bool {
-        guard stuntGroupState.isFormValid else { return false }
-
+    private var hasUnsavedChanges: Bool {
         if isEditing, let initial = initialAssignment {
             let initialName = initial.groupName?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false ? initial.groupName! : StuntGroupState.defaultGroupName
             let currentName = stuntGroupState.groupName.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -98,6 +96,16 @@ struct UnifiedStuntPositionView: View {
                    stuntGroupState.selectedMainBase != initial.mainBase ||
                    stuntGroupState.selectedSideBase != initial.sideBase ||
                    stuntGroupState.selectedFrontSpot != initial.frontSpot
+        } else {
+            return stuntGroupState.hasAnyAssignments || !stuntGroupState.shouldAutoUpdateName
+        }
+    }
+
+    private var canAssign: Bool {
+        guard stuntGroupState.isFormValid else { return false }
+
+        if isEditing {
+            return hasUnsavedChanges
         }
 
         return true
