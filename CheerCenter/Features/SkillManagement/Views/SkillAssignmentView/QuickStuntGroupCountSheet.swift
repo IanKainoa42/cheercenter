@@ -72,7 +72,7 @@ struct QuickStuntGroupCountSheet: View {
 
                 }
             }
-
+            .presentationDetents([.height(350), .medium])
         }
     }
 }
