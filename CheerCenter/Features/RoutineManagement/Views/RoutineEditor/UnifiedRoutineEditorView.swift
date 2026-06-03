@@ -90,6 +90,9 @@ struct UnifiedRoutineEditorView: View {
                 SheetModifiers(
                     activeSheet: $activeSheet,
                     selectedSection: $selectedSection,
+                    inspectorMode: $inspectorMode,
+                    selectedSkill: $selectedSkill,
+                    selectedSkills: $selectedSkills,
                     sectionOrder: sectionOrder,
                     groupedSkills: groupedSkills,
                     routine: routine,

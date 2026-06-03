@@ -113,10 +113,10 @@ struct SkillsListPanel: View {
                 Menu(
                     content: {
                         Button("Add Skill") {
-                            showingAddSkill = true
+                            activeSheet = .addSkill
                         }
                         Button("Bulk Add Skills") {
-                            showingBulkAdd = true
+                            activeSheet = .bulkAdd
                         }
                         Divider()
                         Button(isMultiSelectMode ? "Exit Multi-Select" : "Multi-Select") {
