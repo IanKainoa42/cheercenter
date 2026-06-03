@@ -43,6 +43,22 @@ jobs:
       - name: Install xcbeautify
         run: brew install xcbeautify
 
+      # The two SPM dependencies (CheerRulesKit, SwiftAppKit) are PRIVATE repos.
+      # The default GITHUB_TOKEN can't read them, so SPM resolution needs a PAT
+      # with read access to those repos, stored as the SPM_PAT secret. The git
+      # URL rewrite makes SPM clone them over HTTPS using the token.
+      - name: Configure access to private SPM packages
+        env:
+          SPM_PAT: ${{ secrets.SPM_PAT }}
+        run: |
+          if [ -z "$SPM_PAT" ]; then
+            echo "::error::Missing SPM_PAT secret. Create a PAT with read access to" \
+              "IanKainoa42/CheerRulesKit and IanKainoa42/SwiftAppKit and add it as a" \
+              "repo secret named SPM_PAT, or make those package repos public."
+            exit 1
+          fi
+          git config --global url."https://x-access-token:${SPM_PAT}@github.com/".insteadOf "https://github.com/"
+
       # Build-only against a generic simulator destination: no booted simulator
       # or specific OS runtime required, so this is robust to runner image changes.
       # This is the gate that catches the compile breaks that previously reached main.
