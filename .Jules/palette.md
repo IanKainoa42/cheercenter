@@ -21,3 +21,7 @@
 ## 2024-05-13 - Missing Accessibility Traits on Section Headers
 **Learning:** Reusable section header components (like `SectionHeader`) used throughout the app as titles for grouped content lack the `.isHeader` accessibility trait. This prevents screen reader users from effectively navigating the app by headings.
 **Action:** When creating reusable title or header components, always apply `.accessibilityAddTraits(.isHeader)` to ensure semantic navigation is preserved for VoiceOver users.
+
+## 2024-05-14 - Hiding decorative system icons in complex buttons
+**Learning:** Reusable button components that include both a text label and a visual system icon (`Image(systemName:)`) can result in VoiceOver reading the literal symbol name (e.g. "checkmark, Done") if not properly handled, even when the parent button has an accessibility label.
+**Action:** Always append `.accessibilityHidden(true)` to decorative system images within interactive components that already communicate their state or identity via text or manual accessibility labels.
