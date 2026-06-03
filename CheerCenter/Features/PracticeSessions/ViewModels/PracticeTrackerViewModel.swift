@@ -99,6 +99,10 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
         formViewModel.isFormValid
     }
 
+    var hasUnsavedChanges: Bool {
+        formViewModel.hasUnsavedChanges
+    }
+
     var teamAthletes: [Athlete] {
         formViewModel.teamAthletes
     }
