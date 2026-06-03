@@ -196,6 +196,7 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
 
     func resetForm() {
         formViewModel.resetForm()
+        executionScoreState = ExecutionScoreState()
         showingAddSession = false
         viewState.clearError()
     }
@@ -388,6 +389,9 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
         let sessionDate = self.formViewModel.sessionDate
         let focus = self.formViewModel.focus.isEmpty ? nil : self.formViewModel.focus
         let notes = self.formViewModel.notes.isEmpty ? nil : self.formViewModel.notes
+        // Capture the entered execution score (a value type) before crossing to the
+        // background context.
+        let executionScore = self.executionScoreState
 
         await withLoading(
             operation: {
@@ -395,7 +399,7 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
                     // Create service with background context
                     let practiceSessionService = PracticeSessionService(context: backgroundContext)
 
-                    return try practiceSessionService.createSessionWithPerformances(
+                    let session = try practiceSessionService.createSessionWithPerformances(
                         for: team,
                         date: sessionDate,
                         focus: focus,
@@ -403,6 +407,18 @@ final class PracticeTrackerViewModel: ObservableObject, BaseViewModel {
                         performances: mergedPerformances,
                         saveChanges: false // performInBackgroundAndSave handles the save
                     )
+
+                    // Persist the execution score sheet only when the coach actually
+                    // entered deductions, so unscored sessions stay nil (empty panel)
+                    // rather than showing a misleading perfect score.
+                    if executionScore.hasAnyDeduction {
+                        let sheet = ExecutionScoreSheet(context: backgroundContext)
+                        sheet.id = UUID()
+                        executionScore.apply(to: sheet)
+                        session.executionScore = sheet
+                    }
+
+                    return session
                 }
             },
             onSuccess: { (session: PracticeSession) in
