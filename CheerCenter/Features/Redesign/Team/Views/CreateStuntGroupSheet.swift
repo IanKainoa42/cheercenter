@@ -31,6 +31,7 @@ struct CreateStuntGroupSheet: View {
             createButton
         }
         .background(RedesignColors.cardBackground)
+        .interactiveDismissDisabled(!groupName.isEmpty || flyer != nil || mainBase != nil || sideBase != nil || frontSpot != nil || spotter != nil)
     }
 
     // MARK: - Header
