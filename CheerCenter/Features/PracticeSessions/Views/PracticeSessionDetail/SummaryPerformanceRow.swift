@@ -54,6 +54,12 @@ struct SummaryPerformanceRow: View {
                     }
                 }
             }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(
+                "\(representativePerformance.displayAthleteName), " +
+                (hasMultipleAttempts ? "\(hitCount) of \(allPerformances.count) hits, " : "") +
+                (hasDeductions ? "\(totalDeductions.formatted(.number.precision(.fractionLength(2)))) total deductions" : "All Hits")
+            )
             
             if hasMultipleAttempts {
                 Button(showingDetails ? "Hide Details" : "Show Details (\(allPerformances.count) attempts)") {

@@ -25,3 +25,7 @@
 ## 2024-05-14 - Hiding decorative system icons in complex buttons
 **Learning:** Reusable button components that include both a text label and a visual system icon (`Image(systemName:)`) can result in VoiceOver reading the literal symbol name (e.g. "checkmark, Done") if not properly handled, even when the parent button has an accessibility label.
 **Action:** Always append `.accessibilityHidden(true)` to decorative system images within interactive components that already communicate their state or identity via text or manual accessibility labels.
+
+## $(date +%Y-%m-%d) - VoiceOver Grouping on Complex SwiftUI Rows
+**Learning:** In complex SwiftUI rows with decoupled values (like `SummaryPerformanceRow` which has athlete name, fraction text, and formatted deductions text), VoiceOver reads them as disjointed elements by default. Standard practice for these analytical rows is to use `.accessibilityElement(children: .combine)` and an overridden `.accessibilityLabel` that weaves the conditionally rendered pieces into a smooth sentence.
+**Action:** Next time I work on complex summary or data rows in SwiftUI, I will check for un-combined text elements and combine them cleanly if multiple distinct labels would be confusing or noisy for a screen reader user.
