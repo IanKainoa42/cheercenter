@@ -28,13 +28,13 @@ struct LoadingStateView: View {
             if let message {
                 Text(message)
                     .font(.subheadline)
-                    .foregroundColor(AppConfiguration.Colors.secondaryText)
+                    .foregroundStyle(AppConfiguration.Colors.secondaryText)
             }
 
             if let secondaryMessage = secondaryMessage {
                 Text(secondaryMessage)
                     .font(.caption)
-                    .foregroundColor(AppConfiguration.Colors.secondaryText)
+                    .foregroundStyle(AppConfiguration.Colors.secondaryText)
             }
         }
         .accessibilityElement(children: .combine)

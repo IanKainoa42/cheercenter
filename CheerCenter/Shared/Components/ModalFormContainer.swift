@@ -54,7 +54,7 @@ public struct ModalFormContainer<Content: View>: View {
                 SwiftUI.Section {
                     Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
                         .font(.footnote)
-                        .foregroundColor(.red)
+                        .foregroundStyle(.red)
                         .multilineTextAlignment(.leading)
                         .accessibilityLabel("Error: \(errorMessage)")
                 }
