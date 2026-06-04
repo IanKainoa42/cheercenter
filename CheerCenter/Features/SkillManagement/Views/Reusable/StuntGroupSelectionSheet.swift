@@ -84,7 +84,7 @@ struct StuntGroupSelectionSheet: View {
                     }
                 }
         }
-        .interactiveDismissDisabled()
+        .interactiveDismissDisabled(selectedGroups != initialSelectedGroups)
     }
     
     @ViewBuilder
