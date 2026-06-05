@@ -10,19 +10,19 @@ import SwiftUI
 extension SkillCategoryConstants {
     /// Returns the color associated with a skill category
     static func color(for categoryName: String) -> Color {
-        let normalizedName = categoryName.lowercased()
 
-        if normalizedName.contains("stunt") || normalizedName.contains("coed") {
+
+        if categoryName.localizedCaseInsensitiveContains("stunt") || categoryName.localizedCaseInsensitiveContains("coed") {
             return .red
-        } else if normalizedName.contains("pyramid") {
+        } else if categoryName.localizedCaseInsensitiveContains("pyramid") {
             return .orange
-        } else if normalizedName.contains("toss") {
+        } else if categoryName.localizedCaseInsensitiveContains("toss") {
             return .yellow
-        } else if normalizedName.contains("jump") {
+        } else if categoryName.localizedCaseInsensitiveContains("jump") {
             return .green
-        } else if normalizedName.contains("running") {
+        } else if categoryName.localizedCaseInsensitiveContains("running") {
             return .blue
-        } else if normalizedName.contains("standing") {
+        } else if categoryName.localizedCaseInsensitiveContains("standing") {
             return .purple
         } else {
             // Default/Fallback color

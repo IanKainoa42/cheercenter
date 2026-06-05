@@ -116,12 +116,12 @@ struct PerformanceSeedingService {
         }
 
         // Last-resort heuristic for manually entered skills without category metadata.
-        let name = (skill.name ?? "").lowercased()
-        return name.contains("stunt")
-            || name.contains("pyramid")
-            || name.contains("basket")
-            || name.contains("rewind")
-            || name.contains("ball up")
+        let name = skill.name ?? ""
+        return name.localizedCaseInsensitiveContains("stunt")
+            || name.localizedCaseInsensitiveContains("pyramid")
+            || name.localizedCaseInsensitiveContains("basket")
+            || name.localizedCaseInsensitiveContains("rewind")
+            || name.localizedCaseInsensitiveContains("ball up")
     }
 
     private static func seedStuntOrToss(

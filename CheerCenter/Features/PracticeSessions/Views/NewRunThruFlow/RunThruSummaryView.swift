@@ -344,16 +344,16 @@ struct RunThruSummaryView: View {
     }
 
     private func sectionColor(for section: String) -> Color {
-        let lowercased = section.lowercased()
-        if lowercased.contains("stunt") || lowercased.contains("pyramid") {
+
+        if section.localizedCaseInsensitiveContains("stunt") || section.localizedCaseInsensitiveContains("pyramid") {
             return AppConfiguration.Colors.primary
-        } else if lowercased.contains("tumbling") {
+        } else if section.localizedCaseInsensitiveContains("tumbling") {
             return .purple
-        } else if lowercased.contains("toss") {
+        } else if section.localizedCaseInsensitiveContains("toss") {
             return .orange
-        } else if lowercased.contains("jump") {
+        } else if section.localizedCaseInsensitiveContains("jump") {
             return .green
-        } else if lowercased.contains("dance") {
+        } else if section.localizedCaseInsensitiveContains("dance") {
             return .pink
         } else {
             return .gray

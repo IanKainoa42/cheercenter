@@ -262,10 +262,10 @@ enum JumpType: String, CaseIterable {
     
     /// Determine jump type based on skill name analysis
     static func determineJumpType(from skillName: String) -> JumpType {
-        let lowercased = skillName.lowercased()
-        if lowercased.contains("sequence") || lowercased.contains("connected") {
+
+        if skillName.localizedCaseInsensitiveContains("sequence") || skillName.localizedCaseInsensitiveContains("connected") {
             return .connected
-        } else if lowercased.contains("formation") {
+        } else if skillName.localizedCaseInsensitiveContains("formation") {
             return .formation
         } else {
             return .individual

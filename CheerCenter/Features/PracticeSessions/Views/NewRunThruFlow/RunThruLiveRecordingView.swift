@@ -436,16 +436,16 @@ private struct SkillFlagButton: View, Equatable {
     }
 
     private var sectionColor: Color {
-        let sectionName = (skill.sectionName ?? "").lowercased()
-        if sectionName.contains("stunt") || sectionName.contains("pyramid") {
+        let sectionName = skill.sectionName ?? ""
+        if sectionName.localizedCaseInsensitiveContains("stunt") || sectionName.localizedCaseInsensitiveContains("pyramid") {
             return AppConfiguration.Colors.primary
-        } else if sectionName.contains("tumbling") {
+        } else if sectionName.localizedCaseInsensitiveContains("tumbling") {
             return .purple
-        } else if sectionName.contains("toss") {
+        } else if sectionName.localizedCaseInsensitiveContains("toss") {
             return .orange
-        } else if sectionName.contains("jump") {
+        } else if sectionName.localizedCaseInsensitiveContains("jump") {
             return .green
-        } else if sectionName.contains("dance") {
+        } else if sectionName.localizedCaseInsensitiveContains("dance") {
             return .pink
         } else {
             return .gray

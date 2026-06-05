@@ -396,15 +396,15 @@ struct TreeSectionView: View {
 
     private func derivedCategoryName(from sectionNames: [String]) -> String? {
         guard let sectionName = sectionNames.first else { return nil }
-        let lower = sectionName.lowercased()
-        if lower.contains("stunt") { return "Stunts" }
-        if lower.contains("pyramid") { return "Pyramid" }
-        if lower.contains("toss") { return "Tosses" }
-        if lower.contains("jump") { return "Jumps" }
-        if lower.contains("standing") { return "Standing Tumbling" }
-        if lower.contains("running") { return "Running Tumbling" }
-        if lower.contains("tumbling") { return "Tumbling" }
-        if lower.contains("combination") { return "Combinations & Other" }
+
+        if sectionName.localizedCaseInsensitiveContains("stunt") { return "Stunts" }
+        if sectionName.localizedCaseInsensitiveContains("pyramid") { return "Pyramid" }
+        if sectionName.localizedCaseInsensitiveContains("toss") { return "Tosses" }
+        if sectionName.localizedCaseInsensitiveContains("jump") { return "Jumps" }
+        if sectionName.localizedCaseInsensitiveContains("standing") { return "Standing Tumbling" }
+        if sectionName.localizedCaseInsensitiveContains("running") { return "Running Tumbling" }
+        if sectionName.localizedCaseInsensitiveContains("tumbling") { return "Tumbling" }
+        if sectionName.localizedCaseInsensitiveContains("combination") { return "Combinations & Other" }
         return nil
     }
 

@@ -462,8 +462,8 @@ struct UnifiedSkillPickerView: View {
     }
 
     private func isStuntCategory(_ category: String) -> Bool {
-        let lower = category.lowercased()
-        return lower.contains("stunt") || lower.contains("partner")
+
+        return category.localizedCaseInsensitiveContains("stunt") || category.localizedCaseInsensitiveContains("partner")
     }
 
     @discardableResult
@@ -543,15 +543,15 @@ struct UnifiedSkillPickerView: View {
     }
 
     private func isGroupBasedCategory(_ category: String) -> Bool {
-        let lower = category.lowercased()
-        return lower.contains("stunt") || lower.contains("toss")
-            || lower.contains("pyramid") || lower.contains("partner")
+
+        return category.localizedCaseInsensitiveContains("stunt") || category.localizedCaseInsensitiveContains("toss")
+            || category.localizedCaseInsensitiveContains("pyramid") || category.localizedCaseInsensitiveContains("partner")
     }
 
     private func unitsLabel(for category: String) -> String {
-        let lower = category.lowercased()
-        if lower.contains("stunt") || lower.contains("toss") || lower.contains("pyramid")
-            || lower.contains("partner") {
+
+        if category.localizedCaseInsensitiveContains("stunt") || category.localizedCaseInsensitiveContains("toss") || category.localizedCaseInsensitiveContains("pyramid")
+            || category.localizedCaseInsensitiveContains("partner") {
             return "Groups"
         }
         return "Athletes"

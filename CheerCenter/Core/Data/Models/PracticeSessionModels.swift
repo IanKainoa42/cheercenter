@@ -65,30 +65,30 @@ extension MistakeReport {
 // This extension adds Core Data-aware classification.
 extension SkillType {
     static func type(for skill: Skill) -> SkillType {
-        let sectionName = (skill.sectionName ?? "").lowercased()
-        let skillName = (skill.name ?? "").lowercased()
+        let sectionName = skill.sectionName ?? ""
+        let skillName = skill.name ?? ""
 
-        if sectionName.contains("tumbling")
-            || sectionName.contains("tumble")
-            || skillName.contains("tumbling")
-            || skillName.contains("tumble")
-            || skillName.contains("roundoff")
-            || skillName.contains("handspring")
-            || skillName.contains("tuck")
-            || skillName.contains("walkover")
-            || skillName.contains("cartwheel")
-            || skillName.contains("aerial")
-            || skillName.contains("standing")
-            || skillName.contains("running") {
+        if sectionName.localizedCaseInsensitiveContains("tumbling")
+            || sectionName.localizedCaseInsensitiveContains("tumble")
+            || skillName.localizedCaseInsensitiveContains("tumbling")
+            || skillName.localizedCaseInsensitiveContains("tumble")
+            || skillName.localizedCaseInsensitiveContains("roundoff")
+            || skillName.localizedCaseInsensitiveContains("handspring")
+            || skillName.localizedCaseInsensitiveContains("tuck")
+            || skillName.localizedCaseInsensitiveContains("walkover")
+            || skillName.localizedCaseInsensitiveContains("cartwheel")
+            || skillName.localizedCaseInsensitiveContains("aerial")
+            || skillName.localizedCaseInsensitiveContains("standing")
+            || skillName.localizedCaseInsensitiveContains("running") {
             return .tumbling
-        } else if sectionName.contains("stunt")
-            || sectionName.contains("pyramid") {
+        } else if sectionName.localizedCaseInsensitiveContains("stunt")
+            || sectionName.localizedCaseInsensitiveContains("pyramid") {
             return .stunting
-        } else if sectionName.contains("jump")
-            || sectionName.contains("leap") {
+        } else if sectionName.localizedCaseInsensitiveContains("jump")
+            || sectionName.localizedCaseInsensitiveContains("leap") {
             return .jumping
-        } else if sectionName.contains("dance")
-            || sectionName.contains("motion") {
+        } else if sectionName.localizedCaseInsensitiveContains("dance")
+            || sectionName.localizedCaseInsensitiveContains("motion") {
             return .dancing
         } else {
             return .other

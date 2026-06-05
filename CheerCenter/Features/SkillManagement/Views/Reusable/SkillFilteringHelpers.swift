@@ -14,19 +14,19 @@ struct SkillFilteringHelpers {
     /// Maps section name to default category name (String)
     /// Used for initial category selection based on section name
     static func getDefaultCategoryName(for sectionName: String) -> String {
-        let name = sectionName.lowercased()
 
-        if name.contains("running tumbling") {
+
+        if sectionName.localizedCaseInsensitiveContains("running tumbling") {
             return "Running Tumbling"
-        } else if name.contains("standing tumbling") {
+        } else if sectionName.localizedCaseInsensitiveContains("standing tumbling") {
             return "Standing Tumbling"
-        } else if name.contains("stunt") {
+        } else if sectionName.localizedCaseInsensitiveContains("stunt") {
             return "Stunt"
-        } else if name.contains("toss") {
+        } else if sectionName.localizedCaseInsensitiveContains("toss") {
             return "Toss"
-        } else if name.contains("jump") {
+        } else if sectionName.localizedCaseInsensitiveContains("jump") {
             return "Jump"
-        } else if name.contains("pyramid") {
+        } else if sectionName.localizedCaseInsensitiveContains("pyramid") {
             return "Pyramid"
         }
 

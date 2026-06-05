@@ -66,8 +66,8 @@ extension Skill {
     /// Check if a skill is a stunt/toss skill using derived category and heuristics
     var isStuntOrToss: Bool {
         if let name = self.name, OfficialSkillsData.shared.isJumpSkillName(name) {
-            let lowerName = name.lowercased()
-            if !lowerName.contains("toss") && !lowerName.contains("stunt") && !lowerName.contains("throw") {
+
+            if !name.localizedCaseInsensitiveContains("toss") && !name.localizedCaseInsensitiveContains("stunt") && !name.localizedCaseInsensitiveContains("throw") {
                 return false
             }
         }

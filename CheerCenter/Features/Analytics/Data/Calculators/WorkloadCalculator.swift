@@ -51,9 +51,9 @@ struct WorkloadCalculator {
             let sectionName = skill.sectionName ?? "Unknown"
 
             // Categorize by section name first (more reliable), then by skill name
-            let sectionLower = sectionName.lowercased()
 
-            if sectionLower.contains("stunt") || sectionLower.contains("opening") {
+
+            if sectionName.localizedCaseInsensitiveContains("stunt") || sectionName.localizedCaseInsensitiveContains("opening") {
                 // Stunt skills
                 if let stuntGroups = CoreDataSafetyUtils.safeGetObjects(skill.stuntGroups, as: StuntGroup.self),
                    !stuntGroups.isEmpty {
@@ -76,7 +76,7 @@ struct WorkloadCalculator {
                         section: sectionName
                     ))
                 }
-            } else if sectionLower.contains("standing tumbling") {
+            } else if sectionName.localizedCaseInsensitiveContains("standing tumbling") {
                 tumblingCount += 1
                 passes.append(PassAssignment(
                     passName: skillName,
@@ -84,7 +84,7 @@ struct WorkloadCalculator {
                     difficulty: difficulty,
                     section: sectionName
                 ))
-            } else if sectionLower.contains("running tumbling") || sectionLower.contains("tumbling") {
+            } else if sectionName.localizedCaseInsensitiveContains("running tumbling") || sectionName.localizedCaseInsensitiveContains("tumbling") {
                 tumblingCount += 1
                 passes.append(PassAssignment(
                     passName: skillName,
@@ -92,7 +92,7 @@ struct WorkloadCalculator {
                     difficulty: difficulty,
                     section: sectionName
                 ))
-            } else if sectionLower.contains("jump") {
+            } else if sectionName.localizedCaseInsensitiveContains("jump") {
                 jumpCount += 1
                 jumps.append(JumpAssignment(
                     jumpName: skillName,
@@ -100,14 +100,14 @@ struct WorkloadCalculator {
                     difficulty: difficulty,
                     section: sectionName
                 ))
-            } else if sectionLower.contains("pyramid") {
+            } else if sectionName.localizedCaseInsensitiveContains("pyramid") {
                 pyramidCount += 1
                 positions.append(PositionAssignment(
                     positionName: skillName,
                     section: sectionName,
                     importance: PositionImportance.determineImportance(for: .spotter, in: sectionName)
                 ))
-            } else if sectionLower.contains("toss") || sectionLower.contains("basket") {
+            } else if sectionName.localizedCaseInsensitiveContains("toss") || sectionName.localizedCaseInsensitiveContains("basket") {
                 if let stuntGroups = CoreDataSafetyUtils.safeGetObjects(skill.stuntGroups, as: StuntGroup.self),
                    !stuntGroups.isEmpty {
                     tossCount += stuntGroups.count

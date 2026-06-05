@@ -34,20 +34,20 @@ public struct SkillTypeBadge: View {
     }
 
     private var badgeColor: Color {
-        let normalizedType = type.lowercased()
-        if normalizedType.contains("stunt") {
+
+        if type.localizedCaseInsensitiveContains("stunt") {
             return AppConfiguration.Colors.primary
-        } else if normalizedType.contains("pyramid") {
+        } else if type.localizedCaseInsensitiveContains("pyramid") {
             return .purple
-        } else if normalizedType.contains("toss") {
+        } else if type.localizedCaseInsensitiveContains("toss") {
             return .orange
-        } else if normalizedType.contains("standing") {
+        } else if type.localizedCaseInsensitiveContains("standing") {
             return .green
-        } else if normalizedType.contains("running") {
+        } else if type.localizedCaseInsensitiveContains("running") {
             return .teal
-        } else if normalizedType.contains("jump") {
+        } else if type.localizedCaseInsensitiveContains("jump") {
             return .pink
-        } else if normalizedType.contains("dance") {
+        } else if type.localizedCaseInsensitiveContains("dance") {
             return .red
         } else {
             return .gray
