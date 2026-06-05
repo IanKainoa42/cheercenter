@@ -90,6 +90,8 @@ private struct SessionDataPoint: View {
             RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius)
                 .fill(AppConfiguration.Colors.secondaryBackground)
         )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(Int(dataPoint.hitRate * 100)) percent hit rate on \(dataPoint.date.formatted(date: .abbreviated, time: .omitted))")
     }
 
     private func hitRateColor(_ hitRate: Double) -> Color {
