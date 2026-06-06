@@ -58,11 +58,10 @@ struct TeamWorkspaceView: View {
                     practiceTab
                     competitionTab
                 }
-                .overlay {
-                    if let message = viewModel.loadingMessage {
-                        LoadingOverlayView(message: message)
-                    }
-                }
+                .loadingOverlay(
+                    isLoading: viewModel.loadingMessage != nil,
+                    message: viewModel.loadingMessage ?? "Loading..."
+                )
 
                 if let score = viewModel.scoringEngine.currentScore {
                     if shouldShowTicker {

@@ -13,15 +13,9 @@ import SwiftUI
 // MARK: - Shared View Extensions
 
 extension View {
-    /// Adds a loading overlay to any view
-    func loading(_ isLoading: Bool) -> some View {
-        self.disabled(isLoading)
-            .overlay(
-                isLoading ?
-                ProgressView()
-                    .scaleEffect(0.8)
-                : nil
-            )
+    /// Adds a standardized full-screen loading overlay to any view
+    func loadingOverlay(isLoading: Bool, message: String? = nil) -> some View {
+        self.modifier(LoadingOverlayModifier(isLoading: isLoading, message: message))
     }
     
     /// Adds the app-specific primary button style
@@ -46,6 +40,23 @@ extension View {
     
 #if canImport(UIKit)
 #endif
+}
+
+// MARK: - Loading Overlay Modifier
+
+struct LoadingOverlayModifier: ViewModifier {
+    let isLoading: Bool
+    let message: String?
+
+    func body(content: Content) -> some View {
+        content
+            .disabled(isLoading)
+            .overlay {
+                if isLoading {
+                    LoadingOverlayView(message: message ?? "Loading...")
+                }
+            }
+    }
 }
 
 // MARK: - Text Modifiers

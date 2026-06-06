@@ -75,11 +75,10 @@ struct AddPracticeSessionView: View {
             } message: {
                 Text(viewModel.viewState.error?.localizedDescription ?? "An unknown error occurred.")
             }
-            .overlay {
-                if viewModel.viewState.isLoading {
-                    LoadingOverlayView(message: "Saving Session...")
-                }
-            }
+            .loadingOverlay(
+                isLoading: viewModel.viewState.isLoading,
+                message: "Saving Session..."
+            )
             .interactiveDismissDisabled(viewModel.hasUnsavedChanges || viewModel.viewState.isLoading)
             .onChange(of: viewModel.shouldDismissAddSession) { _, shouldDismiss in
                 if shouldDismiss { dismiss() }
