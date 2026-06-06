@@ -29,6 +29,7 @@ struct StuntGroupPicker: View {
             } icon: {
                 Image(systemName: "person.slash")
                     .foregroundColor(.secondary)
+                    .accessibilityHidden(true)
             }
             .tag(nil as StuntGroup?)
             .accessibilityLabel("Unassigned")

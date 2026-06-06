@@ -120,6 +120,7 @@ struct StuntPositionPickersContent: View {
             } icon: {
                 Image(systemName: "person.slash")
                     .foregroundColor(config.isRequired ? .red : .secondary)
+                    .accessibilityHidden(true)
             }
             .tag(nil as Athlete?)
             .accessibilityLabel(config.isRequired ? "Unassigned, required" : "Unassigned")
