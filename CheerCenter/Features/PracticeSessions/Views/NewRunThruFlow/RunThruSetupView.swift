@@ -52,7 +52,6 @@ struct RunThruSetupView: View {
                 }
             }
         }
-        .interactiveDismissDisabled()
     }
 
     private func showFeedback(_ message: String) {
