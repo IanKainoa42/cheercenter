@@ -35,7 +35,12 @@ struct MultipleAthletesInspectorView: View {
         NavigationStack {
             VStack(spacing: 0) {
                 if selectedAthletes.isEmpty {
-                    emptyStateView
+                    EmptyStateView(
+                        systemImage: "person.3",
+                        title: "No Athletes Selected",
+                        message: "Select athletes to view their skills"
+                    )
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     skillsListView
                 }
@@ -69,15 +74,6 @@ struct MultipleAthletesInspectorView: View {
                 }
             }
         }
-    }
-
-    private var emptyStateView: some View {
-        EmptyStateView(
-            systemImage: "person.3",
-            title: "No Athletes Selected",
-            message: "Select athletes to view their skills"
-        )
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var skillsListView: some View {

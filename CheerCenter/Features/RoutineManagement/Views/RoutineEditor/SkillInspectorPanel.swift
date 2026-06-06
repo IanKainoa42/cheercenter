@@ -23,7 +23,14 @@ struct SkillInspectorPanel: View {
             VStack(spacing: 0) {
                 switch mode {
                 case .none:
-                    emptyStateView
+                    EmptyStateView(
+                        systemImage: "sidebar.right",
+                        title: "Inspector",
+                        message: "Select a skill to edit or assign"
+                    ) {
+                        EmptyView()
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 case .edit:
                     if let skill = selectedSkill {
                         EditSkillView(skill: skill) {
@@ -31,7 +38,14 @@ struct SkillInspectorPanel: View {
                         }
                         .environmentObject(skillViewModel)
                     } else {
-                        emptyStateView
+                        EmptyStateView(
+                            systemImage: "sidebar.right",
+                            title: "Inspector",
+                            message: "Select a skill to edit or assign"
+                        ) {
+                            EmptyView()
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                 case .bulk:
                     bulkSkillsView
@@ -85,17 +99,6 @@ struct SkillInspectorPanel: View {
         case .bulk:
             return "Bulk Actions (\(selectedSkills.count))"
         }
-    }
-
-    private var emptyStateView: some View {
-        EmptyStateView(
-            systemImage: "sidebar.right",
-            title: "Inspector",
-            message: "Select a skill to edit or assign"
-        ) {
-            EmptyView()
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var bulkSkillsView: some View {
