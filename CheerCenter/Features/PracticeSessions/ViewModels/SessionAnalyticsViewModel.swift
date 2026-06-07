@@ -221,12 +221,12 @@ final class SessionAnalyticsViewModel: ObservableObject {
             if lhs.sectionOrder != rhs.sectionOrder {
                 return lhs.sectionOrder < rhs.sectionOrder
             }
-            let leftName = (lhs.sectionName ?? lhs.name ?? "").lowercased()
-            let rightName = (rhs.sectionName ?? rhs.name ?? "").lowercased()
-            if leftName == rightName {
-                return (lhs.name ?? "") < (rhs.name ?? "")
+            let leftName = lhs.sectionName ?? lhs.name ?? ""
+            let rightName = rhs.sectionName ?? rhs.name ?? ""
+            if leftName.localizedCaseInsensitiveCompare(rightName) == .orderedSame {
+                return (lhs.name ?? "").localizedCaseInsensitiveCompare(rhs.name ?? "") == .orderedAscending
             }
-            return leftName < rightName
+            return leftName.localizedCaseInsensitiveCompare(rightName) == .orderedAscending
         }
 
         // ⚡ Bolt: Single pass aggregation instead of Dictionary(grouping:)
