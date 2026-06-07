@@ -84,7 +84,7 @@ struct StuntGroupSelectionSheet: View {
                     }
                 }
         }
-        .interactiveDismissDisabled()
+        .interactiveDismissDisabled(selectedGroups != initialSelectedGroups)
     }
     
     @ViewBuilder
@@ -139,7 +139,7 @@ struct StuntGroupSelectionSheet: View {
             onSelect(Array(selectedGroups))
         }
         .fontWeight(.bold)
-        .disabled(selectedGroups.isEmpty && initialSelectedGroups.isEmpty)
+        .disabled(selectedGroups == initialSelectedGroups)
     }
 
     private var headerView: some View {
