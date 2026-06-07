@@ -107,6 +107,7 @@ struct AddPracticeSessionViewSkillsAttempted: View {
                         .accessibilityHidden(true)
                 }
             }
+            .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
             .accessibilityHint(isExpanded ? "Collapses details" : "Expands details")
         }
         .padding()
