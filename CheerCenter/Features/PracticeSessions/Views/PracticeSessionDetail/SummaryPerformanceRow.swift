@@ -67,6 +67,7 @@ struct SummaryPerformanceRow: View {
                 }
                 .font(.caption2)
                 .foregroundColor(AppConfiguration.Colors.info)
+                .accessibilityValue(showingDetails ? "Expanded" : "Collapsed")
             }
             
             if showingDetails {

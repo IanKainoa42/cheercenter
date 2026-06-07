@@ -29,3 +29,9 @@
 ## $(date +%Y-%m-%d) - VoiceOver Grouping on Complex SwiftUI Rows
 **Learning:** In complex SwiftUI rows with decoupled values (like `SummaryPerformanceRow` which has athlete name, fraction text, and formatted deductions text), VoiceOver reads them as disjointed elements by default. Standard practice for these analytical rows is to use `.accessibilityElement(children: .combine)` and an overridden `.accessibilityLabel` that weaves the conditionally rendered pieces into a smooth sentence.
 **Action:** Next time I work on complex summary or data rows in SwiftUI, I will check for un-combined text elements and combine them cleanly if multiple distinct labels would be confusing or noisy for a screen reader user.
+## 2024-05-15 - Unlabelled buttons via accessibilityHidden(true)
+**Learning:** Applying `.accessibilityHidden(true)` to a decorative system icon within a button that *conditionally* renders its text label (e.g., `if onDone != nil { Text("Delete") }`) makes the entire button unlabelled and invisible to screen readers when the text is absent. It results in VoiceOver saying just "Button" with no context.
+**Action:** NEVER hide an icon from screen readers if it could conditionally become the *only* visual indicator within an interactive element. Use explicit `.accessibilityLabel` on the parent button instead to ensure it's consistently labelled regardless of child visibility.
+## 2024-05-15 - Missing expand/collapse VoiceOver states
+**Learning:** Reusable expand/collapse buttons (like "Show Details" toggles) often use visual chevrons and `.accessibilityHint` to indicate interaction, but fail to provide the standard `.accessibilityValue` to actually communicate the current toggle state.
+**Action:** Always add `.accessibilityValue(isExpanded ? "Expanded" : "Collapsed")` to interactive elements that toggle visibility, ensuring visually impaired users know the current state without needing to guess based on visual chevrons.
