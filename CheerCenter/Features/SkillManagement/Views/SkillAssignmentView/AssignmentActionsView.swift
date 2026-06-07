@@ -48,7 +48,7 @@ struct AssignmentActionsView: View {
                     style: .secondary,
                     isLoading: isAssigning,
                     isDisabled: isAssigning,
-                    iconName: "person.3"
+                    iconName: "person.3.fill"
                 )
 
                 if hasIndividualAssignments && !hasAssignments {
