@@ -68,6 +68,8 @@ struct MultipleAthletesInspectorView: View {
                     )
                 }
             }
+            .interactiveDismissDisabled(isProcessing)
+            .presentationDetents([.medium, .large])
         }
     }
 
