@@ -65,14 +65,28 @@ struct QuickStuntGroupCountSheet: View {
                 }
 
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Apply") {
+                    Button(confirmButtonTitle) {
                         onApply(selectedCount)
                     }
                     .fontWeight(.bold)
-
+                    .disabled(selectedCount == initialCount)
                 }
             }
             .presentationDetents([.height(350), .medium])
+            .interactiveDismissDisabled(selectedCount != initialCount)
+        }
+    }
+
+    private var confirmButtonTitle: String {
+        let isClearing = selectedCount == 0 && initialCount > 0
+        let actionWord = initialCount == 0 ? "Set" : "Update"
+
+        if isClearing {
+            return "Clear Groups"
+        } else if selectedCount == 0 {
+            return actionWord
+        } else {
+            return "\(actionWord) \(selectedCount) Group\(selectedCount == 1 ? "" : "s")"
         }
     }
 }
