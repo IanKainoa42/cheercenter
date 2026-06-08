@@ -113,9 +113,7 @@ struct StandardSkillRow: View {
                     }
 
                     if let assignmentText = assignmentText {
-                        Text(assignmentText)
-                            .font(.caption)
-                            .foregroundColor(.secondary)
+                        SecondaryLabel(text: assignmentText)
                     }
                 }
             }

@@ -52,18 +52,14 @@ struct ExpandableStuntGroupRowView: View {
                 }
                 .buttonStyle(PlainButtonStyle())
                 .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : [.isButton])
-                .accessibilityLabel("Select \(stuntGroup.name ?? "group")")
+                .accessibilityLabel(stuntGroup.name ?? "group")
                 .accessibilityValue(isSelected ? "Selected" : "Not Selected")
 
-                Text(stuntGroup.name ?? "Unnamed Group")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+                SecondaryLabel(text: stuntGroup.name ?? "Unnamed Group")
 
                 Spacer()
 
-                Text("\(members.count) athletes")
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
+                SecondaryLabel(text: "\(members.count) athletes", font: .caption2)
             }
             .padding(.vertical, 6)
             .padding(.horizontal, 4)
