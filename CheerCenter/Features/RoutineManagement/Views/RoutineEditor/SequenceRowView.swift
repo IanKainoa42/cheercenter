@@ -89,6 +89,7 @@ struct SequenceRowView: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint(isMultiSelectMode ? "Toggles selection" : "Views sequence details")
+            .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
             .accessibilityAddTraits(isMultiSelectMode ? (isSelected ? [.isButton, .isSelected] : [.isButton]) : [.isButton])
             .accessibilityAction(named: isExpanded ? "Collapse \(sequence.name ?? "sequence")" : "Expand \(sequence.name ?? "sequence")") {
                 withAnimation {

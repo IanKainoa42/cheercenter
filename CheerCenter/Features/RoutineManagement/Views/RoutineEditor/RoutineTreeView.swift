@@ -343,6 +343,7 @@ struct TreeSectionView: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("section_\(sectionNumber)_toggle")
             .accessibilityLabel("\(sectionTitle), \(skills.count) skills")
+            .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
             .accessibilityHint(isExpanded ? "Collapses section" : "Expands section")
             .dropDestination(for: SkillTransferData.self) { items, _ in
                 guard let transferData = items.first else { return false }
@@ -549,6 +550,7 @@ struct TreeSkillRowView: View {
             // No .accessibilityElement(children: .combine) so VoiceOver can still navigate children
             // naturally, preserving access to custom inner actions or separate data elements if needed.
             .accessibilityAddTraits(isMultiSelectMode ? (isSelected ? [.isButton, .isSelected] : [.isButton]) : [.isButton])
+            .accessibilityValue(isSequenceExpanded ? "Expanded" : "Collapsed")
             .accessibilityAction(named: isSequenceExpanded ? "Collapse \(skill.name ?? "sequence")" : "Expand \(skill.name ?? "sequence")") {
                 if skill.isSequence {
                     withAnimation {
