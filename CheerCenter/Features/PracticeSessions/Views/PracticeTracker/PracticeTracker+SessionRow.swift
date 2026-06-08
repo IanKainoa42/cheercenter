@@ -89,9 +89,7 @@ struct PracticeSessionRow: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(sessionDate, style: .date)
                 .font(.headline)
-            Text(sessionDate, style: .time)
-                .font(.caption)
-                .foregroundColor(.secondary)
+            SecondaryLabel(text: sessionDate.formatted(date: .omitted, time: .shortened))
         }
     }
     
@@ -104,9 +102,7 @@ struct PracticeSessionRow: View {
     @ViewBuilder
     private var focusRow: some View {
         if let focus = session.focus, !focus.isEmpty {
-            Text(focus)
-                .font(.caption)
-                .foregroundColor(.secondary)
+            SecondaryLabel(text: focus)
         }
     }
     
@@ -125,9 +121,7 @@ struct PracticeSessionRow: View {
     }
     
     private var hitRateLabel: some View {
-        Label(hitRateString, systemImage: "checkmark.seal")
-            .font(.caption)
-            .foregroundColor(.secondary)
+        SecondaryLabel(text: hitRateString, icon: "checkmark.seal")
     }
     
     @ViewBuilder

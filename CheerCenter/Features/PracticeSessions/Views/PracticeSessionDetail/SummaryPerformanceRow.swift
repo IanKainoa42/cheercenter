@@ -35,18 +35,14 @@ struct SummaryPerformanceRow: View {
                 
                 VStack(alignment: .trailing, spacing: 2) {
                     if hasMultipleAttempts {
-                        Text("\(hitCount)/\(allPerformances.count)")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
+                        SecondaryLabel(text: "\(hitCount)/\(allPerformances.count)")
                     }
                     
                     if hasDeductions {
                         Text("\(totalDeductions, format: .number.precision(.fractionLength(2)))")
                             .font(.title3.weight(.semibold))
                             .foregroundColor(.red)
-                        Text("Total Deductions")
-                            .font(.caption2)
-                            .foregroundColor(.secondary)
+                        SecondaryLabel(text: "Total Deductions", font: .caption2)
                     } else {
                         Text("All Hits")
                             .font(.caption)

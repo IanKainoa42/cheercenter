@@ -32,9 +32,7 @@ struct PracticeOverviewCard: View {
 
     private var deductionColumn: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Total Deductions")
-                .font(.caption)
-                .foregroundColor(.secondary)
+            SecondaryLabel(text: "Total Deductions")
             Text(totals.totalDeduction, format: .number.precision(.fractionLength(2)))
                 .font(.title2.weight(.semibold))
                 .foregroundColor(
@@ -44,23 +42,17 @@ struct PracticeOverviewCard: View {
 
     private var hitRateColumn: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Hit Rate")
-                .font(.caption)
-                .foregroundColor(.secondary)
+            SecondaryLabel(text: "Hit Rate")
             Text(totals.hitRate, format: .percent.precision(.fractionLength(0)))
                 .font(.title2.weight(.semibold))
                 .foregroundColor(AppConfiguration.Performance.color(forHitRate: totals.hitRate))
-            Text("\(totals.attempts) attempts")
-                .font(.caption2)
-                .foregroundColor(.secondary)
+            SecondaryLabel(text: "\(totals.attempts) attempts", font: .caption2)
         }
     }
 
     private var majorFaultsColumn: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Major Faults")
-                .font(.caption)
-                .foregroundColor(.secondary)
+            SecondaryLabel(text: "Major Faults")
             Text("\(totals.majorFaults)")
                 .font(.title2.weight(.semibold))
                 .foregroundColor(
@@ -70,9 +62,7 @@ struct PracticeOverviewCard: View {
 
     private var runThrusColumn: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Sessions")
-                .font(.caption)
-                .foregroundColor(.secondary)
+            SecondaryLabel(text: "Sessions")
             Text("\(sessionCount)")
                 .font(.title2.weight(.semibold))
         }
@@ -87,9 +77,7 @@ struct PracticeOverviewCard: View {
 
     private var problemSkillsColumn: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Problem skills")
-                .font(.footnote.weight(.semibold))
-                .foregroundColor(.secondary)
+            SecondaryLabel(text: "Problem skills", font: .footnote.weight(.semibold))
 
             if topSkillIssues.isEmpty {
                 Text("All skills clean")
@@ -105,9 +93,7 @@ struct PracticeOverviewCard: View {
 
     private var performanceIssuesColumn: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Performance issues")
-                .font(.footnote.weight(.semibold))
-                .foregroundColor(.secondary)
+            SecondaryLabel(text: "Performance issues", font: .footnote.weight(.semibold))
 
             VStack(alignment: .leading, spacing: 4) {
                 performanceIssueRow(
@@ -122,19 +108,14 @@ struct PracticeOverviewCard: View {
 
     private var teamStatusSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Team status")
-                .font(.footnote.weight(.semibold))
-                .foregroundColor(.secondary)
+            SecondaryLabel(text: "Team status", font: .footnote.weight(.semibold))
 
             VStack(alignment: .leading, spacing: 4) {
                 teamStatusRow("Absences:", value: "0", color: .green)
                 teamStatusRow("Injuries:", value: "0", color: .green)
             }
 
-            Text("Note: Absence and injury tracking features are planned for future release")
-                .font(.caption2)
-                .foregroundColor(.secondary)
-                .italic()
+            SecondaryLabel(text: "Note: Absence and injury tracking features are planned for future release", font: .caption2.italic())
         }
     }
 
@@ -162,9 +143,7 @@ struct PracticeOverviewCard: View {
 
     private func performanceIssueRow(_ label: String, value: String, color: Color) -> some View {
         HStack {
-            Text(label)
-                .font(.caption)
-                .foregroundColor(.secondary)
+            SecondaryLabel(text: label)
             Spacer()
             Text(value)
                 .font(.caption)
@@ -174,9 +153,7 @@ struct PracticeOverviewCard: View {
 
     private func teamStatusRow(_ label: String, value: String, color: Color) -> some View {
         HStack {
-            Text(label)
-                .font(.caption)
-                .foregroundColor(.secondary)
+            SecondaryLabel(text: label)
             Spacer()
             Text(value)
                 .font(.caption)
