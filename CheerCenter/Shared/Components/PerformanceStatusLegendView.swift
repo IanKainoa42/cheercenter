@@ -75,9 +75,7 @@ struct PerformanceStatusLegendView: View {
                     .fontWeight(.bold)
                     .foregroundColor(.primary)
 
-                Text(description)
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
+                SecondaryLabel(text: description, font: .caption2)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
