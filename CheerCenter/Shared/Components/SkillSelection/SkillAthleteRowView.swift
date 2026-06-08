@@ -20,9 +20,7 @@ struct SkillAthleteRowView: View {
                 .frame(width: 20)
                 .accessibilityHidden(true)
 
-            Text(athlete.name ?? "Unnamed Athlete")
-                .font(.caption)
-                .foregroundColor(.secondary)
+            SecondaryLabel(text: athlete.name ?? "Unnamed Athlete")
 
             Spacer()
         }
