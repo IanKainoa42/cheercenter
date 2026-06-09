@@ -72,3 +72,7 @@ plan.md
 commit_msg.txt
 settings.txt
 cheercenter_tasks.json
+
+# MemPalace per-project files (issue #185)
+mempalace.yaml
+entities.json
