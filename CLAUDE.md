@@ -21,7 +21,7 @@ xcodebuild -project CheerCenter.xcodeproj -scheme CheerCenter -destination 'gene
 xcodebuild test -project CheerCenter.xcodeproj -scheme CheerCenter -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
 ```
 
-> **Simulators:** No simulators are installed on the dev Mac. Use `generic/platform=iOS Simulator` for build-only checks. Tests need a booted simulator and run in CI (`macos-latest`, iPhone 17 Pro).
+> **Simulators:** No simulators are installed on the dev Mac. Use `generic/platform=iOS Simulator` for build-only checks. Tests need a booted simulator. **CI is disabled_manually as of Feb 2 2026** (`CheerCenter CI`, `CheerCenter Tests`, `Auto-Merge PR` workflows — last run Feb 2 2026). PRs are NOT automatically verified before merge. Run `xcodebuild -project CheerCenter.xcodeproj -scheme CheerCenter -destination 'generic/platform=iOS Simulator' build` locally before opening any PR.
 
 ## Feature-Specific Documentation
 

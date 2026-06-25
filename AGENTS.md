@@ -22,7 +22,7 @@
 ## Testing Guidelines
 - XCTest is the standard test framework.
 - Naming pattern: `test_GivenCondition_WhenAction_ThenExpectedResult`.
-- Aim for >70% coverage on business logic (CI target).
+- Aim for >70% coverage on business logic. **CI (`CheerCenter CI` workflow) is disabled_manually as of Feb 2 2026 — no automatic PR verification.** Run `xcodebuild -project CheerCenter.xcodeproj -scheme CheerCenter -destination 'generic/platform=iOS Simulator' build` locally before opening any PR.
 - Views with `@FetchRequest` must guard with `TestConfig.isRunningTests`.
 
 ## Commit & Pull Request Guidelines
