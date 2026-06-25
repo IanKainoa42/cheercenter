@@ -42,8 +42,8 @@ A robust, isolated testing environment is now in place.
 
 -   **UI Isolation:** App launch does not initialize UI during tests (prevents crashes, +30% speed).
 -   **Test Config:** Global `isRunningTests` flag implemented.
--   **CI/CD:** GitHub Actions workflow ready for deployment.
--   **Health:** 69/69 Unit Tests passing (including 15 regression tests).
+-   **CI/CD:** GitHub Actions workflow exists but **disabled_manually as of Feb 2 2026** — no automatic PR verification. Run `xcodebuild -project CheerCenter.xcodeproj -scheme CheerCenter -destination 'generic/platform=iOS Simulator' build` locally before opening any PR.
+-   **Health:** 69/69 Unit Tests passing as of Dec 2025 (15 regression tests) — tests run locally, not in CI.
 -   **Strategy:** Unit tests for logic/Core Data; UI tests optional/documented.
 
 ## Performance Guidelines
