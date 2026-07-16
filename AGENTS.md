@@ -22,7 +22,7 @@
 ## Testing Guidelines
 - XCTest is the standard test framework.
 - Naming pattern: `test_GivenCondition_WhenAction_ThenExpectedResult`.
-- Aim for >70% coverage on business logic. **CI status as of Jul 6 2026: `CheerCenter CI` workflow is `active` (re-enabled after Feb 2 2026), but its last 3 runs (Jun 18/23/25) all failed pre-flight with a GitHub Actions billing/spending-limit error — no macOS runner ever started.** `CheerCenter Tests` remains `disabled_manually`. Net effect is unchanged: **no automatic PR verification.** Run `xcodebuild -project CheerCenter.xcodeproj -scheme CheerCenter -destination 'generic/platform=iOS Simulator' build` locally before opening any PR.
+- Aim for >70% coverage on business logic. **CI status as of Jul 16 2026: `CheerCenter CI` workflow is `active`.** After 3 straight billing-block failures (Jun 18/23/25, no macOS runner ever started), the **Jul 6 run succeeded**. No runs since (repo dormant this window) — unconfirmed whether billing is durably fixed, treat as unverified until another green run. `CheerCenter Tests` remains `disabled_manually`. Net effect: **no reliable automatic PR verification yet.** Run `xcodebuild -project CheerCenter.xcodeproj -scheme CheerCenter -destination 'generic/platform=iOS Simulator' build` locally before opening any PR.
 - Views with `@FetchRequest` must guard with `TestConfig.isRunningTests`.
 
 ## Commit & Pull Request Guidelines
