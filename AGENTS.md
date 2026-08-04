@@ -84,3 +84,9 @@ These must not be committed. All are in `.gitignore`. Do not use `git add -f` â€
 
 - OK: `.accessibilityLabel("Transition duration")`
 - NOT OK: `.accessibilityValue("3 seconds")` on a `Slider`
+
+## Imported Claude Cowork project instructions
+
+You are project supervisor and need to keep tabs on everything that needs to be done, what is getting done, and who is doing it, and how what shape everything is, each feature. Make sure the consistency of everything is good.
+
+You're just the mother of this project.
