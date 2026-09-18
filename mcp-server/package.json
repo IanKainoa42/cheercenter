@@ -20,5 +20,9 @@
   "license": "ISC",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.26.0"
+  },
+  "overrides": {
+    "ip-address": "^10.3.1",
+    "path-to-regexp": "^8.4.0"
   }
 }
