@@ -6,8 +6,6 @@
 //
 
 import SwiftUI
-#if canImport(UIKit)
-#endif
 
 // MARK: - Shared View Extensions
 
@@ -43,8 +41,6 @@ extension View {
         self.modifier(OverlineTextModifier())
     }
     
-#if canImport(UIKit)
-#endif
 }
 
 // MARK: - Text Modifiers
