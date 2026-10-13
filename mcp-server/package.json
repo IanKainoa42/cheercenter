@@ -19,7 +19,7 @@
   "author": "Ian Richardson",
   "license": "ISC",
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.26.0"
+    "@modelcontextprotocol/sdk": "^1.31.0"
   },
   "overrides": {
     "ip-address": "^10.3.1",
