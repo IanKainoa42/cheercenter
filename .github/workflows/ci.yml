@@ -2,9 +2,19 @@ name: CheerCenter CI
 
 on:
   push:
-    branches: [ main, develop ]
+    branches: [ main ]
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - 'fastlane/metadata/**'
+      - 'fastlane/screenshots/**'
   pull_request:
     branches: [ main, develop ]
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - 'fastlane/metadata/**'
+      - 'fastlane/screenshots/**'
 
 # Cancel in-progress runs for the same PR/branch
 concurrency:
@@ -17,20 +27,22 @@ env:
 jobs:
   lint:
     name: SwiftLint
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Install SwiftLint
-        run: brew install swiftlint
-
       - name: Run SwiftLint
-        run: swiftlint lint --reporter github-actions-logging
+        uses: norio-nomura/action-swiftlint@3.2.1
+        with:
+          args: --reporter github-actions-logging
 
   build:
     name: Build
     runs-on: macos-latest
+    needs: lint
+    timeout-minutes: 60
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
