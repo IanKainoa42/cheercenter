@@ -7,12 +7,14 @@ import SwiftUI
 import UIKit
 
 enum BrandIconUIImage {
+    /// Bump when glyph art changes so tab bar bitmaps regenerate.
+    private static let cacheRevision = 4
     private static var cache: [String: UIImage] = [:]
 
     @MainActor
     static func make(_ icon: BrandIcon, pointSize: CGFloat) -> UIImage {
         let scale = UITraitCollection.current.displayScale
-        let key = "\(icon.rawValue)-\(pointSize)-\(scale)"
+        let key = "r\(cacheRevision)-\(icon.rawValue)-\(pointSize)-\(scale)"
         if let cached = cache[key] {
             return cached
         }

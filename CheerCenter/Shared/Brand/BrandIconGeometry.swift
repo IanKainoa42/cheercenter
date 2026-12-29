@@ -32,6 +32,7 @@ struct ChamferedRectOutline: Shape {
 
 struct BrandStroke {
     static func width(for size: CGFloat) -> CGFloat {
-        max(1.2, size * BrandIconMetrics.strokeRatio)
+        let smallBoost: CGFloat = size <= 26 ? 1.22 : (size <= 34 ? 1.1 : 1)
+        return max(1.35, size * BrandIconMetrics.strokeRatio * smallBoost)
     }
 }

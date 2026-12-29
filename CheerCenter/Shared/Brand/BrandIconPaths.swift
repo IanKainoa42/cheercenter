@@ -17,9 +17,9 @@ enum BrandIconPaths {
         chamfer: CGFloat
     ) -> some View {
         let unit = size * scale
-        let head = unit * 0.4
-        let shoulderW = unit * 1.05
-        let shoulderH = unit * 0.36
+        let head = unit * 0.44
+        let shoulderW = unit * 1.12
+        let shoulderH = unit * 0.38
 
         return ZStack {
             Circle()
@@ -54,20 +54,21 @@ enum BrandIconPaths {
 
     /// Horizontal sliders — recognizable settings control (no crosshair).
     static func sliders(size: CGFloat, stroke: CGFloat, chamfer: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: size * 0.14) {
+        VStack(alignment: .leading, spacing: size * 0.13) {
             ForEach(0..<3, id: \.self) { row in
                 ZStack(alignment: .leading) {
-                    Rectangle()
-                        .frame(width: size * 0.72, height: stroke * 0.75)
+                    ChamferedRectOutline(chamfer: chamfer * 0.2)
+                        .stroke(style: StrokeStyle(lineWidth: stroke * 0.7))
+                        .frame(width: size * 0.78, height: stroke * 0.65)
                     strokeRect(
-                        width: size * 0.16,
-                        height: size * 0.16,
+                        width: size * 0.2,
+                        height: size * 0.2,
                         chamfer: chamfer * 0.35,
                         stroke: stroke
                     )
-                    .offset(x: size * (0.12 + CGFloat(row) * 0.18))
+                    .offset(x: size * (0.08 + CGFloat(row) * 0.22))
                 }
-                .frame(width: size * 0.72)
+                .frame(width: size * 0.78)
             }
         }
         .frame(width: size, height: size)
@@ -98,25 +99,25 @@ enum BrandIconPaths {
 
     static func pencil(size: CGFloat, stroke: CGFloat, chamfer: CGFloat) -> some View {
         ZStack {
-            ChamferedRectOutline(chamfer: chamfer * 0.5)
+            ChamferedRectOutline(chamfer: chamfer * 0.45)
                 .stroke(style: StrokeStyle(lineWidth: stroke, lineJoin: .miter))
-                .frame(width: size * 0.22, height: size * 0.62)
-                .rotationEffect(.degrees(-42))
-                .offset(x: size * 0.06, y: size * 0.04)
+                .frame(width: size * 0.28, height: size * 0.66)
+                .rotationEffect(.degrees(-40))
+                .offset(x: size * 0.04, y: size * 0.02)
             Path { path in
-                path.move(to: CGPoint(x: size * 0.72, y: size * 0.2))
-                path.addLine(to: CGPoint(x: size * 0.84, y: size * 0.32))
-                path.addLine(to: CGPoint(x: size * 0.68, y: size * 0.48))
+                path.move(to: CGPoint(x: size * 0.7, y: size * 0.18))
+                path.addLine(to: CGPoint(x: size * 0.86, y: size * 0.34))
+                path.addLine(to: CGPoint(x: size * 0.66, y: size * 0.5))
                 path.closeSubpath()
             }
             .strokedPath(StrokeStyle(lineWidth: stroke, lineJoin: .miter))
             strokeRect(
-                width: size * 0.18,
-                height: size * 0.14,
-                chamfer: chamfer * 0.3,
+                width: size * 0.22,
+                height: size * 0.16,
+                chamfer: chamfer * 0.25,
                 stroke: stroke
             )
-            .offset(x: -size * 0.22, y: size * 0.26)
+            .offset(x: -size * 0.24, y: size * 0.28)
         }
     }
 
@@ -148,33 +149,33 @@ enum BrandIconPaths {
 
     static func stuntPyramid(size: CGFloat, stroke: CGFloat, chamfer: CGFloat) -> some View {
         let cx = size * 0.5
+        let baseW = size * 0.24
+        let baseH = size * 0.26
+        let flyerW = size * 0.22
+        let flyerH = size * 0.24
         return ZStack {
-            person(
-                in: size,
-                center: CGPoint(x: size * 0.34, y: size * 0.62),
-                scale: 0.36,
-                stroke: stroke,
-                chamfer: chamfer
+            strokeRect(
+                width: size * 0.7,
+                height: stroke * 0.9,
+                chamfer: chamfer * 0.25,
+                stroke: stroke
             )
-            person(
-                in: size,
-                center: CGPoint(x: size * 0.66, y: size * 0.62),
-                scale: 0.36,
-                stroke: stroke,
-                chamfer: chamfer
-            )
-            person(
-                in: size,
-                center: CGPoint(x: cx, y: size * 0.34),
-                scale: 0.42,
-                stroke: stroke,
-                chamfer: chamfer
-            )
+            .offset(y: size * 0.36)
+            strokeRect(width: baseW, height: baseH, chamfer: chamfer * 0.35, stroke: stroke)
+                .offset(x: -size * 0.2, y: size * 0.18)
+            strokeRect(width: baseW, height: baseH, chamfer: chamfer * 0.35, stroke: stroke)
+                .offset(x: size * 0.2, y: size * 0.18)
+            Circle()
+                .stroke(style: StrokeStyle(lineWidth: stroke))
+                .frame(width: flyerW, height: flyerW)
+                .offset(y: -size * 0.14)
+            strokeRect(width: flyerW * 0.9, height: flyerH * 0.55, chamfer: chamfer * 0.3, stroke: stroke)
+                .offset(y: -size * 0.02)
             Path { path in
-                path.move(to: CGPoint(x: size * 0.36, y: size * 0.5))
-                path.addLine(to: CGPoint(x: cx, y: size * 0.38))
-                path.move(to: CGPoint(x: size * 0.64, y: size * 0.5))
-                path.addLine(to: CGPoint(x: cx, y: size * 0.38))
+                path.move(to: CGPoint(x: cx - size * 0.12, y: size * 0.08))
+                path.addLine(to: CGPoint(x: cx, y: -size * 0.06))
+                path.move(to: CGPoint(x: cx + size * 0.12, y: size * 0.08))
+                path.addLine(to: CGPoint(x: cx, y: -size * 0.06))
             }
             .strokedPath(StrokeStyle(lineWidth: stroke, lineCap: .square))
         }
@@ -183,75 +184,57 @@ enum BrandIconPaths {
     static func trophy(size: CGFloat, stroke: CGFloat, chamfer: CGFloat) -> some View {
         ZStack {
             Path { path in
-                let left = size * 0.28
-                let right = size * 0.72
-                path.move(to: CGPoint(x: left, y: size * 0.38))
-                path.addLine(to: CGPoint(x: left, y: size * 0.52))
+                let left = size * 0.26
+                let right = size * 0.74
+                path.move(to: CGPoint(x: left, y: size * 0.34))
+                path.addLine(to: CGPoint(x: left, y: size * 0.5))
                 path.addQuadCurve(
-                    to: CGPoint(x: right, y: size * 0.52),
-                    control: CGPoint(x: size * 0.5, y: size * 0.7)
+                    to: CGPoint(x: right, y: size * 0.5),
+                    control: CGPoint(x: size * 0.5, y: size * 0.72)
                 )
-                path.addLine(to: CGPoint(x: right, y: size * 0.38))
-                path.addLine(to: CGPoint(x: left, y: size * 0.38))
+                path.addLine(to: CGPoint(x: right, y: size * 0.34))
+                path.closeSubpath()
             }
             .strokedPath(StrokeStyle(lineWidth: stroke, lineJoin: .miter))
             Path { path in
-                path.move(to: CGPoint(x: size * 0.22, y: size * 0.42))
+                path.move(to: CGPoint(x: size * 0.18, y: size * 0.4))
                 path.addQuadCurve(
-                    to: CGPoint(x: size * 0.22, y: size * 0.56),
-                    control: CGPoint(x: size * 0.1, y: size * 0.5)
-                )
-                path.move(to: CGPoint(x: size * 0.78, y: size * 0.42))
+                    to: CGPoint(x: size * 0.18, y: size * 0.54),
+                    control: CGPoint(x: size * 0.06, y: size * 0.47))
+                path.move(to: CGPoint(x: size * 0.82, y: size * 0.4))
                 path.addQuadCurve(
-                    to: CGPoint(x: size * 0.78, y: size * 0.56),
-                    control: CGPoint(x: size * 0.9, y: size * 0.5)
-                )
+                    to: CGPoint(x: size * 0.82, y: size * 0.54),
+                    control: CGPoint(x: size * 0.94, y: size * 0.47))
             }
             .strokedPath(StrokeStyle(lineWidth: stroke, lineCap: .square))
-            Rectangle()
-                .frame(width: size * 0.12, height: size * 0.14)
-                .offset(y: size * 0.22)
             strokeRect(
-                width: size * 0.36,
-                height: size * 0.1,
-                chamfer: chamfer * 0.4,
+                width: size * 0.14,
+                height: size * 0.16,
+                chamfer: chamfer * 0.25,
                 stroke: stroke
             )
-            .offset(y: size * 0.34)
+            .offset(y: size * 0.2)
+            strokeRect(
+                width: size * 0.4,
+                height: size * 0.11,
+                chamfer: chamfer * 0.35,
+                stroke: stroke
+            )
+            .offset(y: size * 0.36)
         }
     }
 
     static func flame(size: CGFloat, stroke: CGFloat) -> some View {
-        ZStack {
-            Path { path in
-                path.move(to: CGPoint(x: size * 0.5, y: size * 0.1))
-                path.addCurve(
-                    to: CGPoint(x: size * 0.5, y: size * 0.88),
-                    control1: CGPoint(x: size * 0.78, y: size * 0.32),
-                    control2: CGPoint(x: size * 0.72, y: size * 0.72)
-                )
-                path.addCurve(
-                    to: CGPoint(x: size * 0.5, y: size * 0.1),
-                    control1: CGPoint(x: size * 0.28, y: size * 0.72),
-                    control2: CGPoint(x: size * 0.22, y: size * 0.32)
-                )
-            }
-            .strokedPath(StrokeStyle(lineWidth: stroke, lineJoin: .round))
-            Path { path in
-                path.move(to: CGPoint(x: size * 0.5, y: size * 0.36))
-                path.addCurve(
-                    to: CGPoint(x: size * 0.5, y: size * 0.72),
-                    control1: CGPoint(x: size * 0.62, y: size * 0.46),
-                    control2: CGPoint(x: size * 0.6, y: size * 0.64)
-                )
-                path.addCurve(
-                    to: CGPoint(x: size * 0.5, y: size * 0.36),
-                    control1: CGPoint(x: size * 0.4, y: size * 0.64),
-                    control2: CGPoint(x: size * 0.38, y: size * 0.46)
-                )
-            }
-            .strokedPath(StrokeStyle(lineWidth: stroke * 0.85, lineJoin: .round))
+        Path { path in
+            path.move(to: CGPoint(x: size * 0.5, y: size * 0.86))
+            path.addLine(to: CGPoint(x: size * 0.22, y: size * 0.56))
+            path.addLine(to: CGPoint(x: size * 0.36, y: size * 0.14))
+            path.addLine(to: CGPoint(x: size * 0.5, y: size * 0.32))
+            path.addLine(to: CGPoint(x: size * 0.64, y: size * 0.12))
+            path.addLine(to: CGPoint(x: size * 0.78, y: size * 0.54))
+            path.closeSubpath()
         }
+        .strokedPath(StrokeStyle(lineWidth: stroke, lineCap: .square, lineJoin: .miter))
     }
 
     static func stopwatch(size: CGFloat, stroke: CGFloat, chamfer: CGFloat) -> some View {
@@ -272,21 +255,22 @@ enum BrandIconPaths {
     }
 
     static func percentMark(size: CGFloat, stroke: CGFloat) -> some View {
-        let dot = size * 0.11
+        let dot = size * 0.15
+        let slash = stroke * 1.05
         return ZStack {
             Path { path in
-                path.move(to: CGPoint(x: size * 0.28, y: size * 0.72))
-                path.addLine(to: CGPoint(x: size * 0.72, y: size * 0.28))
+                path.move(to: CGPoint(x: size * 0.24, y: size * 0.76))
+                path.addLine(to: CGPoint(x: size * 0.76, y: size * 0.24))
             }
-            .strokedPath(StrokeStyle(lineWidth: stroke, lineCap: .square))
+            .strokedPath(StrokeStyle(lineWidth: slash, lineCap: .square))
             Circle()
-                .stroke(style: StrokeStyle(lineWidth: stroke))
+                .stroke(style: StrokeStyle(lineWidth: slash))
                 .frame(width: dot * 2, height: dot * 2)
-                .position(x: size * 0.32, y: size * 0.32)
+                .position(x: size * 0.3, y: size * 0.3)
             Circle()
-                .stroke(style: StrokeStyle(lineWidth: stroke))
+                .stroke(style: StrokeStyle(lineWidth: slash))
                 .frame(width: dot * 2, height: dot * 2)
-                .position(x: size * 0.68, y: size * 0.68)
+                .position(x: size * 0.7, y: size * 0.7)
         }
     }
 

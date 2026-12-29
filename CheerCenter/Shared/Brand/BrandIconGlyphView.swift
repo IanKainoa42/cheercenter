@@ -85,29 +85,49 @@ struct BrandIconGlyphView: View {
 
   // MARK: - Composed glyphs
 
+    @ViewBuilder
     private func athletesGroup(size: CGFloat, stroke: CGFloat, chamfer: CGFloat) -> some View {
-        ZStack {
-            BrandIconPaths.person(
-                in: size,
-                center: CGPoint(x: size * 0.34, y: size * 0.56),
-                scale: 0.48,
-                stroke: stroke,
-                chamfer: chamfer
-            )
-            BrandIconPaths.person(
-                in: size,
-                center: CGPoint(x: size * 0.66, y: size * 0.56),
-                scale: 0.48,
-                stroke: stroke,
-                chamfer: chamfer
-            )
-            BrandIconPaths.person(
-                in: size,
-                center: CGPoint(x: size * 0.5, y: size * 0.5),
-                scale: 0.58,
-                stroke: stroke,
-                chamfer: chamfer
-            )
+        if size <= 30 {
+            ZStack {
+                BrandIconPaths.person(
+                    in: size,
+                    center: CGPoint(x: size * 0.36, y: size * 0.54),
+                    scale: 0.58,
+                    stroke: stroke,
+                    chamfer: chamfer
+                )
+                BrandIconPaths.person(
+                    in: size,
+                    center: CGPoint(x: size * 0.64, y: size * 0.54),
+                    scale: 0.58,
+                    stroke: stroke,
+                    chamfer: chamfer
+                )
+            }
+        } else {
+            ZStack {
+                BrandIconPaths.person(
+                    in: size,
+                    center: CGPoint(x: size * 0.32, y: size * 0.56),
+                    scale: 0.46,
+                    stroke: stroke,
+                    chamfer: chamfer
+                )
+                BrandIconPaths.person(
+                    in: size,
+                    center: CGPoint(x: size * 0.68, y: size * 0.56),
+                    scale: 0.46,
+                    stroke: stroke,
+                    chamfer: chamfer
+                )
+                BrandIconPaths.person(
+                    in: size,
+                    center: CGPoint(x: size * 0.5, y: size * 0.48),
+                    scale: 0.56,
+                    stroke: stroke,
+                    chamfer: chamfer
+                )
+            }
         }
     }
 

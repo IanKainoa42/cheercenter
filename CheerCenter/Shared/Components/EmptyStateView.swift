@@ -119,15 +119,15 @@ private struct EmptyStateActionContent: View {
                     HStack(spacing: 8) {
                         BrandIconView(icon: .plus, size: 18, tint: BrandIconColor.onBrandFill)
                         Text(actionTitle)
+                            .font(.headline)
+                            .foregroundStyle(BrandIconColor.onBrandFill)
                     }
-                    .font(.headline)
-                    .foregroundStyle(BrandIconColor.onBrandFill)
                     .padding(.horizontal, AppConfiguration.UI.largePadding)
                     .padding(.vertical, AppConfiguration.UI.mediumPadding)
+                    .background(AppConfiguration.Colors.primary)
+                    .clipShape(Capsule())
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(AppConfiguration.Colors.primary)
-                .controlSize(.large)
+                .buttonStyle(.plain)
             } else {
                 EmptyView()
             }
