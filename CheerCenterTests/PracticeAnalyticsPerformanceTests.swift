@@ -1,5 +1,7 @@
-import XCTest
+import CheerRulesKit
 import CoreData
+import XCTest
+
 @testable import CheerCenter
 
 final class PracticeAnalyticsPerformanceTests: XCTestCase {

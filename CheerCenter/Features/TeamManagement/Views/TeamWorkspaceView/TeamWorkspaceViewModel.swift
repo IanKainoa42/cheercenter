@@ -9,7 +9,7 @@ enum TeamTab: String, CaseIterable {
     case stuntGroups = "Stunt Groups"
     case routine = "Routine"
     case scoresheet = "Scoresheet"
-    case practice = "Run-Thrus"
+    case practice = "Practice"
     case competition = "Competition"
 
     var navigationTitle: String {
@@ -25,7 +25,7 @@ enum TeamTab: String, CaseIterable {
         case .scoresheet:
             return "Difficulty Scoresheet"
         case .practice:
-            return "Run-Thrus"
+            return "Practice Sessions"
         case .competition:
             return "Competitions"
         }
@@ -72,7 +72,7 @@ enum TeamTab: String, CaseIterable {
         case .scoresheet:
             return "Difficulty Scoresheet"
         case .practice:
-            return "Run-Thrus"
+            return "Practice Sessions"
         case .competition:
             return "Competitions"
         }
@@ -91,7 +91,7 @@ enum TeamTab: String, CaseIterable {
         case .scoresheet:
             return "View difficulty scoring breakdown based on routine structure"
         case .practice:
-            return "View and track run-thru sessions"
+            return "View and track practice sessions"
         case .competition:
             return "View and track competition results"
         }

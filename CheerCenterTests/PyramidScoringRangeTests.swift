@@ -1,4 +1,6 @@
+import CheerRulesKit
 import XCTest
+
 @testable import CheerCenter
 
 /// Tests for pyramid difficulty range scoring system
@@ -43,7 +45,8 @@ final class PyramidScoringRangeTests: XCTestCase {
     // MARK: - Pyramid Scoring Tests
     
     func test_GivenNoSkills_ThenMinimumScore() {
-        let score = scorePyramid(teamSize: 20, pyramidSkills: [], levelAppropriateCount: 0)
+        let score = PyramidCalculations.scorePyramid(
+            teamSize: 20, pyramidSkills: [], levelAppropriateCount: 0)
         
         // With 0 skills and 0 level-appropriate, should be at low range minimum
         XCTAssertEqual(score.difficulty, 2.5, accuracy: 0.01)
@@ -53,7 +56,7 @@ final class PyramidScoringRangeTests: XCTestCase {
     
     func test_GivenFourLevelSkillsAndThirtyTotalSkills_ThenMaximumScore() {
         let skills = Array(repeating: "Pyramid Skill", count: 30)
-        let score = scorePyramid(teamSize: 20, pyramidSkills: skills, levelAppropriateCount: 4)
+        let score = PyramidCalculations.scorePyramid(teamSize: 20, pyramidSkills: skills, levelAppropriateCount: 4)
         
         // With 4 level-appropriate skills and 30 total skills, should be at high range maximum
         XCTAssertEqual(score.difficulty, 4.0, accuracy: 0.01)
@@ -64,7 +67,7 @@ final class PyramidScoringRangeTests: XCTestCase {
     
     func test_GivenThreeLevelSkillsAndFifteenTotalSkills_ThenMidRangeHalfway() {
         let skills = Array(repeating: "Pyramid Skill", count: 15)
-        let score = scorePyramid(teamSize: 20, pyramidSkills: skills, levelAppropriateCount: 3)
+        let score = PyramidCalculations.scorePyramid(teamSize: 20, pyramidSkills: skills, levelAppropriateCount: 3)
         
         // With 3 level-appropriate skills (mid range: 3.0-3.5)
         // and 15 total skills (50% of 30), should be halfway in mid range
@@ -76,7 +79,7 @@ final class PyramidScoringRangeTests: XCTestCase {
     
     func test_GivenFourLevelSkillsAndFifteenTotalSkills_ThenHighRangeHalfway() {
         let skills = Array(repeating: "Pyramid Skill", count: 15)
-        let score = scorePyramid(teamSize: 20, pyramidSkills: skills, levelAppropriateCount: 4)
+        let score = PyramidCalculations.scorePyramid(teamSize: 20, pyramidSkills: skills, levelAppropriateCount: 4)
         
         // With 4 level-appropriate skills (high range: 3.6-4.0)
         // and 15 total skills (50% of 30), should be halfway in high range
@@ -88,7 +91,7 @@ final class PyramidScoringRangeTests: XCTestCase {
     
     func test_GivenMoreThanThirtySkills_ThenCappedAtThirty() {
         let skills = Array(repeating: "Pyramid Skill", count: 40)
-        let score = scorePyramid(teamSize: 20, pyramidSkills: skills, levelAppropriateCount: 4)
+        let score = PyramidCalculations.scorePyramid(teamSize: 20, pyramidSkills: skills, levelAppropriateCount: 4)
         
         // Should be capped at 30 skills for max difficulty
         XCTAssertEqual(score.difficulty, 4.0, accuracy: 0.01)
@@ -97,14 +100,14 @@ final class PyramidScoringRangeTests: XCTestCase {
     // MARK: - CategoryScore Integration Tests
     
     func test_GivenPyramidScore_ThenTotalEqualsOnlyDifficulty() {
-        let score = scorePyramid(teamSize: 20, pyramidSkills: ["Skill1", "Skill2"], levelAppropriateCount: 4)
+        let score = PyramidCalculations.scorePyramid(teamSize: 20, pyramidSkills: ["Skill1", "Skill2"], levelAppropriateCount: 4)
         
         // Total should equal difficulty since DoD and MP are zero
         XCTAssertEqual(score.total, score.difficulty, accuracy: 0.01)
     }
     
     func test_GivenPyramidScore_ThenMaxTotalEqualsOnlyMaxDifficulty() {
-        let score = scorePyramid(teamSize: 20, pyramidSkills: ["Skill1"], levelAppropriateCount: 0)
+        let score = PyramidCalculations.scorePyramid(teamSize: 20, pyramidSkills: ["Skill1"], levelAppropriateCount: 0)
         
         // Max total should equal max difficulty since max DoD and max MP are zero
         XCTAssertEqual(score.maxTotal, 4.0, accuracy: 0.01)

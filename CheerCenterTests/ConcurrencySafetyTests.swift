@@ -5,6 +5,7 @@
 //  Created by Ian Richardson on 1/27/25.
 //
 
+import CheerRulesKit
 import CoreData
 import Foundation
 import XCTest
