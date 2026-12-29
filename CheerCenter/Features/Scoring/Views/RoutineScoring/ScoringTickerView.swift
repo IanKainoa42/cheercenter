@@ -241,9 +241,7 @@ struct ScoringTickerView: View {
                 Button {
                     showGlossary = true
                 } label: {
-                    Image(systemName: "questionmark.circle.fill")
-                        .font(.system(size: 20))
-                        .foregroundColor(.primary.opacity(0.8))
+                    BrandSystemImage(name: "questionmark.circle.fill", size: 20)
                         .padding(AppConfiguration.UI.smallPadding)
                         .background(Layout.Palette.helpButtonBackground.opacity(0.9))
                         .clipShape(Circle())

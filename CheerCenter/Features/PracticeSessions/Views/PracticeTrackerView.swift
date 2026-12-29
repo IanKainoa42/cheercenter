@@ -46,12 +46,10 @@ struct PracticeTrackerView: View {
 
     var body: some View {
         // Wrap in Group to ensure navigationDestination is outside the List lazy container
-        Group {
-            practiceTrackerList
-                .listStyle(.insetGrouped)
-                .scrollContentBackground(.hidden)
-        }
-        .background(BrandTheme.ColorToken.paper.ignoresSafeArea())
+        practiceTrackerList
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(BrandTheme.ColorToken.paper)
+            .navigationBarBackButtonHidden(true)
         .onAppear {
             guard workspaceViewModel.selectedTab != .practice else { return }
             DispatchQueue.main.async {
@@ -69,7 +67,7 @@ struct PracticeTrackerView: View {
 
                 Menu {
                     Toggle(isOn: $useNewRunThruFlow) {
-                        Label("New Practice Session Flow (Beta)", systemImage: "sparkles")
+                        BrandSystemLabel(title: "New Practice Session Flow (Beta)", systemName: "sparkles")
                     }
                     .accessibilityHint("Switches between the classic and new practice session creation flow")
                 } label: {
@@ -108,8 +106,9 @@ struct PracticeTrackerView: View {
                     actionTitle: "Add Session",
                     action: { practiceTrackerViewModel.prepareForNewSession() }
                 )
-                .listRowBackground(BrandTheme.ColorToken.paper)
-                .listRowSeparator(.hidden)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .padding(.top, AppConfiguration.UI.largePadding)
+                .background(BrandTheme.ColorToken.paper)
             } else {
                 List {
                     if let overviewData = practiceTrackerViewModel.overviewData {
@@ -157,6 +156,8 @@ struct PracticeTrackerView: View {
                         }
                     }
                 }
+                .listStyle(.insetGrouped)
+                .scrollContentBackground(.hidden)
             }
         }
         .refreshable {

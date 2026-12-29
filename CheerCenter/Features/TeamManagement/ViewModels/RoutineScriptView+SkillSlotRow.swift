@@ -57,7 +57,7 @@ struct DifficultySkillSlotRow: View {
         HStack {
             Text(slot.label)
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(accentColor)
+                .foregroundStyle(BrandIconColor.token)
             Spacer()
             Text(slot.requiredTier.label)
                 .font(.caption2.weight(.medium))
@@ -65,7 +65,7 @@ struct DifficultySkillSlotRow: View {
                 .padding(.vertical, 2)
                 .background(
                     Capsule()
-                        .fill(accentColor.opacity(0.15))
+                        .fill(AppConfiguration.Colors.tertiaryBackground)
                 )
             if let requirement = slot.requiredParticipation {
                 Text(requirement.displayName)
@@ -86,9 +86,7 @@ struct DifficultySkillSlotRow: View {
                     .font(.subheadline)
                     .foregroundColor(slot.skillName.isEmpty ? .secondary : .primary)
                 Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+                BrandSystemImage(name: "chevron.right", size: 11)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)

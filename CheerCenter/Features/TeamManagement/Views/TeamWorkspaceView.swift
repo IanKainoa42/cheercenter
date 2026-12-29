@@ -58,6 +58,7 @@ struct TeamWorkspaceView: View {
                     practiceTab
                     competitionTab
                 }
+                .background(BrandTheme.ColorToken.paper)
                 .overlay {
                     if let message = viewModel.loadingMessage {
                         LoadingOverlayView(message: message)
@@ -88,6 +89,8 @@ struct TeamWorkspaceView: View {
             .environmentObject(viewModel)
             .navigationTitle(navigationTitle)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(BrandTheme.ColorToken.paper, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
                 leadingToolbarItem
             }
@@ -205,6 +208,7 @@ struct TeamWorkspaceView: View {
     private var scoresheetTab: some View {
         RoutineScoringView(team: team)
             .environmentObject(viewModel.skillViewModel)
+            .background(BrandTheme.ColorToken.paper.ignoresSafeArea())
             .tabItem {
                 Label {
                     Text(TeamTab.scoresheet.tabTitle)

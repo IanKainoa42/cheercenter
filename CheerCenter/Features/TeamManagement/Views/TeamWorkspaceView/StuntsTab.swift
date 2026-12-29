@@ -152,9 +152,9 @@ private struct RoutineIntegrationHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: AppConfiguration.UI.listSpacing) {
             HStack {
-                Label("Routine + Stunts", systemImage: "link")
+                BrandSystemLabel(title: "Routine + Stunts", systemName: "link")
                     .font(.headline)
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(BrandTheme.ColorToken.mute)
                 Spacer()
             }
 
@@ -163,7 +163,7 @@ private struct RoutineIntegrationHeader: View {
                 .foregroundColor(.secondary)
 
             Button(action: onShowRoutineTab) {
-                Label("Edit Routine Stunts", systemImage: "list.bullet.rectangle")
+                BrandSystemLabel(title: "Edit Routine Stunts", systemName: "list.bullet.rectangle")
                     .font(.callout.weight(.semibold))
             }
             .buttonStyle(.borderedProminent)

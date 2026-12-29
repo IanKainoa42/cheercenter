@@ -47,7 +47,7 @@ struct RoutineScoringView: View {
                 }
                 .padding(.horizontal)
                 .padding(.vertical, 8)
-                .background(AppConfiguration.Colors.accent.opacity(0.12))
+                .background(AppConfiguration.Colors.tertiaryBackground)
 
                 Picker("View Mode", selection: $viewMode) {
                     Text("Overview").tag(ScoringViewMode.overview)

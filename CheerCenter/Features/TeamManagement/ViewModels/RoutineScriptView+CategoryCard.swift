@@ -25,7 +25,7 @@ struct RoutineDifficultyCategoryCard: View {
                             category = updatedCategory
                         }
                     ),
-                    accentColor: category.type.accentColor,
+                    accentColor: category.type.brandTint,
                     categoryType: category.type,
                     teamLevel: teamLevel
                 )
@@ -51,14 +51,7 @@ struct RoutineDifficultyCategoryCard: View {
 
     private var categoryHeader: some View {
         HStack(alignment: .center, spacing: 10) {
-            Circle()
-                .fill(category.type.accentColor.opacity(0.18))
-                .frame(width: 34, height: 34)
-                .overlay(
-                    Image(systemName: category.type.iconName)
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(category.type.accentColor)
-                )
+            DifficultyCategoryBadge(category: category.type)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(category.type.displayName)
@@ -105,14 +98,14 @@ private struct SkillGroupListView: View {
                             }
                         }
                     ),
-                    accentColor: category.type.accentColor,
+                    accentColor: category.type.brandTint,
                     categoryType: category.type,
                     teamLevel: teamLevel
                 )
             }
 
             Button(action: addSkillGroup) {
-                Label("Add Skill", systemImage: "plus.circle")
+                BrandSystemLabel(title: "Add Skill", systemName: "plus")
                     .font(.subheadline)
                     .frame(maxWidth: .infinity)
             }
@@ -146,7 +139,7 @@ private struct SkillSlotListView: View {
                             }
                         }
                     ),
-                    accentColor: category.type.accentColor,
+                    accentColor: category.type.brandTint,
                     categoryType: category.type,
                     teamLevel: teamLevel
                 )

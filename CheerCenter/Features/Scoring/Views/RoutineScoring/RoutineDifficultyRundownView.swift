@@ -205,13 +205,7 @@ private struct RoutineDifficultySnapshotCard: View {
                 }
             }) {
                 HStack(spacing: 10) {
-                    Circle()
-                        .fill(snapshot.type.accentColor.opacity(0.18))
-                        .frame(width: 38, height: 38)
-                        .overlay(
-                            Image(systemName: snapshot.type.iconName)
-                                .foregroundStyle(snapshot.type.accentColor)
-                        )
+                    DifficultyCategoryBadge(category: snapshot.type, diameter: 38, iconSize: 18)
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text(snapshot.title)
@@ -228,9 +222,7 @@ private struct RoutineDifficultySnapshotCard: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
 
-                    Image(systemName: "chevron.right")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(.secondary)
+                    BrandSystemImage(name: "chevron.right", size: 11, weight: .bold)
                         .rotationEffect(.degrees(isExpanded ? 90 : 0))
                 }
                 .contentShape(Rectangle())
@@ -249,8 +241,7 @@ private struct RoutineDifficultySnapshotCard: View {
 
                 if let participation = snapshot.participationSummary {
                     HStack(spacing: 6) {
-                        Image(systemName: "person.3.sequence.fill")
-                            .foregroundStyle(snapshot.type.accentColor)
+                        BrandIconView(icon: .athletes, size: 16)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(participation.requirement)
                                 .font(.caption.weight(.semibold))
@@ -282,7 +273,7 @@ private struct RoutineDifficultySnapshotCard: View {
                             .padding(.horizontal, 8)
                             .background(
                                 RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius, style: .continuous)
-                                    .fill(snapshot.type.accentColor.opacity(0.08))
+                                    .fill(AppConfiguration.Colors.tertiaryBackground)
                             )
                         }
                     }
@@ -292,7 +283,7 @@ private struct RoutineDifficultySnapshotCard: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Notes")
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(snapshot.type.accentColor)
+                            .foregroundStyle(BrandIconColor.token)
                         Text(notes)
                             .font(.caption)
                             .foregroundStyle(.secondary)

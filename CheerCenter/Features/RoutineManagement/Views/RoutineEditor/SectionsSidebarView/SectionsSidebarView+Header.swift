@@ -22,7 +22,7 @@ struct SectionsSidebarHeader: View {
             Spacer()
 
             Button(action: onAdd) {
-                Image(systemName: "plus.circle.fill")
+                BrandIconView(icon: .plus, size: 18, tint: BrandIconColor.onBrandFill)
                     .font(.title3)
                     .foregroundColor(.accentColor)
                     .accessibilityLabel("Add Section")
