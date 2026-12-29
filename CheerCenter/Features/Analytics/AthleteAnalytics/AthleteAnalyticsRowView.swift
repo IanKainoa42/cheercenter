@@ -210,18 +210,14 @@ struct AthleteAnalyticsRowView: View {
                 Button(action: {
                     showingFullAnalytics = true
                 }) {
-                    Image(systemName: "chart.bar.xaxis")
-                        .font(.title3)
-                        .foregroundColor(AppConfiguration.Colors.info)
+                    BrandIconView(icon: .chart, size: 22)
                 }
                 .accessibilityLabel("View analytics for \(athleteName)")
 
                 Button(action: {
                     showingAddSkill = true
                 }) {
-                    Image(systemName: "plus.circle.fill")
-                        .font(.title3)
-                        .foregroundColor(AppConfiguration.Colors.info)
+                    BrandIconView(icon: .plus, size: 22)
                 }
                 .accessibilityLabel("Add skill to \(athleteName)")
 

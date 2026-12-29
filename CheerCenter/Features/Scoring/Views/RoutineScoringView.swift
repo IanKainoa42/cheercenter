@@ -31,8 +31,7 @@ struct RoutineScoringView: View {
             VStack(spacing: 0) {
                 // Context banner to differentiate from Practice/Run-Thru views
                 HStack(spacing: 8) {
-                    Image(systemName: "star.circle.fill")
-                        .font(.subheadline)
+                    BrandIconView(icon: .scoresheet, size: 18)
                     Text("Difficulty Scoresheet")
                         .font(.subheadline.weight(.semibold))
                     Spacer()
@@ -42,8 +41,7 @@ struct RoutineScoringView: View {
                     Button {
                         showingLegend = true
                     } label: {
-                        Image(systemName: "info.circle")
-                            .font(.subheadline)
+                        BrandSystemImage(name: "info.circle", size: 16)
                     }
                     .accessibilityLabel("Status Legend")
                 }

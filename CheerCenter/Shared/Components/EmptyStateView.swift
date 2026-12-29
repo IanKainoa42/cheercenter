@@ -73,6 +73,23 @@ struct EmptyStateView<Content: View>: View {
 
 extension EmptyStateView where Content == AnyView {
     init(
+        brandIcon: BrandIcon,
+        title: String,
+        message: String,
+        showsBrandHeader: Bool = true,
+        actionTitle: String? = nil,
+        action: (() -> Void)? = nil
+    ) {
+        self.init(
+            brandIcon: brandIcon,
+            title: title,
+            message: message,
+            showsBrandHeader: showsBrandHeader,
+            content: { AnyView(EmptyStateActionContent(actionTitle: actionTitle, action: action)) }
+        )
+    }
+
+    init(
         systemImage: String,
         title: String,
         message: String,
@@ -82,32 +99,38 @@ extension EmptyStateView where Content == AnyView {
         action: (() -> Void)? = nil
     ) {
         self.init(
-            systemImage: systemImage,
+            brandIcon: .legacy(systemName: systemImage),
             title: title,
             message: message,
-            iconColor: iconColor,
-            showsBrandHeader: showsBrandHeader
-        ) {
-            AnyView(
-                Group {
-                    if let actionTitle = actionTitle, let action = action {
-                        Button(action: action) {
-                            Label {
-                                Text(actionTitle)
-                            } icon: {
-                                BrandIconView(icon: .plus, size: 18)
-                            }
-                                .font(.headline)
-                                .padding(.horizontal, AppConfiguration.UI.largePadding)
-                                .padding(.vertical, AppConfiguration.UI.mediumPadding)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.large)
-                    } else {
-                        EmptyView()
+            showsBrandHeader: showsBrandHeader,
+            content: { AnyView(EmptyStateActionContent(actionTitle: actionTitle, action: action)) }
+        )
+    }
+}
+
+private struct EmptyStateActionContent: View {
+    let actionTitle: String?
+    let action: (() -> Void)?
+
+    var body: some View {
+        Group {
+            if let actionTitle, let action {
+                Button(action: action) {
+                    HStack(spacing: 8) {
+                        BrandIconView(icon: .plus, size: 18, tint: BrandIconColor.onBrandFill)
+                        Text(actionTitle)
                     }
+                    .font(.headline)
+                    .foregroundStyle(BrandIconColor.onBrandFill)
+                    .padding(.horizontal, AppConfiguration.UI.largePadding)
+                    .padding(.vertical, AppConfiguration.UI.mediumPadding)
                 }
-            )
+                .buttonStyle(.borderedProminent)
+                .tint(AppConfiguration.Colors.primary)
+                .controlSize(.large)
+            } else {
+                EmptyView()
+            }
         }
     }
 }
@@ -172,26 +195,7 @@ extension ListEmptyStateView where Content == AnyView {
             iconColor: iconColor,
             showsBrandHeader: showsBrandHeader
         ) {
-            AnyView(
-                Group {
-                    if let actionTitle = actionTitle, let action = action {
-                        Button(action: action) {
-                            Label {
-                                Text(actionTitle)
-                            } icon: {
-                                BrandIconView(icon: .plus, size: 18)
-                            }
-                                .font(.headline)
-                                .padding(.horizontal, AppConfiguration.UI.largePadding)
-                                .padding(.vertical, AppConfiguration.UI.mediumPadding)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.large)
-                    } else {
-                        EmptyView()
-                    }
-                }
-            )
+            AnyView(EmptyStateActionContent(actionTitle: actionTitle, action: action))
         }
     }
 }

@@ -54,7 +54,7 @@ struct SettingsView: View {
                 Button {
                     showGlossary = true
                 } label: {
-                    Label("Score Abbreviation Glossary", systemImage: "book.fill")
+                    BrandIconLabel(title: "Score Abbreviation Glossary", icon: .scoresheet)
                 }
             } header: {
                 Text("Help & Reference")

@@ -58,9 +58,7 @@ struct AthleteAnalyticsView: View {
 
     private var errorView: some View {
         VStack(spacing: 20) {
-            Image(systemName: "chart.bar.xaxis")
-                .font(.largeTitle)
-                .foregroundColor(.red)
+            BrandIconView(icon: .chart, size: 44, tint: BrandIconColor.token.opacity(0.5))
 
             Text("Unable to Load Analytics")
                 .font(.title2)

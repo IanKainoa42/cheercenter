@@ -49,17 +49,15 @@ struct PracticeTrackerView: View {
             practiceTrackerList
                 .listStyle(.insetGrouped)
         }
+        .background(BrandTheme.ColorToken.paper)
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button {
                     practiceTrackerViewModel.prepareForNewSession()
                 } label: {
-                    Label {
-                        Text("Add Practice Session")
-                    } icon: {
-                        BrandIconView(icon: .plus, size: 18)
-                    }
+                    BrandIconView(icon: .plus, size: 20)
                 }
+                .accessibilityLabel("Add Practice Session")
 
                 Menu {
                     Toggle(isOn: $useNewRunThruFlow) {
@@ -96,9 +94,9 @@ struct PracticeTrackerView: View {
         Group {
             if sessions.isEmpty {
                 EmptyStateView(
-                    systemImage: "chart.bar.doc.horizontal",
+                    brandIcon: .practice,
                     title: "No Sessions Yet",
-                    message: "Tap the + button to log your first session",
+                    message: "Tap + in the toolbar to log your first session",
                     actionTitle: "Add Session",
                     action: { practiceTrackerViewModel.prepareForNewSession() }
                 )

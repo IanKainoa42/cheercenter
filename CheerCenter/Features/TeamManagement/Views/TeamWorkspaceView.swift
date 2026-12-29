@@ -341,6 +341,7 @@ extension TeamWorkspaceView {
                     HStack(spacing: 5) {
                         Image(systemName: "chevron.left")
                             .font(.body.weight(.semibold))
+                            .foregroundStyle(BrandIconColor.token)
                         Text("Teams")
                     }
                 })
@@ -362,8 +363,9 @@ extension TeamWorkspaceView {
             Button {
                 viewModel.practiceTrackerViewModel.prepareForNewSession()
             } label: {
-                Label("Log Session", systemImage: "plus")
+                BrandIconView(icon: .plus, size: 18)
             }
+            .accessibilityLabel("Log Session")
         }
     }
 
@@ -373,8 +375,9 @@ extension TeamWorkspaceView {
             Button {
                 viewModel.competitionViewModel.prepareForNewCompetition()
             } label: {
-                Label("Create Competition", systemImage: "plus")
+                BrandIconView(icon: .plus, size: 18)
             }
+            .accessibilityLabel("Create Competition")
         }
     }
 
@@ -395,8 +398,9 @@ extension TeamWorkspaceView {
         Button {
             viewModel.activeSheet = ActiveSheet.addStuntGroup
         } label: {
-            Label("Create Group", systemImage: "plus")
+            BrandIconView(icon: .plus, size: 18)
         }
+        .accessibilityLabel("Create Group")
     }
 }
 

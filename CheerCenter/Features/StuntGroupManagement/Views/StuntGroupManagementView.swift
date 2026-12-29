@@ -35,8 +35,9 @@ struct StuntGroupManagementView: View {
                 Button {
                     showingAddStuntGroup = true
                 } label: {
-                    Label("Create Group", systemImage: "plus")
+                    BrandIconView(icon: .plus, size: 18)
                 }
+                .accessibilityLabel("Create Group")
             }
         }
         .sheet(isPresented: $showingAddStuntGroup) {
@@ -70,7 +71,7 @@ struct StuntGroupManagementView: View {
 
             if stuntGroupViewModel.items.isEmpty {
                 EmptyStateView(
-                    systemImage: "person.3.fill",
+                    brandIcon: .stuntGroups,
                     title: "No Stunt Groups",
                     message: "Create stunt groups to organize your athletes for stunting",
                     actionTitle: "Create Group",

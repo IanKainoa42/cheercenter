@@ -68,7 +68,7 @@ struct CompetitionTab: View {
         Group {
             if competitions.isEmpty {
                 EmptyStateView(
-                    systemImage: "trophy",
+                    brandIcon: .competition,
                     title: "No Competitions Yet",
                     message: "Add your first competition to start tracking your team's performance.",
                     actionTitle: "Create Competition",
