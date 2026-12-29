@@ -63,6 +63,16 @@ struct SettingsView: View {
             #if DEBUG
                 if isDebugMenuEnabled {
                     SwiftUI.Section {
+                        NavigationLink {
+                            BrandIconCatalogView()
+                        } label: {
+                            Label {
+                                Text("Brand icon catalog")
+                            } icon: {
+                                BrandIconView(icon: .document, size: 18)
+                            }
+                        }
+
                         Button("Seed Data") {
                             Task {
                                 do {

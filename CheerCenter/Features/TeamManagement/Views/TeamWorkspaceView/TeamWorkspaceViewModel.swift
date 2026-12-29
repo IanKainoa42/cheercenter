@@ -40,22 +40,35 @@ enum TeamTab: String, CaseIterable {
         }
     }
 
-    var tabSystemImage: String {
+    var brandIcon: BrandIcon {
         switch self {
         case .overview:
-            return "house.fill"
+            return .overview
         case .athletes:
-            return "person.3"
+            return .athletes
         case .stuntGroups:
-            return "person.3.fill"
+            return .stuntGroups
         case .routine:
-            return "list.bullet.rectangle"
+            return .routine
         case .scoresheet:
-            return "doc.text.fill"
+            return .scoresheet
         case .practice:
-            return "play.circle.fill"
+            return .practice
         case .competition:
-            return "trophy"
+            return .competition
+        }
+    }
+
+    @available(*, deprecated, message: "Use brandIcon for template images.")
+    var tabSystemImage: String {
+        switch self {
+        case .overview: return "house.fill"
+        case .athletes: return "person.3"
+        case .stuntGroups: return "person.3.fill"
+        case .routine: return "list.bullet.rectangle"
+        case .scoresheet: return "doc.text.fill"
+        case .practice: return "play.circle.fill"
+        case .competition: return "trophy"
         }
     }
 

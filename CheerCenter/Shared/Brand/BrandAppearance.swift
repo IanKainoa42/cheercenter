@@ -23,7 +23,7 @@ enum BrandAppearance {
         UINavigationBar.appearance().standardAppearance = nav
         UINavigationBar.appearance().compactAppearance = nav
         UINavigationBar.appearance().scrollEdgeAppearance = nav
-        UINavigationBar.appearance().tintColor = crimson
+        UINavigationBar.appearance().tintColor = UIColor(BrandIconColor.token)
 
         let tab = UITabBarAppearance()
         tab.configureWithOpaqueBackground()

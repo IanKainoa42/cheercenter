@@ -2,7 +2,7 @@ import SwiftUI
 
 struct LeaderboardCard: View {
     let title: String
-    let icon: String
+    let icon: BrandIcon
     let athletes: [AthleteStat]
     let emptyMessage: String
     let color: Color

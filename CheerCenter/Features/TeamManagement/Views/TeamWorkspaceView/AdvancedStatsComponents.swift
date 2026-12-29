@@ -4,7 +4,7 @@ struct ProblematicSkillsCard: View {
     let skills: [ProblematicSkill]
 
     var body: some View {
-        DashboardCard(title: "Risk Analysis", icon: "exclamationmark.shield.fill") {
+        DashboardCard(title: "Risk Analysis", icon: .warning) {
             if skills.isEmpty {
                 CompactEmptyStateView(
                     message: "No high-risk skills identified.",
@@ -65,7 +65,7 @@ struct CategoryStatsView: View {
     @State private var showGlossary = false
 
     var body: some View {
-        DashboardCard(title: "Category Breakdown", icon: "chart.pie.fill", action: {
+        DashboardCard(title: "Category Breakdown", icon: .chart, action: {
             GlossaryHelpButton(isPresented: $showGlossary)
         }) {
             if stats.isEmpty {
@@ -74,7 +74,11 @@ struct CategoryStatsView: View {
                 ) {
                     if let onStartPractice {
                         Button(action: onStartPractice) {
-                            Label("Start Run-Thru", systemImage: "play.circle.fill")
+                            Label {
+                                Text("Start Run-Thru")
+                            } icon: {
+                                BrandIconView(icon: .play, size: 16)
+                            }
                                 .font(.subheadline.weight(.medium))
                         }
                         .buttonStyle(.borderedProminent)

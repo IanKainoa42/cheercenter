@@ -54,7 +54,11 @@ struct PracticeTrackerView: View {
                 Button {
                     practiceTrackerViewModel.prepareForNewSession()
                 } label: {
-                    Label("Add Practice Session", systemImage: "plus")
+                    Label {
+                        Text("Add Practice Session")
+                    } icon: {
+                        BrandIconView(icon: .plus, size: 18)
+                    }
                 }
 
                 Menu {
@@ -63,7 +67,7 @@ struct PracticeTrackerView: View {
                     }
                     .accessibilityHint("Switches between the classic and new practice session creation flow")
                 } label: {
-                    Image(systemName: "ellipsis.circle")
+                    BrandIconView(icon: .more, size: 22)
                 }
                 .accessibilityLabel("Options")
             }

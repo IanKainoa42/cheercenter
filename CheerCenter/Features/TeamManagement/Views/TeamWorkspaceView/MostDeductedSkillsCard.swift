@@ -7,8 +7,7 @@ struct MostDeductedSkillsCard: View {
         VStack(alignment: .leading, spacing: 16) {
             // Header
             HStack {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundColor(AppConfiguration.Performance.issueColor)
+                BrandIconView(icon: .warning, size: 20)
                 Text("Most Deducted Skills")
                     .font(.headline)
                 Spacer()

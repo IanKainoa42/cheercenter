@@ -8,7 +8,7 @@
 
 ## App Store build number
 
-**App Store Connect** already has CheerCenter **build 379** (uploaded from `cursor/brand-reskin-6558`). Keep `CURRENT_PROJECT_VERSION` in `CheerCenter.xcodeproj` **strictly above 379** for the next archive (e.g. 380).
+**App Store Connect** already has CheerCenter **build 381** on the brand-reskin line (380 was also uploaded). Keep `CURRENT_PROJECT_VERSION` in `CheerCenter.xcodeproj` **strictly above 381** for the next archive (e.g. 382).
 
 ## Build, Test, and Development Commands
 - Open the project: `open CheerCenter.xcodeproj`.

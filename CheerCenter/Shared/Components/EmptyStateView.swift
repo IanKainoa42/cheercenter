@@ -1,12 +1,25 @@
 import SwiftUI
 
 struct EmptyStateView<Content: View>: View {
-    let systemImage: String
+    let brandIcon: BrandIcon
     let title: String
     let message: String
-    let iconColor: Color?
     let showsBrandHeader: Bool
     let content: Content
+
+    init(
+        brandIcon: BrandIcon,
+        title: String,
+        message: String,
+        showsBrandHeader: Bool = true,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.brandIcon = brandIcon
+        self.title = title
+        self.message = message
+        self.showsBrandHeader = showsBrandHeader
+        self.content = content()
+    }
 
     init(
         systemImage: String,
@@ -16,12 +29,13 @@ struct EmptyStateView<Content: View>: View {
         showsBrandHeader: Bool = true,
         @ViewBuilder content: () -> Content
     ) {
-        self.systemImage = systemImage
-        self.title = title
-        self.message = message
-        self.iconColor = iconColor
-        self.showsBrandHeader = showsBrandHeader
-        self.content = content()
+        self.init(
+            brandIcon: .legacy(systemName: systemImage),
+            title: title,
+            message: message,
+            showsBrandHeader: showsBrandHeader,
+            content: content
+        )
     }
 
     var body: some View {
@@ -32,9 +46,7 @@ struct EmptyStateView<Content: View>: View {
             }
 
             VStack(spacing: AppConfiguration.UI.largePadding) {
-                Image(systemName: systemImage)
-                    .font(.system(size: 64))
-                    .foregroundColor(iconColor ?? .secondary.opacity(0.7))
+                BrandIconView(icon: brandIcon, size: 56)
                     .accessibilityHidden(true)
 
                 VStack(spacing: AppConfiguration.UI.smallPadding) {
@@ -80,7 +92,11 @@ extension EmptyStateView where Content == AnyView {
                 Group {
                     if let actionTitle = actionTitle, let action = action {
                         Button(action: action) {
-                            Label(actionTitle, systemImage: "plus")
+                            Label {
+                                Text(actionTitle)
+                            } icon: {
+                                BrandIconView(icon: .plus, size: 18)
+                            }
                                 .font(.headline)
                                 .padding(.horizontal, AppConfiguration.UI.largePadding)
                                 .padding(.vertical, AppConfiguration.UI.mediumPadding)
@@ -160,7 +176,11 @@ extension ListEmptyStateView where Content == AnyView {
                 Group {
                     if let actionTitle = actionTitle, let action = action {
                         Button(action: action) {
-                            Label(actionTitle, systemImage: "plus")
+                            Label {
+                                Text(actionTitle)
+                            } icon: {
+                                BrandIconView(icon: .plus, size: 18)
+                            }
                                 .font(.headline)
                                 .padding(.horizontal, AppConfiguration.UI.largePadding)
                                 .padding(.vertical, AppConfiguration.UI.mediumPadding)

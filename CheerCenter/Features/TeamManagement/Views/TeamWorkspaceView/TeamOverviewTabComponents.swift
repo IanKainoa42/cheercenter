@@ -8,8 +8,7 @@ private struct TeamStat: Identifiable {
     let id = UUID()
     let title: String
     let value: String
-    let icon: String
-    let color: Color
+    let icon: BrandIcon
 }
 
 // MARK: - Team Header Section
@@ -40,8 +39,7 @@ struct TeamHeaderSection: View {
                     TeamStatCard(
                         title: stat.title,
                         value: stat.value,
-                        icon: stat.icon,
-                        color: stat.color
+                        icon: stat.icon
                     )
                 }
             }
@@ -60,14 +58,12 @@ struct TeamHeaderSection: View {
             TeamStat(
                 title: "Athletes",
                 value: "\(athleteCount)",
-                icon: "person.3.fill",
-                color: AppConfiguration.Colors.primary
+                icon: .athletes
             ),
             TeamStat(
                 title: "Run-throughs",
                 value: "\(sessionCount)",
-                icon: "chart.bar.doc.horizontal.fill",
-                color: AppConfiguration.Colors.info
+                icon: .runThrough
             ),
         ]
 
@@ -76,8 +72,7 @@ struct TeamHeaderSection: View {
                 TeamStat(
                     title: "Rostered",
                     value: "\(rosteredAthletes)",
-                    icon: "person.fill.checkmark",
-                    color: AppConfiguration.Colors.secondary
+                    icon: .roster
                 )
             )
         }
@@ -87,9 +82,7 @@ struct TeamHeaderSection: View {
             TeamStat(
                 title: "Routine",
                 value: team.routine != nil ? "Created" : "None",
-                icon: "list.bullet.rectangle.fill",
-                color: team.routine != nil
-                    ? AppConfiguration.Performance.perfectColor : AppConfiguration.Colors.secondary
+                icon: .routine
             )
         )
 
@@ -99,8 +92,7 @@ struct TeamHeaderSection: View {
                 TeamStat(
                     title: "Difficulty",
                     value: String(format: "%.1f / %.1f", score.totalScore, score.maxPossibleScore),
-                    icon: "star.fill",
-                    color: AppConfiguration.Colors.info
+                    icon: .difficulty
                 )
             )
         }
@@ -111,8 +103,7 @@ struct TeamHeaderSection: View {
                 TeamStat(
                     title: "Tier",
                     value: tier,
-                    icon: "rosette",
-                    color: AppConfiguration.Colors.info
+                    icon: .competition
                 ))
         }
 
@@ -122,8 +113,7 @@ struct TeamHeaderSection: View {
                 TeamStat(
                     title: "Division",
                     value: division,
-                    icon: "shield.lefthalf.filled",
-                    color: AppConfiguration.Colors.info
+                    icon: .document
                 ))
         }
 
@@ -177,8 +167,7 @@ struct QuickActionsSection: View {
                 }) {
                     QuickActionCardContent(
                         title: "Edit Team",
-                        icon: "pencil",
-                        color: AppConfiguration.Colors.info,
+                        icon: .edit,
                         isEnabled: true
                     )
                 }
@@ -191,8 +180,7 @@ struct QuickActionsSection: View {
                 }) {
                     QuickActionCardContent(
                         title: "Start Run-Thru",
-                        icon: "play.fill",
-                        color: AppConfiguration.Colors.primary,
+                        icon: .play,
                         isEnabled: true
                     )
                 }
@@ -204,8 +192,7 @@ struct QuickActionsSection: View {
                 }) {
                     QuickActionCardContent(
                         title: "Add Athletes",
-                        icon: "person.badge.plus",
-                        color: AppConfiguration.Colors.primary,
+                        icon: .addAthlete,
                         isEnabled: true
                     )
                 }
@@ -217,8 +204,7 @@ struct QuickActionsSection: View {
                 }) {
                     QuickActionCardContent(
                         title: "Difficulty",
-                        icon: "checklist",
-                        color: AppConfiguration.Colors.info,
+                        icon: .difficulty,
                         isEnabled: team.routine != nil
                     )
                 }

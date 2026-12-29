@@ -32,8 +32,7 @@ struct CompactEmptyStateView<Content: View>: View {
         VStack(spacing: AppConfiguration.UI.smallPadding) {
             HStack(spacing: AppConfiguration.UI.smallPadding) {
                 if let systemImage {
-                    Image(systemName: systemImage)
-                        .foregroundStyle(iconColor ?? .secondary)
+                    BrandIconView(icon: .legacy(systemName: systemImage), size: 18)
                         .accessibilityHidden(true)
                 }
                 Text(message)

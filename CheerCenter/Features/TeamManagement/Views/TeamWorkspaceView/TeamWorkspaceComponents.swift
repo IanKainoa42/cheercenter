@@ -4,15 +4,12 @@ import SwiftUI
 
 struct QuickActionCardContent: View {
     let title: String
-    let icon: String
-    let color: Color
+    let icon: BrandIcon
     let isEnabled: Bool
 
     var body: some View {
         VStack(spacing: AppConfiguration.UI.smallPadding) {
-            Image(systemName: icon)
-                .font(.title2)
-                .foregroundColor(isEnabled ? color : .gray)
+            BrandIconView(icon: icon, size: 26, tint: isEnabled ? BrandIconColor.token : BrandTheme.ColorToken.mute)
                 .accessibilityHidden(true)
 
             if isEnabled {
@@ -46,14 +43,11 @@ struct QuickActionCardContent: View {
 struct TeamStatCard: View {
     let title: String
     let value: String
-    let icon: String
-    let color: Color
+    let icon: BrandIcon
 
     var body: some View {
         VStack(spacing: AppConfiguration.UI.smallPadding / 2) {
-            Image(systemName: icon)
-                .font(.title3)
-                .foregroundColor(color)
+            BrandIconView(icon: icon, size: 24)
             Text(value)
                 .font(.headline.weight(.semibold))
                 .foregroundColor(.primary)
@@ -132,14 +126,12 @@ struct PulsingDotsView: View {
     VStack(spacing: 20) {
         QuickActionCardContent(
             title: "Team Details",
-            icon: "info.circle",
-            color: .indigo,
+            icon: .document,
             isEnabled: true
         )
         QuickActionCardContent(
             title: "Disabled Action",
-            icon: "star.circle",
-            color: .purple,
+            icon: .skills,
             isEnabled: false
         )
     }
@@ -151,14 +143,12 @@ struct PulsingDotsView: View {
         TeamStatCard(
             title: "Athletes",
             value: "12",
-            icon: "person.3.fill",
-            color: AppConfiguration.Colors.primary
+            icon: .athletes
         )
         TeamStatCard(
             title: "Sessions",
             value: "5",
-            icon: "chart.bar.doc.horizontal.fill",
-            color: .green
+            icon: .runThrough
         )
     }
     .padding()

@@ -63,7 +63,11 @@ struct TeamSelectionView: View {
                         Button {
                             activeSheet = .addTeam
                         } label: {
-                            Label("Create Team", systemImage: "plus")
+                            Label {
+                                Text("Create Team")
+                            } icon: {
+                                BrandIconView(icon: .plus, size: 16)
+                            }
                                 .labelStyle(.titleAndIcon)
                         }
                         .accessibilityLabel("Create Team")
@@ -72,7 +76,7 @@ struct TeamSelectionView: View {
                     Button {
                         activeSheet = .settings
                     } label: {
-                        Image(systemName: "gear")
+                        BrandIconView(icon: .settings, size: 20)
                     }
                     .accessibilityLabel("Settings")
                 }
@@ -123,7 +127,7 @@ struct TeamSelectionView: View {
             activeSheet = .addTeam
         } label: {
             HStack(spacing: AppConfiguration.UI.smallPadding) {
-                Image(systemName: "plus")
+                BrandIconView(icon: .plus, size: 16, tint: BrandIconColor.onBrandFill)
                     .font(.body.weight(.bold))
                 Text("Create Team")
                     .fontWeight(.semibold)
@@ -224,9 +228,7 @@ private struct TeamSelectionRowView: View {
         Button(action: onSelect) {
             HStack(spacing: AppConfiguration.UI.mediumPadding) {
                 // Team icon
-                Image(systemName: "person.3.fill")
-                    .font(.title2)
-                    .foregroundColor(AppConfiguration.Colors.primary)
+                BrandIconView(icon: .athletes, size: 28)
                     .frame(width: 40, height: 40)
                     .background(AppConfiguration.Colors.primary.opacity(0.1))
                     .clipShape(Circle())
