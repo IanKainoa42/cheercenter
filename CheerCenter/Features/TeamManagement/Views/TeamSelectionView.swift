@@ -146,18 +146,17 @@ struct TeamSelectionView: View {
     }
 
     @ViewBuilder private var selectionContent: some View {
-        Group {
-            if teams.isEmpty {
-                EmptyStateView(
-                    systemImage: "person.3.fill",
-                    title: "No teams yet",
-                    message: "Create your first cheer team to get started",
-                    actionTitle: "Create First Team"
-                ) {
-                    activeSheet = .addTeam
-                }
-            } else {
+        if teams.isEmpty {
+            emptyTeamsState
+        } else {
                 List {
+                    SwiftUI.Section {
+                        BrandLockupView(style: .compact, markHeight: 36, wordmarkSize: 18, showsTagline: false)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .listRowSeparator(.hidden)
+                            .listRowBackground(Color.clear)
+                    }
+
                     ForEach(teams, id: \.id) { team in
                         TeamSelectionRowView(team: team) {
                             onTeamSelected(team)
@@ -202,8 +201,17 @@ struct TeamSelectionView: View {
                         .listRowSeparator(.hidden)
                 }
                 .listStyle(.insetGrouped)
-            }
         }
+    }
+
+    private var emptyTeamsState: some View {
+        EmptyStateView(
+            systemImage: "person.3.fill",
+            title: "No teams yet",
+            message: "Create your first cheer team to get started",
+            actionTitle: "Create First Team",
+            action: { activeSheet = .addTeam }
+        )
     }
 }
 

@@ -5,6 +5,7 @@ struct EmptyStateView<Content: View>: View {
     let title: String
     let message: String
     let iconColor: Color?
+    let showsBrandHeader: Bool
     let content: Content
 
     init(
@@ -12,17 +13,24 @@ struct EmptyStateView<Content: View>: View {
         title: String,
         message: String,
         iconColor: Color? = nil,
+        showsBrandHeader: Bool = true,
         @ViewBuilder content: () -> Content
     ) {
         self.systemImage = systemImage
         self.title = title
         self.message = message
         self.iconColor = iconColor
+        self.showsBrandHeader = showsBrandHeader
         self.content = content()
     }
 
     var body: some View {
         VStack(spacing: AppConfiguration.UI.largePadding) {
+            if showsBrandHeader {
+                BrandLockupView(style: .compact, markHeight: 40, wordmarkSize: 20, showsTagline: true)
+                    .padding(.bottom, AppConfiguration.UI.smallPadding)
+            }
+
             VStack(spacing: AppConfiguration.UI.largePadding) {
                 Image(systemName: systemImage)
                     .font(.system(size: 64))
@@ -57,10 +65,17 @@ extension EmptyStateView where Content == AnyView {
         title: String,
         message: String,
         iconColor: Color? = nil,
+        showsBrandHeader: Bool = true,
         actionTitle: String? = nil,
         action: (() -> Void)? = nil
     ) {
-        self.init(systemImage: systemImage, title: title, message: message, iconColor: iconColor) {
+        self.init(
+            systemImage: systemImage,
+            title: title,
+            message: message,
+            iconColor: iconColor,
+            showsBrandHeader: showsBrandHeader
+        ) {
             AnyView(
                 Group {
                     if let actionTitle = actionTitle, let action = action {
@@ -88,6 +103,7 @@ struct ListEmptyStateView<Content: View>: View {
     let title: String
     let message: String
     let iconColor: Color?
+    let showsBrandHeader: Bool
     let content: Content
 
     init(
@@ -95,12 +111,14 @@ struct ListEmptyStateView<Content: View>: View {
         title: String,
         message: String,
         iconColor: Color? = nil,
+        showsBrandHeader: Bool = true,
         @ViewBuilder content: () -> Content
     ) {
         self.systemImage = systemImage
         self.title = title
         self.message = message
         self.iconColor = iconColor
+        self.showsBrandHeader = showsBrandHeader
         self.content = content()
     }
 
@@ -109,7 +127,8 @@ struct ListEmptyStateView<Content: View>: View {
             systemImage: systemImage,
             title: title,
             message: message,
-            iconColor: iconColor
+            iconColor: iconColor,
+            showsBrandHeader: showsBrandHeader
         ) {
             content
         }
@@ -126,11 +145,16 @@ extension ListEmptyStateView where Content == AnyView {
         title: String,
         message: String,
         iconColor: Color? = nil,
+        showsBrandHeader: Bool = true,
         actionTitle: String? = nil,
         action: (() -> Void)? = nil
     ) {
         self.init(
-            systemImage: systemImage, title: title, message: message, iconColor: iconColor
+            systemImage: systemImage,
+            title: title,
+            message: message,
+            iconColor: iconColor,
+            showsBrandHeader: showsBrandHeader
         ) {
             AnyView(
                 Group {
@@ -157,8 +181,9 @@ extension ListEmptyStateView where Content == AnyView {
         systemImage: "person.3.fill",
         title: "No teams yet",
         message: "Create your first team to start organizing athletes and routines",
-        actionTitle: "Create First Team"
-    ) {}
+        actionTitle: "Create First Team",
+        action: {}
+    )
 }
 
 #Preview("Custom Content") {
@@ -182,8 +207,9 @@ extension ListEmptyStateView where Content == AnyView {
             systemImage: "person.3.fill",
             title: "No teams yet",
             message: "Create your first team to start organizing athletes and routines",
-            actionTitle: "Create First Team"
-        ) {}
+            actionTitle: "Create First Team",
+            action: {}
+        )
     }
     .listStyle(.plain)
 }

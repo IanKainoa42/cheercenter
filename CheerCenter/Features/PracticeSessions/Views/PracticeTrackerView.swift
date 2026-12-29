@@ -95,10 +95,9 @@ struct PracticeTrackerView: View {
                     systemImage: "chart.bar.doc.horizontal",
                     title: "No Sessions Yet",
                     message: "Tap the + button to log your first session",
-                    actionTitle: "Add Session"
-                ) {
-                    practiceTrackerViewModel.prepareForNewSession()
-                }
+                    actionTitle: "Add Session",
+                    action: { practiceTrackerViewModel.prepareForNewSession() }
+                )
             } else {
                 List {
                     if let overviewData = practiceTrackerViewModel.overviewData {

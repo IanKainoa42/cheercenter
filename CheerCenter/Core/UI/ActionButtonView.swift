@@ -86,7 +86,7 @@ struct ActionButtonView: View {
         case .primary, .destructive:
             return .white
         case .secondary:
-            return .primary
+            return AppConfiguration.Colors.text
         }
     }
 }

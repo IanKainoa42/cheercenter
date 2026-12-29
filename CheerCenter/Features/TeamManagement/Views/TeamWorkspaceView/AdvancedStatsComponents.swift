@@ -77,7 +77,7 @@ struct CategoryStatsView: View {
                                 .font(.subheadline.weight(.medium))
                         }
                         .buttonStyle(.borderedProminent)
-                        .tint(.green)
+                        .tint(AppConfiguration.Colors.success)
                     }
                 }
                 .padding(.vertical, AppConfiguration.UI.smallPadding)

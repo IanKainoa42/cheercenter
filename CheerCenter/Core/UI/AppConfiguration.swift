@@ -55,22 +55,22 @@ struct AppConfiguration {
     /// Configuration for performance-related colors and thresholds
     struct Performance {
         /// Color for perfect performance (no deductions)
-        static let perfectColor: Color = .green
-        
+        static let perfectColor: Color = BrandTheme.ColorToken.success
+
         /// Color for performance with deductions
-        static let deductionColor: Color = .red
-        
+        static let deductionColor: Color = BrandTheme.ColorToken.rust
+
         /// Color for performance with issues but not major faults
-        static let issueColor: Color = .orange
-        
+        static let issueColor: Color = BrandTheme.ColorToken.gold
+
         /// Color for major faults
-        static let majorFaultColor: Color = .red
-        
+        static let majorFaultColor: Color = BrandTheme.ColorToken.rust
+
         /// Color for clean hits
-        static let hitColor: Color = .green
-        
+        static let hitColor: Color = BrandTheme.ColorToken.success
+
         /// Color for problematic skills
-        static let problematicSkillColor: Color = .orange
+        static let problematicSkillColor: Color = BrandTheme.ColorToken.gold
         
         /// Get color for total deduction amount
         /// - Parameter deduction: Total deduction value
@@ -316,67 +316,69 @@ struct AppConfiguration {
     struct Colors {
         // MARK: - Brand Colors
         
-        /// Primary brand color - used for main actions and highlights
-        static let primary = named("PrimaryColor", fallback: .blue)
-        
-        /// Secondary brand color - used for secondary actions and accents
-        static let secondary = named("SecondaryColor", fallback: .gray)
-        
-        /// Accent brand color - used for highlights and emphasis
-        static let accent = named("AccentColor", fallback: .purple)
-        
+        /// Primary brand color - Deep Crimson CTAs and selection
+        static let primary = named("PrimaryColor", fallback: BrandTheme.ColorToken.deepCrimson)
+
+        /// Secondary brand color - muted captions and chrome
+        static let secondary = named("SecondaryColor", fallback: BrandTheme.ColorToken.mute)
+
+        /// Accent brand color — same as primary; only one brand accent
+        static let accent = named("AccentColor", fallback: BrandTheme.ColorToken.deepCrimson)
+
         // MARK: - Semantic Colors
-        
+
         /// Success color - used for positive feedback
-        static let success = Color.green
-        
+        static let success = named("SuccessColor", fallback: BrandTheme.ColorToken.success)
+
         /// Warning color - used for cautionary messages
-        static let warning = Color.orange
-        
-        /// Error color - used for error states
-        static let error = Color.red
-        
-        /// Info color - used for informational messages
-        static let info = Color.blue
-        
+        static let warning = named("WarningColor", fallback: BrandTheme.ColorToken.gold)
+
+        /// Error color - used for error states (functional rust, not brand crimson)
+        static let error = named("ErrorColor", fallback: BrandTheme.ColorToken.rust)
+
+        /// Info color - ink for neutral informational chrome
+        static let info = named("InkColor", fallback: BrandTheme.ColorToken.ink)
+
         /// Gold color - used for premium highlights (e.g., MVP)
-        static let gold = named("GoldColor", fallback: .yellow)
-        
+        static let gold = named("GoldColor", fallback: BrandTheme.ColorToken.gold)
+
         // MARK: - Background Colors
-        
-        /// Primary background color
-        static let background = named("BackgroundColor", fallback: Color(uiColor: .systemBackground))
-        
+
+        /// Primary background color — Paper field
+        static let background = named("BackgroundColor", fallback: BrandTheme.ColorToken.paper)
+
         /// Secondary background color
-        static let secondaryBackground = named("SecondaryBackgroundColor", fallback: Color.secondary.opacity(0.1))
-        
+        static let secondaryBackground = named(
+            "SecondaryBackgroundColor", fallback: Color(brandHex: 0xECEAE6))
+
         /// Tertiary background color
-        static let tertiaryBackground = named("TertiaryBackgroundColor", fallback: Color.gray.opacity(0.2))
-        
+        static let tertiaryBackground = named(
+            "TertiaryBackgroundColor", fallback: Color(brandHex: 0xE2E0DC))
+
         /// Card background color
-        static let cardBackground = named("CardBackgroundColor", fallback: Color(uiColor: .secondarySystemBackground))
-        
+        static let cardBackground = named("CardBackgroundColor", fallback: .white)
+
         // MARK: - Text Colors
-        
+
         /// Primary text color
-        static let text = named("TextColor", fallback: Color.primary)
-        
+        static let text = named("TextColor", fallback: BrandTheme.ColorToken.ink)
+
         /// Secondary text color
-        static let secondaryText = named("SecondaryTextColor", fallback: Color.secondary)
-        
+        static let secondaryText = named("SecondaryTextColor", fallback: BrandTheme.ColorToken.mute)
+
         /// Tertiary text color
-        static let tertiaryText = named("TertiaryTextColor", fallback: Color.gray)
-        
+        static let tertiaryText = named("TertiaryTextColor", fallback: BrandTheme.ColorToken.mute)
+
         /// Placeholder text color
-        static let placeholderText = named("PlaceholderTextColor", fallback: Color.gray.opacity(0.6))
-        
+        static let placeholderText = named("PlaceholderTextColor", fallback: BrandTheme.ColorToken.muteOnGraphite)
+
         // MARK: - Border Colors
-        
+
         /// Primary border color
-        static let border = named("BorderColor", fallback: Color.gray.opacity(0.3))
-        
+        static let border = named("BorderColor", fallback: Color(brandHex: 0xD8D6D2))
+
         /// Secondary border color
-        static let secondaryBorder = named("SecondaryBorderColor", fallback: Color.gray.opacity(0.5))
+        static let secondaryBorder = named("SecondaryBorderColor", fallback: Color(brandHex: 0xC8C6C2))
         
         // MARK: - Helper Methods
         

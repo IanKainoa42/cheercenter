@@ -31,7 +31,7 @@ struct OnboardingView: View {
             icon: "person.3.fill",
             title: "Add your team",
             subtitle: "Set your roster and level first so reports stay organized.",
-            accentColor: .blue,
+            accentColor: BrandTheme.ColorToken.ink,
             details: [
                 "Create athletes in seconds.",
                 "Assign levels and keep roster data consistent.",
@@ -42,7 +42,7 @@ struct OnboardingView: View {
             icon: "star.circle.fill",
             title: "Track skills",
             subtitle: "Log attempts and progress while athletes are fresh from reps.",
-            accentColor: .orange,
+            accentColor: BrandTheme.ColorToken.gold,
             details: [
                 "Capture clean reps and misses quickly.",
                 "Spot trends before comp day.",
@@ -53,7 +53,7 @@ struct OnboardingView: View {
             icon: "list.bullet.rectangle",
             title: "Build routines",
             subtitle: "Organize sections, update counts, and keep everyone in sync.",
-            accentColor: .green,
+            accentColor: BrandTheme.ColorToken.success,
             details: [
                 "Review sections with clear structure.",
                 "See what changed at a glance.",
@@ -67,6 +67,9 @@ struct OnboardingView: View {
                 .ignoresSafeArea()
 
             VStack(spacing: AppConfiguration.UI.largePadding) {
+                BrandLockupView(style: .horizontal, markHeight: 44, wordmarkSize: 24, showsTagline: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
                 headerSection
 
                 tutorialPager

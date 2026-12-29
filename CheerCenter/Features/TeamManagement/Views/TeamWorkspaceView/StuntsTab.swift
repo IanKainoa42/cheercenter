@@ -109,10 +109,9 @@ private struct StuntsTabContentView: View {
                     systemImage: "exclamationmark.triangle",
                     title: "No Routine Created",
                     message: "Create a routine first to manage stunt skills and groups",
-                    actionTitle: "Go to Routine Tab"
-                ) {
-                    onShowRoutineTab()
-                }
+                    actionTitle: "Go to Routine Tab",
+                    action: onShowRoutineTab
+                )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 switch viewModel.selectedView {

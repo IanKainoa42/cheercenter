@@ -25,6 +25,8 @@ struct ContentView: View {
                     }
                 }
             }
+            .brandScreenBackground()
+            .brandAccentTint()
             .environmentObject(appState.globalUIState)
             // Only inject ViewModels after initial render for faster launch
             .modifier(DeferredViewModelInjection(isLoaded: viewModelsLoaded))

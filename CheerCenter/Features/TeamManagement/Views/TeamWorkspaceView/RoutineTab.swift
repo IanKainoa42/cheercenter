@@ -76,10 +76,9 @@ struct RoutineTab: View {
                         systemImage: "list.bullet.rectangle",
                         title: "No Routine Yet",
                         message: "Create a routine to start building your team's performance",
-                        actionTitle: "Create Routine"
-                    ) {
-                        createRoutine()
-                    }
+                        actionTitle: "Create Routine",
+                        action: createRoutine
+                    )
                 }
             }
         }

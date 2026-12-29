@@ -197,7 +197,7 @@ struct CompetitionStatsView: View {
                                 .font(.subheadline.weight(.medium))
                         }
                         .buttonStyle(.borderedProminent)
-                        .tint(.purple)
+                        .tint(AppConfiguration.Colors.primary)
                         .padding(.top, AppConfiguration.UI.smallPadding)
                     }
                 }
@@ -229,7 +229,7 @@ struct RoutineCompositionCard: View {
                                 .font(.subheadline.weight(.medium))
                         }
                         .buttonStyle(.borderedProminent)
-                        .tint(.orange)
+                        .tint(AppConfiguration.Colors.warning)
                         .padding(.top, AppConfiguration.UI.smallPadding)
                     }
                 }
