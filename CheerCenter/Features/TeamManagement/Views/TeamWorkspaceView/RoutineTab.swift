@@ -54,9 +54,7 @@ struct RoutineTab: View {
                 VStack(spacing: AppConfiguration.UI.mediumPadding) {
                     if let errorMessage = errorMessage {
                         VStack(spacing: AppConfiguration.UI.smallPadding) {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .font(.title2)
-                                .foregroundColor(.red)
+                            BrandIconView(icon: .warning, size: 28, tint: AppConfiguration.Colors.error)
                             Text(errorMessage)
                                 .font(.subheadline)
                                 .foregroundColor(.secondary)

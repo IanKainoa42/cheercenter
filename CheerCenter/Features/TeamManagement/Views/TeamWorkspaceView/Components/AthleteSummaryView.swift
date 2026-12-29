@@ -29,9 +29,7 @@ struct AthleteSummaryView: View {
 
             Spacer()
 
-            Image(systemName: "person.3.fill")
-                .font(.largeTitle)
-                .foregroundStyle(AppConfiguration.Colors.primary.opacity(0.2))
+            BrandIconView(icon: .athletes, size: 44)
                 .accessibilityHidden(true)
         }
         .accessibilityElement(children: .ignore)

@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-/// Semantic brand icons (vector glyphs, not SF Symbols).
+/// Semantic brand icons (asset-catalog vectors, not SF Symbols).
 enum BrandIcon: String, CaseIterable, Identifiable {
     case overview
     case athletes
@@ -43,6 +43,9 @@ enum BrandIcon: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    /// Asset catalog imageset name (`BrandIcon<case>.imageset`).
+    var assetName: String { "BrandIcon\(rawValue)" }
+
     var accessibilityLabel: String {
         switch self {
         case .overview: return "Overview"
@@ -74,11 +77,6 @@ enum BrandIcon: String, CaseIterable, Identifiable {
         case .skills: return "Skills"
         case .calendar: return "Calendar"
         }
-    }
-
-    @ViewBuilder
-    var glyph: some View {
-        BrandIconGlyphView(kind: self)
     }
 
     /// Template `Image` for tab bars and UIKit chrome.

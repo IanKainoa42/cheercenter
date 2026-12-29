@@ -213,8 +213,7 @@ struct StuntGroupSummaryView: View {
             // Missing positions indicator
             if missingPositions > 0 {
                 HStack {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundColor(AppConfiguration.Colors.warning)
+                    BrandIconView(icon: .warning, size: 16, tint: AppConfiguration.Colors.warning)
                         .accessibilityHidden(true)
                     Text(
                         "\(missingPositions) position\(missingPositions == 1 ? "" : "s") still need\(missingPositions == 1 ? "s" : "") to be filled"
@@ -228,8 +227,7 @@ struct StuntGroupSummaryView: View {
                 .cornerRadius(AppConfiguration.UI.smallCornerRadius)
             } else {
                 HStack {
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundColor(AppConfiguration.Colors.success)
+                    BrandIconView(icon: .checkmark, size: 16, tint: AppConfiguration.Colors.success)
                         .accessibilityHidden(true)
                     Text("All positions filled!")
                         .font(.caption)

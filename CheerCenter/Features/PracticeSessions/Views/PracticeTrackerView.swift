@@ -8,6 +8,7 @@ struct PracticeTrackerView: View {
     @AppStorage("useNewRunThruFlow") private var useNewRunThruFlow: Bool = false
     // Unify ViewModels into a single source of truth for this view.
     @EnvironmentObject private var practiceTrackerViewModel: PracticeTrackerViewModel
+    @EnvironmentObject private var workspaceViewModel: TeamWorkspaceViewModel
 
     // SectionedFetchRequest for sessions (Optimization: Grouping in CoreData)
     @SectionedFetchRequest(
@@ -48,8 +49,15 @@ struct PracticeTrackerView: View {
         Group {
             practiceTrackerList
                 .listStyle(.insetGrouped)
+                .scrollContentBackground(.hidden)
         }
-        .background(BrandTheme.ColorToken.paper)
+        .background(BrandTheme.ColorToken.paper.ignoresSafeArea())
+        .onAppear {
+            guard workspaceViewModel.selectedTab != .practice else { return }
+            DispatchQueue.main.async {
+                workspaceViewModel.selectedTab = .practice
+            }
+        }
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button {
@@ -100,6 +108,8 @@ struct PracticeTrackerView: View {
                     actionTitle: "Add Session",
                     action: { practiceTrackerViewModel.prepareForNewSession() }
                 )
+                .listRowBackground(BrandTheme.ColorToken.paper)
+                .listRowSeparator(.hidden)
             } else {
                 List {
                     if let overviewData = practiceTrackerViewModel.overviewData {

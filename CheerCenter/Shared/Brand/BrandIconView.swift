@@ -11,9 +11,12 @@ struct BrandIconView: View {
     var tint: Color = BrandIconColor.token
 
     var body: some View {
-        icon.glyph
-            .foregroundStyle(tint)
+        Image(icon.assetName)
+            .renderingMode(.template)
+            .resizable()
+            .scaledToFit()
             .frame(width: size, height: size)
+            .foregroundStyle(tint)
             .accessibilityLabel(icon.accessibilityLabel)
     }
 }

@@ -7,8 +7,8 @@ import SwiftUI
 import UIKit
 
 enum BrandIconUIImage {
-    /// Bump when glyph art changes so tab bar bitmaps regenerate.
-    private static let cacheRevision = 4
+    /// Bump when asset art changes so tab bar bitmaps regenerate.
+    private static let cacheRevision = 5
     private static var cache: [String: UIImage] = [:]
 
     @MainActor
@@ -19,17 +19,20 @@ enum BrandIconUIImage {
             return cached
         }
 
-        let content = BrandIconView(icon: icon, size: pointSize, tint: .black)
-            .frame(width: pointSize, height: pointSize)
-
-        let renderer = ImageRenderer(content: content)
-        renderer.scale = scale
-        renderer.isOpaque = false
-
-        guard let uiImage = renderer.uiImage else {
+        guard let source = UIImage(named: icon.assetName) else {
             return UIImage()
         }
-        let template = uiImage.withRenderingMode(.alwaysTemplate)
+
+        let targetSize = CGSize(width: pointSize, height: pointSize)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = scale
+        format.opaque = false
+
+        let renderer = UIGraphicsImageRenderer(size: targetSize, format: format)
+        let rendered = renderer.image { _ in
+            source.draw(in: CGRect(origin: .zero, size: targetSize))
+        }
+        let template = rendered.withRenderingMode(.alwaysTemplate)
         cache[key] = template
         return template
     }

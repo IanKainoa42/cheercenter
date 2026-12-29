@@ -24,6 +24,7 @@ extension BrandIcon {
         case "target": return .hitRate
         case "clock.arrow.circlepath": return .recentActivity
         case "minus.circle.fill": return .deductions
+        case "chart.bar": return .chart
         case "chart.bar.fill", "chart.line.uptrend.xyaxis.circle": return .teamStats
         case "doc.text.fill", "doc.text.magnifyingglass", "doc.text": return .document
         case "calendar", "calendar.badge.plus": return .calendar

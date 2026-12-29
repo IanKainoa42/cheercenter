@@ -84,7 +84,7 @@ struct TeamWorkspaceView: View {
                     }
                 }
             }
-            .background(AppConfiguration.Colors.secondaryBackground)
+            .background(BrandTheme.ColorToken.paper)
             .environmentObject(viewModel)
             .navigationTitle(navigationTitle)
             .navigationBarTitleDisplayMode(.inline)
@@ -94,11 +94,6 @@ struct TeamWorkspaceView: View {
             .toolbar {
                 if viewModel.selectedTab == .stuntGroups {
                     stuntGroupsToolbarItem
-                }
-            }
-            .toolbar {
-                if viewModel.selectedTab == .practice {
-                    practiceToolbarItem
                 }
             }
             .toolbar {
@@ -250,6 +245,7 @@ struct TeamWorkspaceView: View {
             .environmentObject(viewModel.practiceTrackerViewModel)
             .environmentObject(viewModel.skillViewModel)
             .environmentObject(viewModel.stuntGroupViewModel)
+            .background(BrandTheme.ColorToken.paper.ignoresSafeArea())
             .tabItem {
                 Label {
                     Text(TeamTab.practice.tabTitle)
@@ -354,18 +350,6 @@ extension TeamWorkspaceView {
     private var stuntGroupsToolbarItem: some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
             stuntGroupsMenu
-        }
-    }
-
-    @ToolbarContentBuilder
-    private var practiceToolbarItem: some ToolbarContent {
-        ToolbarItem(placement: .primaryAction) {
-            Button {
-                viewModel.practiceTrackerViewModel.prepareForNewSession()
-            } label: {
-                BrandIconView(icon: .plus, size: 18)
-            }
-            .accessibilityLabel("Log Session")
         }
     }
 
