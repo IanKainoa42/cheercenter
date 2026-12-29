@@ -88,6 +88,12 @@ final class TeamWorkspaceViewModelTests: XCTestCase {
         XCTAssertEqual(TeamTab.scoresheet.tabSystemImage, "doc.text.fill")
     }
 
+    func test_GivenPracticeTab_WhenReadingPresentationMetadata_ThenItUsesPracticeSessionsLabel() {
+        XCTAssertEqual(TeamTab.practice.tabTitle, "Practice")
+        XCTAssertEqual(TeamTab.practice.navigationTitle, "Practice Sessions")
+        XCTAssertEqual(TeamTab.practice.accessibilityLabel, "Practice Sessions")
+    }
+
     func test_GivenPracticeAndScoresheetTabs_WhenReadingPresentationMetadata_ThenTheyRemainDistinct() {
         XCTAssertNotEqual(TeamTab.practice.tabTitle, TeamTab.scoresheet.tabTitle)
         XCTAssertNotEqual(TeamTab.practice.tabSystemImage, TeamTab.scoresheet.tabSystemImage)

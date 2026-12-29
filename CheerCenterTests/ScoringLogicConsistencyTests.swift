@@ -5,7 +5,9 @@
 //  Created by Ian Richardson on 1/27/25.
 //
 
+import CheerRulesKit
 import XCTest
+
 @testable import CheerCenter
 
 /// Tests to ensure scoring logic is consistent and consolidated

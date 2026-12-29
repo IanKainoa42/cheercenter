@@ -1,5 +1,7 @@
-import XCTest
+import CheerRulesKit
 import CoreData
+import XCTest
+
 @testable import CheerCenter
 
 @MainActor
@@ -33,7 +35,7 @@ final class RunThruServiceTests: XCTestCase {
         let runThru = try await sut.createRunThru(for: team)
         try await sut.addMistake(
             to: runThru,
-            type: .bobble,
+            type: .buildingBobble,
             sectionName: "Stunts",
             skillName: "Liberty",
             groupName: "Group 1",
@@ -41,7 +43,7 @@ final class RunThruServiceTests: XCTestCase {
         )
         XCTAssertEqual(runThru.mistakeCount, 1)
         let mistake = runThru.mistakesArray.first!
-        XCTAssertEqual(mistake.mistakeType, "bobble")
+        XCTAssertEqual(mistake.mistakeType, PerformanceStatus.buildingBobble.rawValue)
         XCTAssertEqual(mistake.sectionName, "Stunts")
         XCTAssertEqual(mistake.groupName, "Group 1")
     }
