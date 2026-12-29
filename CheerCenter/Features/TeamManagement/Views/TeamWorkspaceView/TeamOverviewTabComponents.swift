@@ -67,7 +67,7 @@ struct TeamHeaderSection: View {
                 title: "Run-throughs",
                 value: "\(sessionCount)",
                 icon: "chart.bar.doc.horizontal.fill",
-                color: .green
+                color: AppConfiguration.Colors.info
             ),
         ]
 
@@ -77,7 +77,7 @@ struct TeamHeaderSection: View {
                     title: "Rostered",
                     value: "\(rosteredAthletes)",
                     icon: "person.fill.checkmark",
-                    color: .teal
+                    color: AppConfiguration.Colors.secondary
                 )
             )
         }
@@ -88,7 +88,8 @@ struct TeamHeaderSection: View {
                 title: "Routine",
                 value: team.routine != nil ? "Created" : "None",
                 icon: "list.bullet.rectangle.fill",
-                color: team.routine != nil ? .orange : .gray
+                color: team.routine != nil
+                    ? AppConfiguration.Performance.perfectColor : AppConfiguration.Colors.secondary
             )
         )
 
@@ -99,7 +100,7 @@ struct TeamHeaderSection: View {
                     title: "Difficulty",
                     value: String(format: "%.1f / %.1f", score.totalScore, score.maxPossibleScore),
                     icon: "star.fill",
-                    color: .yellow
+                    color: AppConfiguration.Colors.info
                 )
             )
         }
@@ -111,7 +112,7 @@ struct TeamHeaderSection: View {
                     title: "Tier",
                     value: tier,
                     icon: "rosette",
-                    color: .purple
+                    color: AppConfiguration.Colors.info
                 ))
         }
 
@@ -122,7 +123,7 @@ struct TeamHeaderSection: View {
                     title: "Division",
                     value: division,
                     icon: "shield.lefthalf.filled",
-                    color: .cyan
+                    color: AppConfiguration.Colors.info
                 ))
         }
 
@@ -177,7 +178,7 @@ struct QuickActionsSection: View {
                     QuickActionCardContent(
                         title: "Edit Team",
                         icon: "pencil",
-                        color: .indigo,
+                        color: AppConfiguration.Colors.info,
                         isEnabled: true
                     )
                 }
@@ -191,7 +192,7 @@ struct QuickActionsSection: View {
                     QuickActionCardContent(
                         title: "Start Run-Thru",
                         icon: "play.fill",
-                        color: .green,
+                        color: AppConfiguration.Colors.primary,
                         isEnabled: true
                     )
                 }
@@ -217,7 +218,7 @@ struct QuickActionsSection: View {
                     QuickActionCardContent(
                         title: "Difficulty",
                         icon: "checklist",
-                        color: .purple,
+                        color: AppConfiguration.Colors.info,
                         isEnabled: team.routine != nil
                     )
                 }

@@ -6,6 +6,10 @@
 - Tests live in `CheerCenterTests/` and should mirror feature structure.
 - Reference docs live in `CheerCenter/Documentation/` and the root `*.md` files.
 
+## App Store build number
+
+**App Store Connect** already has CheerCenter **build 379** (uploaded from `cursor/brand-reskin-6558`). Keep `CURRENT_PROJECT_VERSION` in `CheerCenter.xcodeproj` **strictly above 379** for the next archive (e.g. 380).
+
 ## Build, Test, and Development Commands
 - Open the project: `open CheerCenter.xcodeproj`.
 - Build (CLI): `xcodebuild -project CheerCenter.xcodeproj -scheme CheerCenter -configuration Debug build`.

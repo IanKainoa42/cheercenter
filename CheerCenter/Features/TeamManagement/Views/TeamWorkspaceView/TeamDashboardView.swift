@@ -67,7 +67,7 @@ struct TeamDashboardView: View {
                         icon: "star.fill",
                         athletes: viewModel.topHitRateAthletes,
                         emptyMessage: "No data available",
-                        color: .green
+                        color: AppConfiguration.Colors.info
                     )
 
                     LeaderboardCard(
@@ -83,7 +83,7 @@ struct TeamDashboardView: View {
                         icon: "balloon.fill",
                         athletes: viewModel.lowestWorkloadAthletes,
                         emptyMessage: "No data available",
-                        color: .teal
+                        color: AppConfiguration.Colors.info
                     )
 
                     if !viewModel.lowestHitRateAthletes.isEmpty {
@@ -92,7 +92,7 @@ struct TeamDashboardView: View {
                             icon: "exclamationmark.triangle.fill",
                             athletes: viewModel.lowestHitRateAthletes,
                             emptyMessage: "Great job! No significant improvement areas detected.",
-                            color: .orange
+                            color: AppConfiguration.Performance.issueColor
                         )
                     }
                 }

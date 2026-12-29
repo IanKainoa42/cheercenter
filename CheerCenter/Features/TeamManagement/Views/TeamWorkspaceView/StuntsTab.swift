@@ -70,7 +70,10 @@ struct StuntsTab: View {
 
     private var backgroundGradient: some View {
         LinearGradient(
-            colors: [Color.red.opacity(0.1), Color.orange.opacity(0.1)],
+            colors: [
+                AppConfiguration.Colors.primary.opacity(0.06),
+                AppConfiguration.Colors.secondaryBackground,
+            ],
             startPoint: .topLeading,
             endPoint: .bottomTrailing
         )

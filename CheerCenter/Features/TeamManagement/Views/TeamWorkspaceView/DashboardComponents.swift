@@ -108,7 +108,9 @@ struct TeamStatsView: View {
                         value: "\(hitStreak)",
                         subtitle: "Sessions",
                         icon: "flame.fill",
-                        color: .orange
+                        color: hitStreak > 0
+                            ? AppConfiguration.Performance.issueColor
+                            : AppConfiguration.Colors.info
                     )
 
                     StatCard(
@@ -116,7 +118,7 @@ struct TeamStatsView: View {
                         value: "\(runThroughsLast7Days)",
                         subtitle: "Last 7 Days",
                         icon: "clock.arrow.circlepath",
-                        color: AppConfiguration.Colors.primary
+                        color: AppConfiguration.Colors.info
                     )
                 }
 
@@ -127,7 +129,9 @@ struct TeamStatsView: View {
                         value: String(format: "%.1f%%", hitPercentage * 100),
                         subtitle: "\(skillsHit)/\(skillsThrown) Skills",
                         icon: "target",
-                        color: .green
+                        color: skillsThrown > 0
+                            ? AppConfiguration.Performance.tierColor(forHitRate: hitPercentage)
+                            : AppConfiguration.Colors.info
                     )
 
                     StatCard(
@@ -135,7 +139,9 @@ struct TeamStatsView: View {
                         value: String(format: "%.2f", totalDeductions),
                         subtitle: "Season Total",
                         icon: "minus.circle.fill",
-                        color: .red
+                        color: totalDeductions > 0
+                            ? AppConfiguration.Performance.deductionColor
+                            : AppConfiguration.Colors.info
                     )
                 }
             }
@@ -169,11 +175,11 @@ struct CompetitionStatsView: View {
                             Text("\(days)")
                                 .font(.largeTitle)
                                 .fontWeight(.bold)
-                                .foregroundColor(.purple)
+                                .foregroundColor(AppConfiguration.Colors.primary)
                             Text("Days")
                                 .font(.caption)
                                 .fontWeight(.bold)
-                                .foregroundColor(.purple)
+                                .foregroundColor(AppConfiguration.Colors.secondary)
                         }
                     }
 
@@ -336,8 +342,6 @@ struct ProbabilityCard: View {
     }
 
     var probabilityColor: Color {
-        if probability >= 0.9 { return .green }
-        if probability >= 0.75 { return .yellow }
-        return .red
+        AppConfiguration.Performance.tierColor(forHitRate: probability)
     }
 }

@@ -28,7 +28,10 @@ struct RoutineTab: View {
 
     private var backgroundGradient: some View {
         LinearGradient(
-            colors: [AppConfiguration.Colors.primary.opacity(0.1), Color.purple.opacity(0.1)],
+            colors: [
+                AppConfiguration.Colors.primary.opacity(0.08),
+                AppConfiguration.Colors.info.opacity(0.06),
+            ],
             startPoint: .topLeading,
             endPoint: .bottomTrailing
         )

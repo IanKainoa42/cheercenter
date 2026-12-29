@@ -191,7 +191,7 @@ private struct SuggestionCard: View {
         .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
         .overlay(
             RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
-                .stroke(Color.purple.opacity(0.3), lineWidth: 1)
+                .stroke(AppConfiguration.Colors.border, lineWidth: 1)
         )
     }
 }

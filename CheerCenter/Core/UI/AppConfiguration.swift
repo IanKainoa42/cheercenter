@@ -92,6 +92,13 @@ struct AppConfiguration {
         static func color(forHitRate hitRate: Double) -> Color {
             hitRate < 1.0 ? issueColor : perfectColor
         }
+
+        /// Traffic-light hit rate for dashboards and charts (success / gold / rust).
+        static func tierColor(forHitRate hitRate: Double) -> Color {
+            if hitRate >= 0.9 { return perfectColor }
+            if hitRate >= 0.75 { return issueColor }
+            return deductionColor
+        }
     }
     
     // MARK: - Difficulty Configuration

@@ -9,7 +9,7 @@ struct ProblematicSkillsCard: View {
                 CompactEmptyStateView(
                     message: "No high-risk skills identified.",
                     systemImage: "checkmark.shield.fill",
-                    iconColor: .green
+                    iconColor: AppConfiguration.Performance.perfectColor
                 )
                 .padding()
             } else {
@@ -32,7 +32,8 @@ struct ProblematicSkillsCard: View {
                                 Text(String(format: "%.0f%%", skill.hitRate * 100))
                                     .font(.callout)
                                     .fontWeight(.bold)
-                                    .foregroundColor(.red)
+                                    .foregroundColor(
+                                        AppConfiguration.Performance.tierColor(forHitRate: skill.hitRate))
 
                                 Text("Hit Rate")
                                     .font(.caption2)
@@ -77,7 +78,7 @@ struct CategoryStatsView: View {
                                 .font(.subheadline.weight(.medium))
                         }
                         .buttonStyle(.borderedProminent)
-                        .tint(AppConfiguration.Colors.success)
+                        .tint(AppConfiguration.Colors.primary)
                     }
                 }
                 .padding(.vertical, AppConfiguration.UI.smallPadding)
@@ -121,11 +122,6 @@ struct CategoryStatsView: View {
     }
 
     private func color(for rate: Double) -> Color {
-        switch rate {
-        case 0.95...: return .green
-        case 0.85..<0.95: return .yellow
-        case 0.7..<0.85: return .orange
-        default: return .red
-        }
+        AppConfiguration.Performance.tierColor(forHitRate: rate)
     }
 }
