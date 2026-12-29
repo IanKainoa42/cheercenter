@@ -70,7 +70,10 @@ struct StuntsTab: View {
 
     private var backgroundGradient: some View {
         LinearGradient(
-            colors: [Color.red.opacity(0.1), Color.orange.opacity(0.1)],
+            colors: [
+                AppConfiguration.Colors.primary.opacity(0.06),
+                AppConfiguration.Colors.secondaryBackground,
+            ],
             startPoint: .topLeading,
             endPoint: .bottomTrailing
         )
@@ -109,10 +112,9 @@ private struct StuntsTabContentView: View {
                     systemImage: "exclamationmark.triangle",
                     title: "No Routine Created",
                     message: "Create a routine first to manage stunt skills and groups",
-                    actionTitle: "Go to Routine Tab"
-                ) {
-                    onShowRoutineTab()
-                }
+                    actionTitle: "Go to Routine Tab",
+                    action: onShowRoutineTab
+                )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 switch viewModel.selectedView {
@@ -150,9 +152,9 @@ private struct RoutineIntegrationHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: AppConfiguration.UI.listSpacing) {
             HStack {
-                Label("Routine + Stunts", systemImage: "link")
+                BrandSystemLabel(title: "Routine + Stunts", systemName: "link")
                     .font(.headline)
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(BrandTheme.ColorToken.mute)
                 Spacer()
             }
 
@@ -161,7 +163,7 @@ private struct RoutineIntegrationHeader: View {
                 .foregroundColor(.secondary)
 
             Button(action: onShowRoutineTab) {
-                Label("Edit Routine Stunts", systemImage: "list.bullet.rectangle")
+                BrandSystemLabel(title: "Edit Routine Stunts", systemName: "list.bullet.rectangle")
                     .font(.callout.weight(.semibold))
             }
             .buttonStyle(.borderedProminent)

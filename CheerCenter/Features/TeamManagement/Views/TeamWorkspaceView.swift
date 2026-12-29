@@ -58,6 +58,7 @@ struct TeamWorkspaceView: View {
                     practiceTab
                     competitionTab
                 }
+                .background(BrandTheme.ColorToken.paper)
                 .overlay {
                     if let message = viewModel.loadingMessage {
                         LoadingOverlayView(message: message)
@@ -84,21 +85,18 @@ struct TeamWorkspaceView: View {
                     }
                 }
             }
-            .background(AppConfiguration.Colors.secondaryBackground)
+            .background(BrandTheme.ColorToken.paper)
             .environmentObject(viewModel)
             .navigationTitle(navigationTitle)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(BrandTheme.ColorToken.paper, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
                 leadingToolbarItem
             }
             .toolbar {
                 if viewModel.selectedTab == .stuntGroups {
                     stuntGroupsToolbarItem
-                }
-            }
-            .toolbar {
-                if viewModel.selectedTab == .practice {
-                    practiceToolbarItem
                 }
             }
             .toolbar {
@@ -158,7 +156,11 @@ struct TeamWorkspaceView: View {
             }
         )
         .tabItem {
-            Label(TeamTab.overview.tabTitle, systemImage: TeamTab.overview.tabSystemImage)
+            Label {
+                Text(TeamTab.overview.tabTitle)
+            } icon: {
+                TeamTab.overview.brandIcon.image()
+            }
         }
         .accessibilityLabel(TeamTab.overview.accessibilityLabel)
         .accessibilityIdentifier("tab_overview")
@@ -170,9 +172,13 @@ struct TeamWorkspaceView: View {
         TeamAthletesTab(team: team, athleteViewModel: viewModel.athleteViewModel)
             .environmentObject(viewModel.skillViewModel)
             .tabItem {
-                Label(TeamTab.athletes.tabTitle, systemImage: TeamTab.athletes.tabSystemImage)
-                    .accessibilityLabel(TeamTab.athletes.accessibilityLabel)
-                    .accessibilityHint(TeamTab.athletes.accessibilityHint)
+                Label {
+                    Text(TeamTab.athletes.tabTitle)
+                } icon: {
+                    TeamTab.athletes.brandIcon.image()
+                }
+                .accessibilityLabel(TeamTab.athletes.accessibilityLabel)
+                .accessibilityHint(TeamTab.athletes.accessibilityHint)
             }
             .accessibilityIdentifier("tab_athletes")
             .tag(TeamTab.athletes)
@@ -186,9 +192,13 @@ struct TeamWorkspaceView: View {
         .environmentObject(viewModel.skillViewModel)
         .environmentObject(viewModel.stuntGroupViewModel)
         .tabItem {
-            Label(TeamTab.stuntGroups.tabTitle, systemImage: TeamTab.stuntGroups.tabSystemImage)
-                .accessibilityLabel(TeamTab.stuntGroups.accessibilityLabel)
-                .accessibilityHint(TeamTab.stuntGroups.accessibilityHint)
+            Label {
+                Text(TeamTab.stuntGroups.tabTitle)
+            } icon: {
+                TeamTab.stuntGroups.brandIcon.image()
+            }
+            .accessibilityLabel(TeamTab.stuntGroups.accessibilityLabel)
+            .accessibilityHint(TeamTab.stuntGroups.accessibilityHint)
         }
         .accessibilityIdentifier("tab_stunt_groups")
         .tag(TeamTab.stuntGroups)
@@ -198,10 +208,15 @@ struct TeamWorkspaceView: View {
     private var scoresheetTab: some View {
         RoutineScoringView(team: team)
             .environmentObject(viewModel.skillViewModel)
+            .background(BrandTheme.ColorToken.paper.ignoresSafeArea())
             .tabItem {
-                Label(TeamTab.scoresheet.tabTitle, systemImage: TeamTab.scoresheet.tabSystemImage)
-                    .accessibilityLabel(TeamTab.scoresheet.accessibilityLabel)
-                    .accessibilityHint(TeamTab.scoresheet.accessibilityHint)
+                Label {
+                    Text(TeamTab.scoresheet.tabTitle)
+                } icon: {
+                    TeamTab.scoresheet.brandIcon.image()
+                }
+                .accessibilityLabel(TeamTab.scoresheet.accessibilityLabel)
+                .accessibilityHint(TeamTab.scoresheet.accessibilityHint)
             }
             .accessibilityIdentifier("tab_scoresheet")
             .tag(TeamTab.scoresheet)
@@ -216,9 +231,13 @@ struct TeamWorkspaceView: View {
         .environmentObject(viewModel.routineViewModel)
         .environmentObject(viewModel.stuntGroupViewModel)
         .tabItem {
-            Label(TeamTab.routine.tabTitle, systemImage: TeamTab.routine.tabSystemImage)
-                .accessibilityLabel(TeamTab.routine.accessibilityLabel)
-                .accessibilityHint(TeamTab.routine.accessibilityHint)
+            Label {
+                Text(TeamTab.routine.tabTitle)
+            } icon: {
+                TeamTab.routine.brandIcon.image()
+            }
+            .accessibilityLabel(TeamTab.routine.accessibilityLabel)
+            .accessibilityHint(TeamTab.routine.accessibilityHint)
         }
         .accessibilityIdentifier("tab_routine")
         .tag(TeamTab.routine)
@@ -230,10 +249,15 @@ struct TeamWorkspaceView: View {
             .environmentObject(viewModel.practiceTrackerViewModel)
             .environmentObject(viewModel.skillViewModel)
             .environmentObject(viewModel.stuntGroupViewModel)
+            .background(BrandTheme.ColorToken.paper.ignoresSafeArea())
             .tabItem {
-                Label(TeamTab.practice.tabTitle, systemImage: TeamTab.practice.tabSystemImage)
-                    .accessibilityLabel(TeamTab.practice.accessibilityLabel)
-                    .accessibilityHint(TeamTab.practice.accessibilityHint)
+                Label {
+                    Text(TeamTab.practice.tabTitle)
+                } icon: {
+                    TeamTab.practice.brandIcon.image()
+                }
+                .accessibilityLabel(TeamTab.practice.accessibilityLabel)
+                .accessibilityHint(TeamTab.practice.accessibilityHint)
             }
             .accessibilityIdentifier("tab_practice")
             .tag(TeamTab.practice)
@@ -243,10 +267,14 @@ struct TeamWorkspaceView: View {
     private var competitionTab: some View {
         CompetitionTab(team: team)
             .environmentObject(viewModel.competitionViewModel)
-                        .tabItem {
-                Label(TeamTab.competition.tabTitle, systemImage: TeamTab.competition.tabSystemImage)
-                    .accessibilityLabel(TeamTab.competition.accessibilityLabel)
-                    .accessibilityHint(TeamTab.competition.accessibilityHint)
+            .tabItem {
+                Label {
+                    Text(TeamTab.competition.tabTitle)
+                } icon: {
+                    TeamTab.competition.brandIcon.image()
+                }
+                .accessibilityLabel(TeamTab.competition.accessibilityLabel)
+                .accessibilityHint(TeamTab.competition.accessibilityHint)
             }
             .accessibilityIdentifier("tab_competition")
             .tag(TeamTab.competition)
@@ -313,6 +341,7 @@ extension TeamWorkspaceView {
                     HStack(spacing: 5) {
                         Image(systemName: "chevron.left")
                             .font(.body.weight(.semibold))
+                            .foregroundStyle(BrandIconColor.token)
                         Text("Teams")
                     }
                 })
@@ -329,24 +358,14 @@ extension TeamWorkspaceView {
     }
 
     @ToolbarContentBuilder
-    private var practiceToolbarItem: some ToolbarContent {
-        ToolbarItem(placement: .primaryAction) {
-            Button {
-                viewModel.practiceTrackerViewModel.prepareForNewSession()
-            } label: {
-                Label("Log Session", systemImage: "plus")
-            }
-        }
-    }
-
-    @ToolbarContentBuilder
     private var competitionToolbarItem: some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
             Button {
                 viewModel.competitionViewModel.prepareForNewCompetition()
             } label: {
-                Label("Create Competition", systemImage: "plus")
+                BrandIconView(icon: .plus, size: 18)
             }
+            .accessibilityLabel("Create Competition")
         }
     }
 
@@ -356,7 +375,7 @@ extension TeamWorkspaceView {
             Button {
                 viewModel.activeSheet = .settings
             } label: {
-                Image(systemName: "gear")
+                BrandIconView(icon: .settings, size: 22)
             }
             .accessibilityLabel("Settings")
         }
@@ -367,8 +386,9 @@ extension TeamWorkspaceView {
         Button {
             viewModel.activeSheet = ActiveSheet.addStuntGroup
         } label: {
-            Label("Create Group", systemImage: "plus")
+            BrandIconView(icon: .plus, size: 18)
         }
+        .accessibilityLabel("Create Group")
     }
 }
 

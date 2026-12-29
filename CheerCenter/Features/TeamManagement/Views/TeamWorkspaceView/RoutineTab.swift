@@ -27,12 +27,8 @@ struct RoutineTab: View {
     // MARK: - Background Gradient
 
     private var backgroundGradient: some View {
-        LinearGradient(
-            colors: [AppConfiguration.Colors.primary.opacity(0.1), Color.purple.opacity(0.1)],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
-        .ignoresSafeArea()
+        BrandTheme.ColorToken.paper
+            .ignoresSafeArea()
     }
 
     // MARK: - No Routine View
@@ -51,9 +47,7 @@ struct RoutineTab: View {
                 VStack(spacing: AppConfiguration.UI.mediumPadding) {
                     if let errorMessage = errorMessage {
                         VStack(spacing: AppConfiguration.UI.smallPadding) {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .font(.title2)
-                                .foregroundColor(.red)
+                            BrandIconView(icon: .warning, size: 28, tint: AppConfiguration.Colors.error)
                             Text(errorMessage)
                                 .font(.subheadline)
                                 .foregroundColor(.secondary)
@@ -76,10 +70,9 @@ struct RoutineTab: View {
                         systemImage: "list.bullet.rectangle",
                         title: "No Routine Yet",
                         message: "Create a routine to start building your team's performance",
-                        actionTitle: "Create Routine"
-                    ) {
-                        createRoutine()
-                    }
+                        actionTitle: "Create Routine",
+                        action: createRoutine
+                    )
                 }
             }
         }

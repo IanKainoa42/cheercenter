@@ -19,6 +19,10 @@ import os.signpost
 /// - Smooth loading experience with progress tracking
 @main
 struct CheerCenterApp: App {
+    init() {
+        BrandAppearance.configure()
+    }
+
     // MARK: - Properties
 
     // Instruments profiling support
@@ -84,6 +88,7 @@ struct CheerCenterApp: App {
                         }
                     }
                 }
+                .preferredColorScheme(.light)
             }
         }
     }

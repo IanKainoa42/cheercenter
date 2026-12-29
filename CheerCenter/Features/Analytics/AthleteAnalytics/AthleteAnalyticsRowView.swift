@@ -73,13 +73,13 @@ struct AthleteAnalyticsRowView: View {
             Button(action: {
                 if let onEdit { onEdit(athlete) }
             }) {
-                Label("Edit Athlete", systemImage: "pencil")
+                BrandSystemLabel(title: "Edit Athlete", systemName: "pencil")
             }
 
             Button(action: {
                 showingFullAnalytics = true
             }) {
-                Label("View Analytics", systemImage: "chart.bar")
+                BrandSystemLabel(title: "View Analytics", systemName: "chart.bar")
             }
         }
         .onAppear {
@@ -147,14 +147,22 @@ struct AthleteAnalyticsRowView: View {
 
                 // Role and quick metrics
                 HStack(spacing: AppConfiguration.UI.mediumPadding) {
-                    Label(rowViewModel.primaryRole, systemImage: roleIcon(rowViewModel.primaryRole))
+                    Label {
+                        Text(rowViewModel.primaryRole)
+                    } icon: {
+                        BrandSystemImage(name: roleIcon(rowViewModel.primaryRole), size: 12)
+                    }
                         .font(.caption)
-                        .foregroundColor(AppConfiguration.Colors.info)
+                        .foregroundStyle(BrandTheme.ColorToken.mute)
 
                     if rowViewModel.quickStats.totalAttempts > 0 {
-                        Label(rowViewModel.quickStats.hitRatePercentage, systemImage: "target")
+                        Label {
+                            Text(rowViewModel.quickStats.hitRatePercentage)
+                        } icon: {
+                            BrandIconView(icon: .hitRate, size: 12, tint: hitRateColor(rowViewModel.quickStats.hitRate))
+                        }
                             .font(.caption)
-                            .foregroundColor(hitRateColor(rowViewModel.quickStats.hitRate))
+                            .foregroundStyle(hitRateColor(rowViewModel.quickStats.hitRate))
                     }
 
                     if rowViewModel.workloadIntensity > 0 {
@@ -210,18 +218,14 @@ struct AthleteAnalyticsRowView: View {
                 Button(action: {
                     showingFullAnalytics = true
                 }) {
-                    Image(systemName: "chart.bar.xaxis")
-                        .font(.title3)
-                        .foregroundColor(AppConfiguration.Colors.info)
+                    BrandIconView(icon: .chart, size: 22)
                 }
                 .accessibilityLabel("View analytics for \(athleteName)")
 
                 Button(action: {
                     showingAddSkill = true
                 }) {
-                    Image(systemName: "plus.circle.fill")
-                        .font(.title3)
-                        .foregroundColor(AppConfiguration.Colors.info)
+                    BrandIconView(icon: .plus, size: 22)
                 }
                 .accessibilityLabel("Add skill to \(athleteName)")
 

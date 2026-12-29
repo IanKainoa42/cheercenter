@@ -23,13 +23,13 @@ struct SkillGroupRow: View {
 
             if skillGroup.unassignedCount > 0 {
                 HStack(spacing: 4) {
-                    Image(systemName: "exclamationmark.triangle.fill")
+                    BrandIconView(icon: .warning, size: 14, tint: AppConfiguration.Colors.warning)
                     Text(
                         "\(skillGroup.unassignedCount) unassigned - assign athletes or remove skill"
                     )
                 }
                 .font(.caption)
-                .foregroundColor(.orange)
+                .foregroundStyle(AppConfiguration.Colors.warning)
                 .padding(.leading, 4)
             }
         }
@@ -91,9 +91,7 @@ struct SkillGroupRow: View {
                     .font(.subheadline)
                     .foregroundColor(skillGroup.skillName.isEmpty ? .secondary : .primary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.down")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+                BrandSystemImage(name: "chevron.down", size: 11)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
@@ -112,7 +110,7 @@ struct SkillGroupRow: View {
             Stepper(value: $skillGroup.participantCount, in: 0...40) {
                 Text("\(skillGroup.participantCount)")
                     .font(.headline.monospacedDigit())
-                    .foregroundColor(accentColor)
+                    .foregroundStyle(BrandIconColor.token)
                     .frame(minWidth: 30)
             }
         }
@@ -143,7 +141,7 @@ private struct ParticipantCountPrompt: View {
             Stepper(value: $count, in: 1...40) {
                 Text("\(count)")
                     .font(.system(.title, design: .rounded, weight: .bold))
-                    .foregroundColor(accentColor)
+                    .foregroundStyle(BrandIconColor.token)
                     .frame(maxWidth: .infinity)
             }
             .padding(.horizontal)
@@ -157,7 +155,7 @@ private struct ParticipantCountPrompt: View {
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
-            .tint(accentColor)
+            .tint(AppConfiguration.Colors.primary)
         }
         .padding(24)
     }

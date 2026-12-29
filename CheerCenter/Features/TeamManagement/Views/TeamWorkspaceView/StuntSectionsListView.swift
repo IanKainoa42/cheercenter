@@ -23,7 +23,7 @@ struct StuntSectionsListView: View {
                     Spacer()
                     Button(action: onAddSection) {
                         HStack(spacing: AppConfiguration.UI.smallPadding) {
-                            Image(systemName: "plus.circle.fill")
+                            BrandIconView(icon: .plus, size: 16, tint: BrandIconColor.onBrandFill)
                                 .accessibilityHidden(true)
                             Text("New Section")
                         }
@@ -37,7 +37,7 @@ struct StuntSectionsListView: View {
                 if sections.isEmpty {
                     // Empty state when no sections exist
                     EmptyStateView(
-                        systemImage: "square.grid.3x3.fill",
+                        brandIcon: .document,
                         title: "No Sections",
                         message: "Create a section to start organizing your routine",
                         actionTitle: "Create Section",

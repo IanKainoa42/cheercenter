@@ -48,8 +48,8 @@ struct ActionButtonView: View {
                         .scaleEffect(0.8)
                         .progressViewStyle(CircularProgressViewStyle(tint: textColor))
                 } else if let iconName = iconName {
-                    Image(systemName: iconName)
-                        .accessibilityHidden(true) // Icon is decorative since title is present
+                    brandIcon(for: iconName)
+                        .accessibilityHidden(true)
                 }
                 
                 Text(isLoading ? "Loading..." : title)
@@ -84,9 +84,22 @@ struct ActionButtonView: View {
     private var textColor: Color {
         switch style {
         case .primary, .destructive:
-            return .white
+            return BrandIconColor.onBrandFill
         case .secondary:
-            return .primary
+            return AppConfiguration.Colors.text
+        }
+    }
+
+    @ViewBuilder
+    private func brandIcon(for iconName: String) -> some View {
+        let size: CGFloat = 18
+        if style == .primary || style == .destructive,
+           let mapped = BrandIcon.legacyOrNil(systemName: iconName) {
+            BrandIconView(icon: mapped, size: size, tint: BrandIconColor.onBrandFill)
+        } else if let mapped = BrandIcon.legacyOrNil(systemName: iconName) {
+            BrandIconView(icon: mapped, size: size)
+        } else {
+            BrandSystemImage(name: iconName, size: size)
         }
     }
 }

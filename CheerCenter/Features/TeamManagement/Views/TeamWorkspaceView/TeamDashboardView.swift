@@ -64,35 +64,35 @@ struct TeamDashboardView: View {
                 VStack(spacing: AppConfiguration.UI.mediumPadding) {
                     LeaderboardCard(
                         title: "Top Hit Rates",
-                        icon: "star.fill",
+                        icon: .hitRate,
                         athletes: viewModel.topHitRateAthletes,
                         emptyMessage: "No data available",
-                        color: .green
+                        color: AppConfiguration.Colors.text
                     )
 
                     LeaderboardCard(
                         title: "Top Workloads",
-                        icon: "dumbbell.fill",
+                        icon: .teamStats,
                         athletes: viewModel.hardestWorkerAthletes,
                         emptyMessage: "No data available",
-                        color: AppConfiguration.Colors.primary
+                        color: AppConfiguration.Colors.text
                     )
 
                     LeaderboardCard(
                         title: "Lightest Workloads",
-                        icon: "balloon.fill",
+                        icon: .recentActivity,
                         athletes: viewModel.lowestWorkloadAthletes,
                         emptyMessage: "No data available",
-                        color: .teal
+                        color: AppConfiguration.Colors.text
                     )
 
                     if !viewModel.lowestHitRateAthletes.isEmpty {
                         LeaderboardCard(
                             title: "Areas for Improvement",
-                            icon: "exclamationmark.triangle.fill",
+                            icon: .warning,
                             athletes: viewModel.lowestHitRateAthletes,
                             emptyMessage: "Great job! No significant improvement areas detected.",
-                            color: .orange
+                            color: AppConfiguration.Colors.text
                         )
                     }
                 }
