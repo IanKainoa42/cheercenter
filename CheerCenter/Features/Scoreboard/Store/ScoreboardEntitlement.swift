@@ -92,9 +92,10 @@ final class ScoreboardEntitlement: ObservableObject {
             else { continue }
             unlocked = true
         }
-        if unlocked {
-            grantPro()
-        }
+        // The App Store's entitlement list is the source of truth: it is readable
+        // offline, and a refunded or revoked purchase drops out of it. Applying
+        // the result both ways keeps the cached flag from outliving a refund.
+        setPro(unlocked)
     }
 
     func purchase() async -> Bool {
@@ -120,7 +121,7 @@ final class ScoreboardEntitlement: ObservableObject {
                     return false
                 }
                 await tx.finish()
-                grantPro()
+                setPro(true)
                 return true
             case .userCancelled:
                 return false
@@ -151,9 +152,12 @@ final class ScoreboardEntitlement: ObservableObject {
         }
     }
 
-    private func grantPro() {
-        isPro = true
-        defaults.set(true, forKey: cachedProKey)
+    /// Applies the Pro state and mirrors it to the launch-time cache.
+    private func setPro(_ unlocked: Bool) {
+        if isPro != unlocked {
+            isPro = unlocked
+        }
+        defaults.set(unlocked, forKey: cachedProKey)
     }
 
     #if DEBUG
