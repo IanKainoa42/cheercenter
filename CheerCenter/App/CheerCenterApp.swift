@@ -44,6 +44,7 @@ struct CheerCenterApp: App {
 
     @StateObject private var appStateManager = AppStateManager()
     @State private var progressObserverTask: Task<Void, Never>?
+    @AppStorage("useLegacyCheerCenterUI") private var useLegacyUI = false
 
     // MARK: - Scene Body
 
@@ -57,6 +58,8 @@ struct CheerCenterApp: App {
                     .onAppear {
                         TestConfig.logTestModeStatus()
                     }
+            } else if !useLegacyUI {
+                ScoreboardRootView()
             } else {
                 Group {
                     if isAppReady && isCoreDataReady,
