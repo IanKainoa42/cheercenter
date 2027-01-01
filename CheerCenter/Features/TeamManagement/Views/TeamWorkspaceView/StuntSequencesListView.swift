@@ -163,12 +163,12 @@ private struct SuggestionCard: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Image(systemName: "wand.and.stars")
-                    .foregroundColor(.purple)
+                    .foregroundColor(AppConfiguration.Colors.primary)
                     .accessibilityHidden(true)
                 Text("Suggested Sequence")
                     .overlineStyle()
                     .fontWeight(.bold)
-                    .foregroundColor(.purple)
+                    .foregroundColor(AppConfiguration.Colors.primary)
             }
 
             Text(sectionName)
@@ -183,7 +183,7 @@ private struct SuggestionCard: View {
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
-            .tint(.purple)
+            .tint(AppConfiguration.Colors.primary)
         }
         .padding()
         .frame(width: 200)
@@ -191,7 +191,7 @@ private struct SuggestionCard: View {
         .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
         .overlay(
             RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius)
-                .stroke(Color.purple.opacity(0.3), lineWidth: 1)
+                .stroke(AppConfiguration.Colors.border, lineWidth: 1)
         )
     }
 }

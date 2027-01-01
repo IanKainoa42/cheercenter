@@ -1,6 +1,23 @@
 import SwiftUI
 
 extension RoutineDifficultyCategoryType {
+    /// Brand asset for checklist / scoresheet section headers.
+    var brandIcon: BrandIcon {
+        switch self {
+        case .stunts, .pyramid:
+            return .stuntGroups
+        case .tosses:
+            return .skills
+        case .standingTumbling, .runningTumbling:
+            return .difficulty
+        case .jumps:
+            return .play
+        }
+    }
+
+    /// Ink tint for category UI (replaces rainbow `accentColor` in chrome).
+    var brandTint: Color { BrandIconColor.token }
+
     var iconName: String {
         switch self {
         case .stunts:

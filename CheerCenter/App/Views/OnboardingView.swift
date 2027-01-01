@@ -17,7 +17,7 @@ struct OnboardingView: View {
     private let steps: [OnboardingStep] = [
         OnboardingStep(
             id: "welcome",
-            icon: "sparkles",
+            icon: .checkmark,
             title: "Welcome to CheerCenter",
             subtitle: "Everything you need for team setup, skills, and routine tracking.",
             accentColor: AppConfiguration.Colors.primary,
@@ -28,10 +28,10 @@ struct OnboardingView: View {
         ),
         OnboardingStep(
             id: "team",
-            icon: "person.3.fill",
+            icon: .emptyTeam,
             title: "Add your team",
             subtitle: "Set your roster and level first so reports stay organized.",
-            accentColor: .blue,
+            accentColor: BrandTheme.ColorToken.ink,
             details: [
                 "Create athletes in seconds.",
                 "Assign levels and keep roster data consistent.",
@@ -39,10 +39,10 @@ struct OnboardingView: View {
         ),
         OnboardingStep(
             id: "skills",
-            icon: "star.circle.fill",
+            icon: .skills,
             title: "Track skills",
             subtitle: "Log attempts and progress while athletes are fresh from reps.",
-            accentColor: .orange,
+            accentColor: BrandTheme.ColorToken.gold,
             details: [
                 "Capture clean reps and misses quickly.",
                 "Spot trends before comp day.",
@@ -50,10 +50,10 @@ struct OnboardingView: View {
         ),
         OnboardingStep(
             id: "routines",
-            icon: "list.bullet.rectangle",
+            icon: .routine,
             title: "Build routines",
             subtitle: "Organize sections, update counts, and keep everyone in sync.",
-            accentColor: .green,
+            accentColor: BrandTheme.ColorToken.success,
             details: [
                 "Review sections with clear structure.",
                 "See what changed at a glance.",
@@ -67,6 +67,9 @@ struct OnboardingView: View {
                 .ignoresSafeArea()
 
             VStack(spacing: AppConfiguration.UI.largePadding) {
+                BrandLockupView(style: .horizontal, markHeight: 44, wordmarkSize: 24, showsTagline: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
                 headerSection
 
                 tutorialPager
@@ -161,7 +164,7 @@ struct OnboardingView: View {
 
 private struct OnboardingStep: Identifiable {
     let id: String
-    let icon: String
+    let icon: BrandIcon
     let title: String
     let subtitle: String
     let accentColor: Color
@@ -174,12 +177,10 @@ private struct OnboardingStepCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: AppConfiguration.UI.mediumPadding) {
             HStack(spacing: AppConfiguration.UI.mediumPadding) {
-                Image(systemName: step.icon)
-                    .font(.title3.weight(.semibold))
-                    .foregroundColor(.white)
+                BrandIconView(icon: step.icon, size: 26)
                     .frame(width: 48, height: 48)
-                    .background(step.accentColor)
-                    .clipShape(Circle())
+                    .background(AppConfiguration.Colors.secondaryBackground)
+                    .clipShape(RoundedRectangle(cornerRadius: AppConfiguration.UI.smallCornerRadius))
 
                 Text(step.title)
                     .font(.headline)
@@ -196,9 +197,13 @@ private struct OnboardingStepCard: View {
 
             VStack(alignment: .leading, spacing: AppConfiguration.UI.smallPadding) {
                 ForEach(step.details, id: \.self) { detail in
-                    Label(detail, systemImage: "checkmark.circle.fill")
-                        .foregroundColor(step.accentColor)
-                        .font(.subheadline.weight(.medium))
+                    Label {
+                        Text(detail)
+                            .foregroundColor(AppConfiguration.Colors.text)
+                            .font(.subheadline.weight(.medium))
+                    } icon: {
+                        BrandIconView(icon: .checkmark, size: 16)
+                    }
                         .labelStyle(.titleAndIcon)
                 }
             }

@@ -4,12 +4,12 @@ struct ProblematicSkillsCard: View {
     let skills: [ProblematicSkill]
 
     var body: some View {
-        DashboardCard(title: "Risk Analysis", icon: "exclamationmark.shield.fill") {
+        DashboardCard(title: "Risk Analysis", icon: .warning) {
             if skills.isEmpty {
                 CompactEmptyStateView(
                     message: "No high-risk skills identified.",
                     systemImage: "checkmark.shield.fill",
-                    iconColor: .green
+                    iconColor: AppConfiguration.Performance.perfectColor
                 )
                 .padding()
             } else {
@@ -32,7 +32,8 @@ struct ProblematicSkillsCard: View {
                                 Text(String(format: "%.0f%%", skill.hitRate * 100))
                                     .font(.callout)
                                     .fontWeight(.bold)
-                                    .foregroundColor(.red)
+                                    .foregroundColor(
+                                        AppConfiguration.Performance.tierColor(forHitRate: skill.hitRate))
 
                                 Text("Hit Rate")
                                     .font(.caption2)
@@ -64,7 +65,7 @@ struct CategoryStatsView: View {
     @State private var showGlossary = false
 
     var body: some View {
-        DashboardCard(title: "Category Breakdown", icon: "chart.pie.fill", action: {
+        DashboardCard(title: "Category Breakdown", icon: .chart, action: {
             GlossaryHelpButton(isPresented: $showGlossary)
         }) {
             if stats.isEmpty {
@@ -73,11 +74,15 @@ struct CategoryStatsView: View {
                 ) {
                     if let onStartPractice {
                         Button(action: onStartPractice) {
-                            Label("Start Run-Thru", systemImage: "play.circle.fill")
+                            Label {
+                                Text("Start Run-Thru")
+                            } icon: {
+                                BrandIconView(icon: .play, size: 16)
+                            }
                                 .font(.subheadline.weight(.medium))
                         }
                         .buttonStyle(.borderedProminent)
-                        .tint(.green)
+                        .tint(AppConfiguration.Colors.primary)
                     }
                 }
                 .padding(.vertical, AppConfiguration.UI.smallPadding)
@@ -121,11 +126,6 @@ struct CategoryStatsView: View {
     }
 
     private func color(for rate: Double) -> Color {
-        switch rate {
-        case 0.95...: return .green
-        case 0.85..<0.95: return .yellow
-        case 0.7..<0.85: return .orange
-        default: return .red
-        }
+        AppConfiguration.Performance.tierColor(forHitRate: rate)
     }
 }

@@ -65,7 +65,6 @@ struct EnhancedAthleteRowView: View {
             .cornerRadius(AppConfiguration.UI.smallCornerRadius)
         }
         .buttonStyle(.plain)
-        .disabled(!isMultiSelectMode && !skillStats.hasSkills)
         .accessibilityHint(isMultiSelectMode ? "Toggles athlete selection" : (skillStats.hasSkills ? "Expands or collapses skill details" : ""))
         .accessibilityAddTraits((isMultiSelectMode || skillStats.hasSkills) ? (isSelected && isMultiSelectMode ? [.isButton, .isSelected] : [.isButton]) : [])
         .contextMenu {
@@ -146,23 +145,19 @@ struct AthleteRowHeader: View {
             HStack(spacing: 8) {
                 AthleteRowActionButton(
                     title: "Analytics",
-                    systemImage: "chart.bar",
-                    tint: AppConfiguration.Colors.primary,
+                    icon: .chart,
                     action: onViewAnalytics
                 )
 
                 AthleteRowActionButton(
-                    title: "Assign Skills",
-                    systemImage: "plus.circle.fill",
-                    tint: AppConfiguration.Colors.primary,
-                    iconFont: .title3,
+                    title: "Assign",
+                    icon: .skills,
                     action: onAddSkill
                 )
 
                 AthleteRowActionButton(
                     title: "Edit",
-                    systemImage: "pencil",
-                    tint: AppConfiguration.Colors.primary,
+                    icon: .edit,
                     action: onEdit
                 )
 
@@ -170,13 +165,12 @@ struct AthleteRowHeader: View {
                     AthleteRowActionButton(
                         title: "Details",
                         systemImage: isExpanded ? "chevron.up" : "chevron.down",
-                        tint: AppConfiguration.Colors.primary,
-                        iconFont: .caption
-                    ) {
-                        withAnimation(.easeInOut(duration: 0.3)) {
-                            isExpanded.toggle()
+                        action: {
+                            withAnimation(.easeInOut(duration: 0.3)) {
+                                isExpanded.toggle()
+                            }
                         }
-                    }
+                    )
                 }
             }
         }
@@ -231,37 +225,48 @@ struct SkillDetailsSection: View {
 
 private struct AthleteRowActionButton: View {
     let title: String
-    let systemImage: String
-    let tint: Color
-    let iconFont: Font
+    var icon: BrandIcon?
+    var systemImage: String?
     let action: () -> Void
 
     init(
         title: String,
-        systemImage: String,
-        tint: Color,
-        iconFont: Font = .body,
+        icon: BrandIcon,
         action: @escaping () -> Void
     ) {
         self.title = title
+        self.icon = icon
+        self.systemImage = nil
+        self.action = action
+    }
+
+    init(
+        title: String,
+        systemImage: String,
+        action: @escaping () -> Void
+    ) {
+        self.title = title
+        self.icon = nil
         self.systemImage = systemImage
-        self.tint = tint
-        self.iconFont = iconFont
         self.action = action
     }
 
     var body: some View {
         Button(action: action) {
             VStack(spacing: 2) {
-                Image(systemName: systemImage)
-                    .foregroundColor(tint)
-                    .font(iconFont)
+                if let icon {
+                    BrandIconView(icon: icon, size: 20)
+                } else if let systemImage {
+                    Image(systemName: systemImage)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(BrandIconColor.token)
+                }
 
                 Text(title)
                     .font(.caption2)
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(BrandTheme.ColorToken.ink)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.85)
             }
             .frame(minWidth: 44)
         }

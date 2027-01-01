@@ -82,10 +82,9 @@ struct SectionMatrixView: View {
                     systemImage: "star.circle",
                     title: "No Skills",
                     message: "Add skills to this section",
-                    actionTitle: "Add Skill"
-                ) {
-                    onAddSkill()
-                }
+                    actionTitle: "Add Skill",
+                    action: onAddSkill
+                )
                 .padding()
             } else {
                 ScrollView(.vertical, showsIndicators: true) {

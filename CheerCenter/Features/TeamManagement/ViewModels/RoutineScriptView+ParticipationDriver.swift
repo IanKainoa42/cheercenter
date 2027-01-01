@@ -20,7 +20,7 @@ struct DifficultyParticipationDriverView: View {
     private var driverLabel: some View {
         Text(driver.label)
             .font(.caption.weight(.semibold))
-            .foregroundStyle(accentColor)
+            .foregroundStyle(BrandIconColor.token)
     }
 
     private var skillPickerButton: some View {
@@ -34,9 +34,7 @@ struct DifficultyParticipationDriverView: View {
                     .font(.subheadline)
                     .foregroundColor(driver.skillName.isEmpty ? .secondary : .primary)
                 Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+                BrandSystemImage(name: "chevron.right", size: 11)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)

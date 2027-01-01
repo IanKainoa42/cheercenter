@@ -19,6 +19,10 @@ import os.signpost
 /// - Smooth loading experience with progress tracking
 @main
 struct CheerCenterApp: App {
+    init() {
+        BrandAppearance.configure()
+    }
+
     // MARK: - Properties
 
     // Instruments profiling support
@@ -40,6 +44,7 @@ struct CheerCenterApp: App {
 
     @StateObject private var appStateManager = AppStateManager()
     @State private var progressObserverTask: Task<Void, Never>?
+    @AppStorage("useLegacyCheerCenterUI") private var useLegacyUI = false
 
     // MARK: - Scene Body
 
@@ -53,6 +58,8 @@ struct CheerCenterApp: App {
                     .onAppear {
                         TestConfig.logTestModeStatus()
                     }
+            } else if !useLegacyUI {
+                ScoreboardRootView()
             } else {
                 Group {
                     if isAppReady && isCoreDataReady,
@@ -84,6 +91,7 @@ struct CheerCenterApp: App {
                         }
                     }
                 }
+                .preferredColorScheme(.light)
             }
         }
     }

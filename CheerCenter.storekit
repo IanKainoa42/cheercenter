@@ -1,0 +1,50 @@
+{
+  "appPolicies" : {
+    "eula" : "",
+    "policies" : [
+      {
+        "locale" : "en_US",
+        "policyText" : "",
+        "policyURL" : ""
+      }
+    ]
+  },
+  "identifier" : "C3E1D4B2",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "9.99",
+      "familyShareable" : true,
+      "internalID" : "CCPRO001",
+      "localizations" : [
+        {
+          "description" : "Unlock your full upgrade playbook, DIFF/DoD/MP sub-scores, Injury What-If simulator, PDF scoresheet export, and unlimited teams.",
+          "displayName" : "CheerCenter Pro",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.IanRichardson.CheerCenter.pro.unlock",
+      "referenceName" : "CheerCenter Pro Unlock",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_applicationInternalID" : "0000000000",
+    "_developerTeamID" : "",
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_US",
+    "_storefront" : "USA",
+    "_storeKitErrors" : [
+
+    ]
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

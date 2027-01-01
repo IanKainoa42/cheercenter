@@ -8,6 +8,7 @@ struct PracticeTrackerView: View {
     @AppStorage("useNewRunThruFlow") private var useNewRunThruFlow: Bool = false
     // Unify ViewModels into a single source of truth for this view.
     @EnvironmentObject private var practiceTrackerViewModel: PracticeTrackerViewModel
+    @EnvironmentObject private var workspaceViewModel: TeamWorkspaceViewModel
 
     // SectionedFetchRequest for sessions (Optimization: Grouping in CoreData)
     @SectionedFetchRequest(
@@ -45,25 +46,32 @@ struct PracticeTrackerView: View {
 
     var body: some View {
         // Wrap in Group to ensure navigationDestination is outside the List lazy container
-        Group {
-            practiceTrackerList
-                .listStyle(.insetGrouped)
+        practiceTrackerList
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(BrandTheme.ColorToken.paper)
+            .navigationBarBackButtonHidden(true)
+        .onAppear {
+            guard workspaceViewModel.selectedTab != .practice else { return }
+            DispatchQueue.main.async {
+                workspaceViewModel.selectedTab = .practice
+            }
         }
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button {
                     practiceTrackerViewModel.prepareForNewSession()
                 } label: {
-                    Label("Add Practice Session", systemImage: "plus")
+                    BrandIconView(icon: .plus, size: 20)
                 }
+                .accessibilityLabel("Add Practice Session")
 
                 Menu {
                     Toggle(isOn: $useNewRunThruFlow) {
-                        Label("New Practice Session Flow (Beta)", systemImage: "sparkles")
+                        BrandSystemLabel(title: "New Practice Session Flow (Beta)", systemName: "sparkles")
                     }
                     .accessibilityHint("Switches between the classic and new practice session creation flow")
                 } label: {
-                    Image(systemName: "ellipsis.circle")
+                    BrandIconView(icon: .more, size: 22)
                 }
                 .accessibilityLabel("Options")
             }
@@ -92,13 +100,15 @@ struct PracticeTrackerView: View {
         Group {
             if sessions.isEmpty {
                 EmptyStateView(
-                    systemImage: "chart.bar.doc.horizontal",
+                    brandIcon: .practice,
                     title: "No Sessions Yet",
-                    message: "Tap the + button to log your first session",
-                    actionTitle: "Add Session"
-                ) {
-                    practiceTrackerViewModel.prepareForNewSession()
-                }
+                    message: "Tap + in the toolbar to log your first session",
+                    actionTitle: "Add Session",
+                    action: { practiceTrackerViewModel.prepareForNewSession() }
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .padding(.top, AppConfiguration.UI.largePadding)
+                .background(BrandTheme.ColorToken.paper)
             } else {
                 List {
                     if let overviewData = practiceTrackerViewModel.overviewData {
@@ -146,6 +156,8 @@ struct PracticeTrackerView: View {
                         }
                     }
                 }
+                .listStyle(.insetGrouped)
+                .scrollContentBackground(.hidden)
             }
         }
         .refreshable {

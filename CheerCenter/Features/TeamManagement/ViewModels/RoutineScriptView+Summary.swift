@@ -21,21 +21,21 @@ private struct RoutineScriptCategoryPill: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
-                Image(systemName: entry.category.symbolName)
-                    .font(.caption)
+                BrandIconView(icon: entry.category.type.brandIcon, size: 14)
                 Text(entry.category.shortName)
                     .font(.caption.weight(.medium))
+                    .foregroundStyle(BrandIconColor.token)
             }
-            .foregroundColor(entry.category.accentColor)
 
             Text("\(entry.total)")
                 .font(.headline.monospacedDigit())
+                .foregroundStyle(BrandIconColor.token)
         }
         .padding(.vertical, 10)
         .padding(.horizontal, 14)
         .background(
             RoundedRectangle(cornerRadius: AppConfiguration.UI.mediumCornerRadius, style: .continuous)
-                .fill(entry.category.accentColor.opacity(0.15))
+                .fill(AppConfiguration.Colors.tertiaryBackground)
         )
     }
 }

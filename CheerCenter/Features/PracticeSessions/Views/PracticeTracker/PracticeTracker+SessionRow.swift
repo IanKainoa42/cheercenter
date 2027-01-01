@@ -121,7 +121,9 @@ struct PracticeSessionRow: View {
     private var majorFaultsLabel: some View {
         Label("\(totals.majorFaults) major", systemImage: "exclamationmark.triangle")
             .font(.caption)
-            .foregroundColor(totals.majorFaults > 0 ? .red : .secondary)
+            .foregroundColor(
+                totals.majorFaults > 0
+                    ? AppConfiguration.Performance.majorFaultColor : AppConfiguration.Colors.secondary)
     }
     
     private var hitRateLabel: some View {
@@ -136,7 +138,7 @@ struct PracticeSessionRow: View {
         if noThrows > 0 {
             Label("\(noThrows) no-throw", systemImage: "xmark.circle")
                 .font(.caption)
-                .foregroundColor(.orange)
+                .foregroundColor(AppConfiguration.Performance.issueColor)
         }
     }
     
@@ -145,7 +147,7 @@ struct PracticeSessionRow: View {
         if let worstSkill {
             Text("Focus: \(worstSkill.skillName)")
                 .font(.caption)
-                .foregroundColor(.orange)
+                .foregroundColor(AppConfiguration.Performance.problematicSkillColor)
         }
     }
     

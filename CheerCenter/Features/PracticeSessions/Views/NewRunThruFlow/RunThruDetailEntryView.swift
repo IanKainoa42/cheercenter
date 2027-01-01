@@ -136,7 +136,7 @@ struct RunThruDetailEntryView: View {
                             viewModel.copyPreviousDeductions()
                         }
                     }) {
-                        Label("Copy from Previous Skill", systemImage: "doc.on.doc")
+                        BrandSystemLabel(title: "Copy from Previous Skill", systemName: "doc.on.doc")
                             .font(.subheadline)
                             .frame(maxWidth: .infinity)
                     }
@@ -172,9 +172,8 @@ struct RunThruDetailEntryView: View {
                 Spacer()
 
                 Button(action: { showingDeleteConfirmation = true }) {
-                    Image(systemName: "trash")
-                        .font(.title3)
-                        .foregroundColor(.red)
+                    BrandSystemImage(name: "trash", size: 18)
+                        .foregroundStyle(AppConfiguration.Colors.error)
                         .padding(AppConfiguration.UI.smallPadding)
                         .background(Color.red.opacity(0.1))
                         .clipShape(Circle())
@@ -250,15 +249,15 @@ struct RunThruDetailEntryView: View {
             viewModel.addDeductionToCurrentSkill()
         }) {
             HStack {
-                Image(systemName: "plus.circle.fill")
+                BrandIconView(icon: .plus, size: 18)
                     .accessibilityHidden(true)
                 Text("Add Another Deduction")
             }
             .font(.subheadline)
-            .foregroundColor(AppConfiguration.Colors.primary)
+            .foregroundStyle(BrandIconColor.token)
             .frame(maxWidth: .infinity)
             .padding()
-            .background(AppConfiguration.Colors.primary.opacity(0.1))
+            .background(AppConfiguration.Colors.tertiaryBackground)
             .cornerRadius(AppConfiguration.UI.mediumCornerRadius)
         }
         .accessibilityHint("Adds a new deduction form for this skill")

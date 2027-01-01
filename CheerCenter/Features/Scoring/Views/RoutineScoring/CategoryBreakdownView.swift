@@ -26,9 +26,8 @@ struct CategoryBreakdownView: View {
                 Button {
                     showGlossary = true
                 } label: {
-                    Image(systemName: "questionmark.circle")
-                        .font(.title3)
-                        .foregroundColor(.secondary)
+                    BrandSystemImage(name: "questionmark.circle", size: 20)
+                        .foregroundStyle(BrandTheme.ColorToken.mute)
                 }
                 .accessibilityLabel("Score Abbreviation Glossary")
             }

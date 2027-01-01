@@ -89,14 +89,12 @@ struct RoutineTreeView: View {
             // Add Section button
             Button(action: addNewSection) {
                 HStack(spacing: 12) {
-                    Image(systemName: "plus.circle.fill")
+                    BrandIconView(icon: .plus, size: 18)
                         .accessibilityHidden(true)
-                        .font(.body)
-                        .foregroundColor(.accentColor)
 
                     Text("Add Section")
                         .font(.headline)
-                        .foregroundColor(.accentColor)
+                        .foregroundStyle(BrandIconColor.token)
 
                     Spacer()
                 }
@@ -106,6 +104,8 @@ struct RoutineTreeView: View {
             .accessibilityLabel("Add New Section")
         }
         .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .background(BrandTheme.ColorToken.paper.ignoresSafeArea())
         .sheet(item: $activeSheet) { sheet in
             switch sheet {
             case .edit(let skill):
@@ -308,15 +308,17 @@ struct TreeSectionView: View {
             Button(action: onToggleExpanded) {
                 HStack(spacing: 12) {
                     // Chevron indicator
-                    Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                        .frame(width: 12)
+                    BrandSystemImage(
+                        name: isExpanded ? "chevron.down" : "chevron.right",
+                        size: 11
+                    )
+                    .frame(width: 12)
 
-                    // Folder icon
-                    Image(systemName: isExpanded ? "folder.fill.badge.minus" : "folder.fill")
-                        .font(.body)
-                        .foregroundColor(isDropTargeted ? .green : .accentColor)
+                    BrandIconView(
+                        icon: .document,
+                        size: 18,
+                        tint: isDropTargeted ? AppConfiguration.Colors.success : BrandIconColor.token
+                    )
 
                     // Section name
                     Text(sectionTitle)
@@ -483,30 +485,30 @@ struct TreeSkillRowView: View {
 
                     // Multi-select checkbox
                     if isMultiSelectMode {
-                        Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                            .font(.body)
-                            .foregroundColor(isSelected ? AppConfiguration.Colors.primary : .gray)
+                        Group {
+                            if isSelected {
+                                BrandIconView(icon: .checkmark, size: 18, tint: BrandIconColor.token)
+                            } else {
+                                BrandSystemImage(name: "circle", size: 18)
+                            }
+                        }
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                     }
 
                     // Sequence expand/collapse or skill icon
                     if skill.isSequence {
-                        Image(systemName: isSequenceExpanded ? "chevron.down" : "chevron.right")
-                            .font(.caption2)
-                            .foregroundColor(.secondary)
-                            .frame(width: 16)
+                        BrandSystemImage(
+                            name: isSequenceExpanded ? "chevron.down" : "chevron.right",
+                            size: 10
+                        )
+                        .frame(width: 16)
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
 
-                        Image(systemName: "square.stack.3d.up.fill")
-                            .font(.caption)
-                            .foregroundColor(AppConfiguration.Colors.primary)
+                        BrandIconView(icon: .skills, size: 14)
                     } else {
-                        // Document/file icon for regular skills
-                        Image(systemName: "doc.fill")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
+                        BrandIconView(icon: .document, size: 14)
                             .padding(.leading, 16)  // Offset to align with sequence chevrons
                     }
 
@@ -579,9 +581,7 @@ struct TreeSkillRowView: View {
                                     .frame(width: 8, height: 1)
                             }
 
-                            Image(systemName: "doc.text")
-                                .font(.caption2)
-                                .foregroundColor(.secondary.opacity(0.7))
+                            BrandIconView(icon: .document, size: 12, tint: BrandTheme.ColorToken.mute)
 
                             Text(childSkill.name ?? "Unnamed")
                                 .font(.caption)

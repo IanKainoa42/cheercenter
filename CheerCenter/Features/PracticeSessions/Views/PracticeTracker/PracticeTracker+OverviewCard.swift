@@ -94,7 +94,7 @@ struct PracticeOverviewCard: View {
             if topSkillIssues.isEmpty {
                 Text("All skills clean")
                     .font(.caption)
-                    .foregroundColor(.green)
+                    .foregroundColor(AppConfiguration.Performance.perfectColor)
             } else {
                 ForEach(topSkillIssues) { summary in
                     skillIssueRow(summary)
@@ -112,7 +112,9 @@ struct PracticeOverviewCard: View {
             VStack(alignment: .leading, spacing: 4) {
                 performanceIssueRow(
                     "No-throws:", value: "\(totals.notAttempted)",
-                    color: totals.notAttempted > 0 ? .orange : .green)
+                    color: totals.notAttempted > 0
+                        ? AppConfiguration.Performance.issueColor
+                        : AppConfiguration.Performance.perfectColor)
                 performanceIssueRow(
                     "Major faults:", value: "\(totals.majorFaults)",
                     color: AppConfiguration.Performance.color(forMajorFaults: totals.majorFaults))
@@ -127,8 +129,8 @@ struct PracticeOverviewCard: View {
                 .foregroundColor(.secondary)
 
             VStack(alignment: .leading, spacing: 4) {
-                teamStatusRow("Absences:", value: "0", color: .green)
-                teamStatusRow("Injuries:", value: "0", color: .green)
+                teamStatusRow("Absences:", value: "0", color: AppConfiguration.Performance.perfectColor)
+                teamStatusRow("Injuries:", value: "0", color: AppConfiguration.Performance.perfectColor)
             }
 
             Text("Note: Absence and injury tracking features are planned for future release")

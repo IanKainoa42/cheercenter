@@ -290,7 +290,7 @@ class ServiceLayerTests: XCTestCase {
         )
 
         try await stuntGroupViewModel.setAssignedGroupCount(for: skill, team: team, count: 2)
-        testContext.refreshAllObjects()
+        testContext.reset()
 
         let assignedGroups = skill.stuntGroups?.allObjects as? [StuntGroup] ?? []
         let rosteredAthletes = team.athletes?.allObjects as? [Athlete] ?? []

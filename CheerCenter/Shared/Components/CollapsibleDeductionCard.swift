@@ -155,7 +155,7 @@ struct CollapsibleDeductionCard: View {
                 withAnimation { isExpanded.toggle() }
             }) {
                 HStack(spacing: 8) {
-                    Image(systemName: "chevron.right")
+                    BrandSystemImage(name: "chevron.right", size: 12, weight: .semibold)
                         .rotationEffect(.degrees(isExpanded ? 90 : 0))
                         .font(.caption)
                         .foregroundColor(.secondary)
@@ -168,7 +168,7 @@ struct CollapsibleDeductionCard: View {
                                 .foregroundColor(.primary)
 
                             if isComplete && !isExpanded {
-                                Image(systemName: "checkmark.circle.fill")
+                                BrandIconView(icon: .checkmark, size: 16, tint: AppConfiguration.Colors.success)
                                     .foregroundColor(.green)
                                     .font(.caption)
                                 .accessibilityHidden(true)
@@ -213,7 +213,7 @@ struct CollapsibleDeductionCard: View {
                         #endif
                         onDelete()
                     }) {
-                        Image(systemName: "trash")
+                        BrandSystemImage(name: "trash", size: 16)
                             .font(.system(size: 14))
                             .foregroundColor(AppConfiguration.Colors.error)
                             .padding(AppConfiguration.UI.smallPadding)

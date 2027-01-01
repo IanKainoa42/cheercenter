@@ -4,12 +4,12 @@ import SwiftUI
 
 struct DashboardCard<Content: View, Action: View>: View {
     let title: String
-    let icon: String
+    let icon: BrandIcon
     let action: Action
     let content: Content
 
     init(
-        title: String, icon: String, @ViewBuilder action: () -> Action,
+        title: String, icon: BrandIcon, @ViewBuilder action: () -> Action,
         @ViewBuilder content: () -> Content
     ) {
         self.title = title
@@ -18,7 +18,7 @@ struct DashboardCard<Content: View, Action: View>: View {
         self.content = content()
     }
 
-    init(title: String, icon: String, @ViewBuilder content: () -> Content)
+    init(title: String, icon: BrandIcon, @ViewBuilder content: () -> Content)
     where Action == EmptyView {
         self.title = title
         self.icon = icon
@@ -26,12 +26,21 @@ struct DashboardCard<Content: View, Action: View>: View {
         self.content = content()
     }
 
+    init(title: String, icon: String, @ViewBuilder content: () -> Content)
+    where Action == EmptyView {
+        self.init(title: title, icon: .legacy(systemName: icon), content: content)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: AppConfiguration.UI.listSpacing) {
             HStack {
-                Label(title, systemImage: icon)
-                    .font(.headline)
-                    .foregroundColor(.secondary)
+                Label {
+                    Text(title)
+                        .font(.headline)
+                        .foregroundColor(.secondary)
+                } icon: {
+                    BrandIconView(icon: icon, size: 18)
+                }
                 Spacer()
                 action
             }
@@ -55,8 +64,7 @@ struct StatCard: View {
     let title: String
     let value: String
     let subtitle: String?
-    let icon: String?
-    let color: Color
+    let icon: BrandIcon?
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppConfiguration.UI.smallPadding) {
@@ -67,9 +75,7 @@ struct StatCard: View {
                     .fontWeight(.medium)
                 Spacer()
                 if let icon = icon {
-                    Image(systemName: icon)
-                        .foregroundColor(color)
-                        .font(.caption)
+                    BrandIconView(icon: icon, size: 16)
                 }
             }
 
@@ -99,7 +105,7 @@ struct TeamStatsView: View {
     let skillsHit: Int
 
     var body: some View {
-        DashboardCard(title: "Team Stats", icon: "chart.bar.fill") {
+        DashboardCard(title: "Team Stats", icon: .teamStats) {
             VStack(spacing: AppConfiguration.UI.listSpacing) {
                 // Row 1: Streak & Run-Throughs
                 HStack(spacing: AppConfiguration.UI.listSpacing) {
@@ -107,16 +113,14 @@ struct TeamStatsView: View {
                         title: "Hit Streak",
                         value: "\(hitStreak)",
                         subtitle: "Sessions",
-                        icon: "flame.fill",
-                        color: .orange
+                        icon: .hitStreak
                     )
 
                     StatCard(
                         title: "Run-Throughs",
                         value: "\(runThroughsLast7Days)",
                         subtitle: "Last 7 Days",
-                        icon: "clock.arrow.circlepath",
-                        color: AppConfiguration.Colors.primary
+                        icon: .recentActivity
                     )
                 }
 
@@ -126,16 +130,14 @@ struct TeamStatsView: View {
                         title: "Hit %",
                         value: String(format: "%.1f%%", hitPercentage * 100),
                         subtitle: "\(skillsHit)/\(skillsThrown) Skills",
-                        icon: "target",
-                        color: .green
+                        icon: .hitRate
                     )
 
                     StatCard(
                         title: "Deductions",
                         value: String(format: "%.2f", totalDeductions),
                         subtitle: "Season Total",
-                        icon: "minus.circle.fill",
-                        color: .red
+                        icon: .deductions
                     )
                 }
             }
@@ -151,7 +153,7 @@ struct CompetitionStatsView: View {
     var onAddCompetition: (() -> Void)?
 
     var body: some View {
-        DashboardCard(title: "Competition", icon: "trophy.fill") {
+        DashboardCard(title: "Competition", icon: .competition) {
             if let competition = upcomingCompetition, let days = daysUntil {
                 VStack(spacing: AppConfiguration.UI.listSpacing) {
                     HStack {
@@ -169,17 +171,17 @@ struct CompetitionStatsView: View {
                             Text("\(days)")
                                 .font(.largeTitle)
                                 .fontWeight(.bold)
-                                .foregroundColor(.purple)
+                                .foregroundColor(AppConfiguration.Colors.primary)
                             Text("Days")
                                 .font(.caption)
                                 .fontWeight(.bold)
-                                .foregroundColor(.purple)
+                                .foregroundColor(AppConfiguration.Colors.secondary)
                         }
                     }
 
                     if let date = competition.date {
                         HStack(spacing: AppConfiguration.UI.smallPadding) {
-                            Image(systemName: "calendar")
+                            BrandIconView(icon: .calendar, size: 14)
                             Text(date.formatted(date: .long, time: .omitted))
                         }
                         .font(.caption)
@@ -193,11 +195,15 @@ struct CompetitionStatsView: View {
                 ) {
                     if let onAddCompetition {
                         Button(action: onAddCompetition) {
-                            Label("Schedule Competition", systemImage: "calendar.badge.plus")
+                            Label {
+                                Text("Schedule Competition")
+                            } icon: {
+                                BrandIconView(icon: .calendar, size: 16)
+                            }
                                 .font(.subheadline.weight(.medium))
                         }
                         .buttonStyle(.borderedProminent)
-                        .tint(.purple)
+                        .tint(AppConfiguration.Colors.primary)
                         .padding(.top, AppConfiguration.UI.smallPadding)
                     }
                 }
@@ -215,7 +221,7 @@ struct RoutineCompositionCard: View {
     @State private var showAbbreviationLegend = false
 
     var body: some View {
-        DashboardCard(title: "Routine Composition", icon: "doc.text.fill", action: {
+        DashboardCard(title: "Routine Composition", icon: .document, action: {
             GlossaryHelpButton(isPresented: $showAbbreviationLegend)
         }) {
             if skillCounts.isEmpty {
@@ -225,11 +231,15 @@ struct RoutineCompositionCard: View {
                 ) {
                     if let onGoToRoutine {
                         Button(action: onGoToRoutine) {
-                            Label("Build Routine", systemImage: "list.bullet.rectangle")
+                            Label {
+                                Text("Build Routine")
+                            } icon: {
+                                BrandIconView(icon: .routine, size: 16)
+                            }
                                 .font(.subheadline.weight(.medium))
                         }
                         .buttonStyle(.borderedProminent)
-                        .tint(.orange)
+                        .tint(AppConfiguration.Colors.warning)
                         .padding(.top, AppConfiguration.UI.smallPadding)
                     }
                 }
@@ -262,7 +272,7 @@ struct ProbabilityCard: View {
     }
 
     var body: some View {
-        DashboardCard(title: "Team Hit Probability", icon: "percent") {
+        DashboardCard(title: "Team Hit Probability", icon: .hitRate) {
             if hasInsufficientData {
                 // Empty state when no performance data
                 HStack {
@@ -270,21 +280,24 @@ struct ProbabilityCard: View {
                     if let action = onStartPractice {
                         Button(action: action) {
                             VStack(spacing: AppConfiguration.UI.smallPadding) {
-                                Image(systemName: "chart.line.uptrend.xyaxis.circle")
-                                    .font(.largeTitle)
-                                    .foregroundColor(.secondary.opacity(0.5))
+                                BrandIconView(icon: .chart, size: 44, tint: BrandTheme.ColorToken.mute)
 
                                 Text("Log run-thrus to see hit probability")
                                     .font(.subheadline)
                                     .foregroundColor(.secondary)
                                     .multilineTextAlignment(.center)
 
-                                Label("Start Run-Thru", systemImage: "play.fill")
-                                    .font(.headline.weight(.bold))
+                                Label {
+                                    Text("Start Run-Thru")
+                                        .font(.headline.weight(.bold))
+                                } icon: {
+                                    BrandIconView(
+                                        icon: .play, size: 18, tint: BrandIconColor.onBrandFill)
+                                }
                                     .padding(.vertical, AppConfiguration.UI.smallPadding)
                                     .padding(.horizontal, AppConfiguration.UI.mediumPadding)
-                                    .background(AppConfiguration.Colors.success)
-                                    .foregroundColor(.white)
+                                    .background(AppConfiguration.Colors.primary)
+                                    .foregroundColor(BrandIconColor.onBrandFill)
                                     .cornerRadius(AppConfiguration.UI.cardCornerRadius)
                             }
                         }
@@ -292,9 +305,7 @@ struct ProbabilityCard: View {
                         .accessibilityLabel("Start Run-Thru to see hit probability")
                     } else {
                         VStack(spacing: AppConfiguration.UI.smallPadding) {
-                            Image(systemName: "chart.line.uptrend.xyaxis.circle")
-                                .font(.largeTitle)
-                                .foregroundColor(.secondary.opacity(0.5))
+                            BrandIconView(icon: .chart, size: 44, tint: BrandIconColor.token.opacity(0.35))
 
                             Text("Log run-thrus to see hit probability")
                                 .font(.subheadline)
@@ -336,8 +347,6 @@ struct ProbabilityCard: View {
     }
 
     var probabilityColor: Color {
-        if probability >= 0.9 { return .green }
-        if probability >= 0.75 { return .yellow }
-        return .red
+        AppConfiguration.Performance.tierColor(forHitRate: probability)
     }
 }
